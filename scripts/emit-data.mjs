@@ -1,3 +1,10 @@
+// LEGACY one-time migration: generated src/data/* from the old game/js engine.
+// src/data is now the source of truth. Running this again would overwrite your edits with the old values,
+// so it refuses to run unless you pass --force.
+if (!process.argv.includes('--force')) {
+  console.error('emit-data.mjs is a one-time legacy script; src/data is the source of truth. Pass --force to overwrite src/data anyway.');
+  process.exit(1);
+}
 import fs from 'fs';
 import vm from 'vm';
 

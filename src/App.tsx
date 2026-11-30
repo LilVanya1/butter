@@ -1,6 +1,7 @@
 import { GameProvider, useShell } from './ui/game/store';
 import { GameScreen } from './ui/screens/GameScreen';
-import { MenuScreen, NewGameScreen } from './ui/screens/MenuScreen';
+import { MenuScreen } from './ui/screens/MenuScreen';
+import { NewGameScreen } from './ui/screens/NewGameScreen';
 
 export function App() {
   return (

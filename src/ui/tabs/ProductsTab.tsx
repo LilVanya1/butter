@@ -4,7 +4,21 @@ import { SEGMENTS } from '../../data/segments';
 import { segName } from '../../i18n/names';
 import { techName } from '../../i18n/names';
 import { t } from '../../i18n/t';
-import { bestPrice, dateOf, deleteProduct, discontinue, fmtFreq, fmtMoney, fmtNum, fmtPct, fmtPerf, gameYear, resume, setLines, setPrice } from '../../sim';
+import {
+  bestPrice,
+  dateOf,
+  deleteProduct,
+  discontinue,
+  fmtFreq,
+  fmtMoney,
+  fmtNum,
+  fmtPct,
+  fmtPerf,
+  gameYear,
+  resume,
+  setLines,
+  setPrice,
+} from '../../sim';
 import type { GameState, Product } from '../../types/state';
 import { Bar, Card } from '../chrome/Kit';
 import { Badges } from './OverviewTab';
@@ -13,41 +27,161 @@ import { ask, useShell } from '../game/store';
 export function ProductsTab() {
   const { sh, bump } = useShell();
   const S = sh.S!;
-  const list = S.products.filter((p) => sh.prodFilter === 'all' || (sh.prodFilter === 'sale' ? p.status === 'sale' : p.status !== 'sale')).slice().reverse();
+  const list = S.products
+    .filter((p) => sh.prodFilter === 'all' || (sh.prodFilter === 'sale' ? p.status === 'sale' : p.status !== 'sale'))
+    .slice()
+    .reverse();
   return (
     <>
       <Card title={t('tab_products')}>
-        <div className="flex gap-2">{(['all', 'sale', 'off'] as const).map((k) => <button key={k} className={'btn ' + (sh.prodFilter === k ? 'primary' : '')} onClick={() => { sh.prodFilter = k; bump(); }}>{t(k === 'all' ? 'filterAll' : k === 'sale' ? 'filterSale' : 'filterOff')}</button>)}</div>
+        <div className="flex gap-2">
+          {(['all', 'sale', 'off'] as const).map((k) => (
+            <button
+              key={k}
+              className={'btn ' + (sh.prodFilter === k ? 'primary' : '')}
+              onClick={() => {
+                sh.prodFilter = k;
+                bump();
+              }}
+            >
+              {t(k === 'all' ? 'filterAll' : k === 'sale' ? 'filterSale' : 'filterOff')}
+            </button>
+          ))}
+        </div>
         <p className="text-muted text-[11px]">{t('cannibal')}</p>
         {!S.products.length ? <p className="text-muted">{t('noProducts')}</p> : null}
       </Card>
-      {list.map((p) => <ProductCard key={p.id} S={S} p={p} onChange={bump} ask={(text, yes) => ask(sh, text, yes, bump)} />)}
+      {list.map((p) => (
+        <ProductCard key={p.id} S={S} p={p} onChange={bump} ask={(text, yes) => ask(sh, text, yes, bump)} />
+      ))}
     </>
   );
 }
 
-function ProductCard({ S, p, onChange, ask: askFn }: { S: GameState; p: Product; onChange: () => void; ask: (text: string, yes: () => void) => void }) {
+function ProductCard({
+  S,
+  p,
+  onChange,
+  ask: askFn,
+}: {
+  S: GameState;
+  p: Product;
+  onChange: () => void;
+  ask: (text: string, yes: () => void) => void;
+}) {
   const [price, setP] = useState(String(Math.round(p.price * 100) / 100));
-  useEffect(() => { setP(String(Math.round(p.price * 100) / 100)); }, [p.price]);
+  useEffect(() => {
+    setP(String(Math.round(p.price * 100) / 100));
+  }, [p.price]);
   const margin = p.price > 0 ? (p.price - p.unitCost) / p.price : 0;
   const y = gameYear(S);
   return (
     <section className={'card ' + (p.status !== 'sale' ? 'opacity-80' : '')}>
       <div className="flex justify-between gap-2 flex-wrap">
-        <div><b className="text-blue text-[15px]">{p.name}</b> {p.brand ? <span className="text-muted">{p.brand}</span> : null} <Badges S={S} p={p} /> <span className="text-muted text-[11px]">({dateOf(p.launch).y}, {t('age', { y: y - dateOf(p.launch).y })})</span></div>
+        <div>
+          <b className="text-blue text-[15px]">{p.name}</b> {p.brand ? <span className="text-muted">{p.brand}</span> : null} <Badges S={S} p={p} />{' '}
+          <span className="text-muted text-[11px]">
+            ({dateOf(p.launch).y}, {t('age', { y: y - dateOf(p.launch).y })})
+          </span>
+        </div>
         <div className="flex gap-1 items-center">
           <input className="field w-[100px]" disabled={p.status === 'recalled'} value={price} onChange={(e) => setP(e.target.value)} />
-          <button className="btn" disabled={p.status === 'recalled'} onClick={() => { setPrice(S, p.id, +price); onChange(); }}>{t('set')}</button>
-          {p.status === 'sale' ? <button className="btn" title={t('optPrice')} onClick={() => { setPrice(S, p.id, bestPrice(S, p, p.price)); onChange(); }}>💡</button> : null}
-          {p.status === 'sale' ? <button className="btn" onClick={() => { discontinue(S, p.id); onChange(); }}>{t('discontinue')}</button> : p.status === 'disc' ? <button className="btn" onClick={() => { resume(S, p.id); onChange(); }}>{t('resume')}</button> : null}
-          {p.status !== 'sale' ? <button className="btn danger" onClick={() => askFn(t('confirmDelete', { name: p.name }), () => { deleteProduct(S, p.id); onChange(); })}>🗑</button> : null}
+          <button
+            className="btn"
+            disabled={p.status === 'recalled'}
+            onClick={() => {
+              setPrice(S, p.id, +price);
+              onChange();
+            }}
+          >
+            {t('set')}
+          </button>
+          {p.status === 'sale' ? (
+            <button
+              className="btn"
+              title={t('optPrice')}
+              onClick={() => {
+                setPrice(S, p.id, bestPrice(S, p, p.price));
+                onChange();
+              }}
+            >
+              💡
+            </button>
+          ) : null}
+          {p.status === 'sale' ? (
+            <button
+              className="btn"
+              onClick={() => {
+                discontinue(S, p.id);
+                onChange();
+              }}
+            >
+              {t('discontinue')}
+            </button>
+          ) : p.status === 'disc' ? (
+            <button
+              className="btn"
+              onClick={() => {
+                resume(S, p.id);
+                onChange();
+              }}
+            >
+              {t('resume')}
+            </button>
+          ) : null}
+          {p.status !== 'sale' ? (
+            <button
+              className="btn danger"
+              onClick={() =>
+                askFn(t('confirmDelete', { name: p.name }), () => {
+                  deleteProduct(S, p.id);
+                  onChange();
+                })
+              }
+            >
+              🗑
+            </button>
+          ) : null}
         </div>
       </div>
-      <p className="text-xs my-1">{fmtPerf(p.perf)} · {fmtFreq(p.spec.freq)} · {p.spec.cores} {t('cores').toLowerCase()}{p.spec.smt ? ' +SMT' : ''} · {techName('node', p.spec.node)} · {p.spec.pkg} · {t('power')} {p.power.toFixed(1)} W · {t('yield')} <b className={p.yield < 0.4 ? 'text-bad' : ''}>{fmtPct(p.yield)}</b></p>
-      <p className="text-xs">{t('price')} {fmtMoney(p.price)} · {t('unitCost')} {fmtMoney(p.unitCost)} · {t('margin')} <b className={margin < 0 ? 'text-bad' : 'text-good'}>{fmtPct(margin)}</b> · {t('stock')} {fmtNum(p.stock)} · {t('salesDay')} {fmtNum(p.avgSales)}</p>
-      <p className="text-xs">{t('totalSold')} {fmtNum(p.sold)} · {t('revenue')} {fmtMoney(p.revenue)} · {t('profit')} {fmtMoney(p.profit)} · {SEGMENTS.map((s) => segName(s.id) + ' ' + fmtPct((p.seg && p.seg[s.id]) || 0)).join(' · ')}</p>
-      <div className="flex gap-2 items-center text-xs">{t('temp')} <b className={p.temp >= HEAT.l1 ? 'text-bad' : ''}>{p.temp.toFixed(0)}°C</b> <Bar frac={p.temp / HEAT.l3} tone={p.temp / HEAT.l3 > 0.85 ? 'red' : p.temp / HEAT.l3 > 0.7 ? 'orange' : 'green'} /> <span className="text-muted">{p.temp.toFixed(0)} / {HEAT.l3}°C</span></div>
-      {p.status === 'sale' ? <div className="flex gap-2 items-center text-xs mt-1">{t('lines')} <input type="number" min={0} max={S.fab.lines} className="field w-16" value={p.lines} onChange={(e) => { setLines(S, p.id, +e.target.value); onChange(); }} /> <span className="text-muted">{t('linesHint', { e: (p.prodLines || 0).toFixed(1) })}</span></div> : null}
+      <p className="text-xs my-1">
+        {fmtPerf(p.perf)} · {fmtFreq(p.spec.freq)} · {p.spec.cores} {t('cores').toLowerCase()}
+        {p.spec.smt ? ' +SMT' : ''} · {techName('node', p.spec.node)} · {p.spec.pkg} · {t('power')} {p.power.toFixed(1)} W · {t('yield')}{' '}
+        <b className={p.yield < 0.4 ? 'text-bad' : ''}>{fmtPct(p.yield)}</b>
+      </p>
+      <p className="text-xs">
+        {t('price')} {fmtMoney(p.price)} · {t('unitCost')} {fmtMoney(p.unitCost)} · {t('margin')}{' '}
+        <b className={margin < 0 ? 'text-bad' : 'text-good'}>{fmtPct(margin)}</b> · {t('stock')} {fmtNum(p.stock)} · {t('salesDay')}{' '}
+        {fmtNum(p.avgSales)}
+      </p>
+      <p className="text-xs">
+        {t('totalSold')} {fmtNum(p.sold)} · {t('revenue')} {fmtMoney(p.revenue)} · {t('profit')} {fmtMoney(p.profit)} ·{' '}
+        {SEGMENTS.map((s) => segName(s.id) + ' ' + fmtPct((p.seg && p.seg[s.id]) || 0)).join(' · ')}
+      </p>
+      <div className="flex gap-2 items-center text-xs">
+        {t('temp')} <b className={p.temp >= HEAT.l1 ? 'text-bad' : ''}>{p.temp.toFixed(0)}°C</b>{' '}
+        <Bar frac={p.temp / HEAT.l3} tone={p.temp / HEAT.l3 > 0.85 ? 'red' : p.temp / HEAT.l3 > 0.7 ? 'orange' : 'green'} />{' '}
+        <span className="text-muted">
+          {p.temp.toFixed(0)} / {HEAT.l3}°C
+        </span>
+      </div>
+      {p.status === 'sale' ? (
+        <div className="flex gap-2 items-center text-xs mt-1">
+          {t('lines')}{' '}
+          <input
+            type="number"
+            min={0}
+            max={S.fab.lines}
+            className="field w-16"
+            value={p.lines}
+            onChange={(e) => {
+              setLines(S, p.id, +e.target.value);
+              onChange();
+            }}
+          />{' '}
+          <span className="text-muted">{t('linesHint', { e: (p.prodLines || 0).toFixed(1) })}</span>
+        </div>
+      ) : null}
       {p.invWarn ? <p className="text-warn">⚠ {t('invWarn')}</p> : null}
     </section>
   );

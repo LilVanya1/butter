@@ -22,12 +22,21 @@ export function Logo({ logo, size = 40, letter }: { logo: Logo; size?: number; l
         <rect key={'r' + i} x="78" y={p - 2} width="14" height="5" fill={c} />,
       ];
     });
-    shape = <><rect x="22" y="22" width="56" height="56" rx="6" fill={c} />{pins}</>;
+    shape = (
+      <>
+        <rect x="22" y="22" width="56" height="56" rx="6" fill={c} />
+        {pins}
+      </>
+    );
   } else shape = <polygon points="50,4 90,27 90,73 50,96 10,73 10,27" fill={c} />;
   return (
     <svg className="inline-block align-middle" width={size} height={size} viewBox="0 0 100 100">
       {shape}
-      {letter ? <text x="50" y={logo.shape === 'triangle' ? 74 : 63} textAnchor="middle" fontSize="36" fontWeight="700" fill={ink}>{letter}</text> : null}
+      {letter ? (
+        <text x="50" y={logo.shape === 'triangle' ? 74 : 63} textAnchor="middle" fontSize="36" fontWeight="700" fill={ink}>
+          {letter}
+        </text>
+      ) : null}
     </svg>
   );
 }

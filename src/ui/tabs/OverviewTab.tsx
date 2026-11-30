@@ -23,9 +23,15 @@ export function OverviewTab() {
   const tot: Record<string, number> = {};
   SEGMENTS.forEach((seg) => {
     const s = S.lastShares[seg.id] || {};
-    Object.keys(s).forEach((k) => { tot[k] = (tot[k] || 0) + s[k] * seg.share; });
+    Object.keys(s).forEach((k) => {
+      tot[k] = (tot[k] || 0) + s[k] * seg.share;
+    });
   });
-  const items = ['you', ...S.rivals.filter(rivalActive).map((r) => r.id)].map((id) => ({ label: id === 'you' ? t('you') : rname(S, id), color: colorOf(S, id), value: tot[id] || 0 }));
+  const items = ['you', ...S.rivals.filter(rivalActive).map((r) => r.id)].map((id) => ({
+    label: id === 'you' ? t('you') : rname(S, id),
+    color: colorOf(S, id),
+    value: tot[id] || 0,
+  }));
   return (
     <>
       <div className="grid lg:grid-cols-2 gap-3">
@@ -34,8 +40,12 @@ export function OverviewTab() {
             <Logo logo={c.logo} size={64} letter={c.name[0]} />
             <div>
               <h1 className="text-[22px] m-0">{c.name}</h1>
-              <p className="text-muted m-0">{c.founder} · {t(S.difficulty)} · {t('founded')} 1971</p>
-              <div className="flex items-center gap-2 max-w-[360px]">{t('brandLevel')}: <b>{c.brand.toFixed(0)}/100</b> <Bar frac={c.brand / 100} /></div>
+              <p className="text-muted m-0">
+                {c.founder} · {t(S.difficulty)} · {t('founded')} 1971
+              </p>
+              <div className="flex items-center gap-2 max-w-[360px]">
+                {t('brandLevel')}: <b>{c.brand.toFixed(0)}/100</b> <Bar frac={c.brand / 100} />
+              </div>
             </div>
           </div>
           <Kpis>
@@ -48,22 +58,80 @@ export function OverviewTab() {
           </Kpis>
         </Card>
         <Card title={t('alerts')}>
-          {alerts.length ? <ul className="list-none p-0 m-0">{alerts.map((a, i) => <li key={i} className={'px-2.5 py-1.5 mb-1 rounded border-l-[3px] ' + (a[0] === 'bad' ? 'border-bad bg-bad/10' : 'border-warn bg-warn/10')}>{a[1]}</li>)}</ul> : <p className="text-muted">{t('noAlerts')}</p>}
+          {alerts.length ? (
+            <ul className="list-none p-0 m-0">
+              {alerts.map((a, i) => (
+                <li
+                  key={i}
+                  className={'px-2.5 py-1.5 mb-1 rounded border-l-[3px] ' + (a[0] === 'bad' ? 'border-bad bg-bad/10' : 'border-warn bg-warn/10')}
+                >
+                  {a[1]}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-muted">{t('noAlerts')}</p>
+          )}
         </Card>
       </div>
       <div className="grid lg:grid-cols-3 gap-3">
         <Card title={t('activeProjects')}>
-          {S.projects.map((p) => <div key={p.id} className="flex items-center gap-2 my-1"><b className="min-w-[110px]">{p.name}</b><Bar frac={p.progress / p.days} /><span>{Math.floor(p.progress / p.days * 100)}%</span></div>)}
-          {S.researching.map((r) => <div key={r.cat + r.id} className="flex items-center gap-2 my-1"><b className="min-w-[110px]">{techName(r.cat, r.id)}</b><Bar frac={r.progress / r.days} tone="violet" /><span>{Math.floor(r.progress / r.days * 100)}%</span></div>)}
+          {S.projects.map((p) => (
+            <div key={p.id} className="flex items-center gap-2 my-1">
+              <b className="min-w-[110px]">{p.name}</b>
+              <Bar frac={p.progress / p.days} />
+              <span>{Math.floor((p.progress / p.days) * 100)}%</span>
+            </div>
+          ))}
+          {S.researching.map((r) => (
+            <div key={r.cat + r.id} className="flex items-center gap-2 my-1">
+              <b className="min-w-[110px]">{techName(r.cat, r.id)}</b>
+              <Bar frac={r.progress / r.days} tone="violet" />
+              <span>{Math.floor((r.progress / r.days) * 100)}%</span>
+            </div>
+          ))}
           {!S.projects.length && !S.researching.length ? <p className="text-muted">{t('none')}</p> : null}
         </Card>
         <Card title={t('bestProduct')}>
-          {best ? <div><b className="text-blue">{best.name}</b> <Badges S={S} p={best} /><p className="text-muted">{fmtPerf(best.perf)} · {fmtMoney(best.price)} · {t('salesDay')}: {fmtNum(best.avgSales)}</p></div> : <p className="text-muted">{t('none')}</p>}
+          {best ? (
+            <div>
+              <b className="text-blue">{best.name}</b> <Badges S={S} p={best} />
+              <p className="text-muted">
+                {fmtPerf(best.perf)} · {fmtMoney(best.price)} · {t('salesDay')}: {fmtNum(best.avgSales)}
+              </p>
+            </div>
+          ) : (
+            <p className="text-muted">{t('none')}</p>
+          )}
         </Card>
-        <Card title={t('marketShare')}><DonutChart items={items} empty={t('noData')} /></Card>
+        <Card title={t('marketShare')}>
+          <DonutChart items={items} empty={t('noData')} />
+        </Card>
       </div>
-      {S.events.length ? <Card title={t('worldEvents')}><ul className="pl-4">{S.events.map((e, i) => <li key={i}>{e.x ? t('x86ev_' + e.x) : (getLang() === 'en' ? WORLD_EVENTS[e.i || 0].en : WORLD_EVENTS[e.i || 0].ru)} <span className="text-muted">({Math.ceil((e.until - S.day) / 30)} {getLang() === 'en' ? 'mo' : 'мес.'})</span></li>)}</ul></Card> : null}
-      <Card title={t('recentNews')}><ul className="list-none p-0 m-0 text-xs">{S.news.slice(0, 8).map((n, i) => <li key={i} className="py-1 border-b border-line/50"><span className="text-muted font-mono mr-1.5">{fmtDate(n.day)}</span>{newsText(S, n)}</li>)}</ul></Card>
+      {S.events.length ? (
+        <Card title={t('worldEvents')}>
+          <ul className="pl-4">
+            {S.events.map((e, i) => (
+              <li key={i}>
+                {e.x ? t('x86ev_' + e.x) : getLang() === 'en' ? WORLD_EVENTS[e.i || 0].en : WORLD_EVENTS[e.i || 0].ru}{' '}
+                <span className="text-muted">
+                  ({Math.ceil((e.until - S.day) / 30)} {getLang() === 'en' ? 'mo' : 'мес.'})
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
+      <Card title={t('recentNews')}>
+        <ul className="list-none p-0 m-0 text-xs">
+          {S.news.slice(0, 8).map((n, i) => (
+            <li key={i} className="py-1 border-b border-line/50">
+              <span className="text-muted font-mono mr-1.5">{fmtDate(n.day)}</span>
+              {newsText(S, n)}
+            </li>
+          ))}
+        </ul>
+      </Card>
     </>
   );
 }
@@ -93,8 +161,22 @@ function alertList(S: NonNullable<ReturnType<typeof useShell>['sh']['S']>): [str
   return a;
 }
 
-export function Badges({ S, p }: { S: NonNullable<ReturnType<typeof useShell>['sh']['S']>; p: NonNullable<ReturnType<typeof useShell>['sh']['S']>['products'][number] }) {
-  return <>{badges(S, p).map((b) => <span key={b} className={'text-[10px] font-semibold px-1.5 rounded ' + badgeCls(b)}>{t('b_' + b)}</span>)}</>;
+export function Badges({
+  S,
+  p,
+}: {
+  S: NonNullable<ReturnType<typeof useShell>['sh']['S']>;
+  p: NonNullable<ReturnType<typeof useShell>['sh']['S']>['products'][number];
+}) {
+  return (
+    <>
+      {badges(S, p).map((b) => (
+        <span key={b} className={'text-[10px] font-semibold px-1.5 rounded ' + badgeCls(b)}>
+          {t('b_' + b)}
+        </span>
+      ))}
+    </>
+  );
 }
 
 function badgeCls(b: string) {

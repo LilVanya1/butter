@@ -1,0 +1,161 @@
+import { SAVE_SLOTS } from '../../data/meta';
+import { t } from '../../i18n/t';
+import { clearAllSlots, deleteSlot, exportSlot, importToSlot, saveSlot, slotInfo } from '../../sim';
+import { fmtDate } from '../../sim/calendar';
+import { fmtMoney } from '../../sim/format';
+import { ask, bootGame, pushToast, safeLoad, type Shell } from '../game/store';
+import { Box } from '../chrome/Modal';
+
+export function Saves({ sh, bump }: { sh: Shell; bump: () => void }) {
+  const rows = [];
+  for (let i = 1; i <= SAVE_SLOTS; i++) rows.push(<Slot key={i} n={i} sh={sh} bump={bump} />);
+  return (
+    <Box
+      onClose={() => {
+        sh.modal = null;
+        bump();
+      }}
+    >
+      <h2 className="text-accent">{t('saveLoad')}</h2>
+      {rows}
+      <div className="flex gap-2 mt-3 items-center">
+        <label className="btn">
+          {t('import')}
+          <input type="file" accept=".json,application/json" hidden onChange={(e) => onImport(e, sh, bump)} />
+        </label>
+        <button
+          className="btn danger"
+          onClick={() =>
+            ask(
+              sh,
+              t('confirmClear'),
+              () => {
+                clearAllSlots();
+                if (!sh.S) sh.screen = 'menu';
+                bump();
+              },
+              bump,
+            )
+          }
+        >
+          {t('clearAll')}
+        </button>
+        <span className="flex-1" />
+        <button
+          className="btn primary"
+          onClick={() => {
+            sh.modal = null;
+            bump();
+          }}
+        >
+          {t('close')}
+        </button>
+      </div>
+    </Box>
+  );
+}
+
+function Slot({ n, sh, bump }: { n: number; sh: Shell; bump: () => void }) {
+  const s = slotInfo(n);
+  const info = !s ? (
+    <span className="text-muted">{t('empty')}</span>
+  ) : s.corrupt ? (
+    <span className="text-bad">?</span>
+  ) : s.old ? (
+    <>
+      <b>{s.name}</b> · <span className="text-bad">{t('oldSave', { v: s.version })}</span>
+    </>
+  ) : (
+    <>
+      <b>{s.name}</b> · {fmtDate(s.day || 0)} · {fmtMoney(s.cash || 0)} · {t(s.difficulty || 'normal')}
+      {s.over ? ' · ' + t('gameOver') : ''}
+    </>
+  );
+  return (
+    <div className="flex justify-between gap-2 py-2 border-b border-line flex-wrap">
+      <div>
+        <b>
+          {t('slot', { n })}
+          {sh.settings.slot === n ? ' ★' : ''}
+        </b>
+        <div>{info}</div>
+      </div>
+      <div className="flex gap-1 flex-wrap">
+        {sh.S ? (
+          <button
+            className="btn primary"
+            onClick={() => {
+              if (saveSlot(sh.S!, n)) pushToast(sh, t('saved', { n }), 'good');
+              bump();
+            }}
+          >
+            {t('saveHere')}
+          </button>
+        ) : null}
+        {s && !s.corrupt && !s.old ? (
+          <button
+            className="btn"
+            onClick={() => {
+              const S = safeLoad(n, sh);
+              if (S) bootGame(sh, S, bump);
+              else bump();
+            }}
+          >
+            {t('load')}
+          </button>
+        ) : null}
+        {s && !s.corrupt && !s.old ? (
+          <button className="btn" onClick={() => download(n)}>
+            {t('export')}
+          </button>
+        ) : null}
+        {s ? (
+          <button
+            className="btn danger"
+            onClick={() => {
+              deleteSlot(n);
+              bump();
+            }}
+          >
+            🗑
+          </button>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function download(n: number) {
+  const j = exportSlot(n);
+  if (!j) return;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([j], { type: 'application/json' }));
+  a.download = 'chip-tycoon-slot' + n + '.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 500);
+}
+
+function onImport(e: React.ChangeEvent<HTMLInputElement>, sh: Shell, bump: () => void) {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    try {
+      let slot = 0;
+      for (let i = 1; i <= SAVE_SLOTS; i++)
+        if (!slotInfo(i)) {
+          slot = i;
+          break;
+        }
+      if (!slot) slot = sh.settings.slot;
+      importToSlot(slot, String(rd.result));
+      pushToast(sh, t('importOk', { n: slot }), 'good');
+      bump();
+    } catch (err) {
+      const er = err as { code?: string; version?: string };
+      pushToast(sh, er.code === 'oldSave' ? t('oldSave', { v: er.version }) : t('importFail'), 'bad');
+      bump();
+    }
+  };
+  rd.readAsText(file);
+}

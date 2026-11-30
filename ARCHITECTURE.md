@@ -96,10 +96,9 @@ src/
       news.ts                   лента новостей и буфер событий для UI
       world.ts                  мировые события и события x86 за день
       progress.ts               лаборатория, проекты, реклама
-      day.ts                    один день
+      day.ts                    один день; step(S, n) — N дней, возврат событий UI
       month.ts                  закрытие месяца, снимок, конец года
       new-game.ts
-      step.ts                   N дней, возврат событий UI
     save/
       codec.ts                  JSON, миграции формата 2 → 3
       storage.ts                5 слотов localStorage и настройки
@@ -114,48 +113,50 @@ src/
       market.ts
       news.ts
   ui/
+    color.ts                    цвета компаний на графиках
     game/
-      store.tsx                 партия, скорость, пауза, ревизия для React
-      loop.ts                   requestAnimationFrame → sim.step
+      store.tsx                 оболочка партии: скорость, пауза, вкладка, тосты, лог,
+                                цикл requestAnimationFrame → sim.step, автосохранение
     charts/
-      canvas.ts                 line и donut на canvas
-      LineChart.tsx
-      DonutChart.tsx
+      draw.ts                   линейный график и «пончик» на canvas
+      Charts.tsx                React-обёртки LineChart / DonutChart
     chrome/
-      Logo.tsx
-      Modal.tsx
-      Toasts.tsx
-      EventLog.tsx
+      Kit.tsx                   Card, Kpi, Bar — мелкие общие блоки
+      Logo.tsx                  логотип компании (фигура + буква)
+      Modal.tsx                 Box — рамка модального окна
     screens/
-      MenuScreen.tsx
-      NewGameScreen.tsx
-      GameScreen.tsx
-      TopBar.tsx
-      TabBar.tsx
-      GameOverDialog.tsx
-      SettingsDialog.tsx
-      SavesDialog.tsx
+      MenuScreen.tsx            главное меню
+      NewGameScreen.tsx         создание компании: имя, логотип, сложность, исторические конкуренты
+      GameScreen.tsx            верхняя панель, вкладки, лог событий, горячие клавиши
+      GameOverDialog.tsx        итог партии
+      Dialogs.tsx               переключатель модалок: об игре, настройки, подтверждение
+      SavesDialog.tsx           слоты сохранений, экспорт / импорт JSON
     tabs/
-      OverviewTab.tsx
-      ResearchTab.tsx
-      DesignForm.tsx
-      DesignEstimate.tsx
-      ProgressTab.tsx
-      ProductsTab.tsx
-      ProductCard.tsx
-      MarketSegments.tsx
-      MarketRivals.tsx
-      MarketX86.tsx
-      MarketingTab.tsx
-      FactoryTab.tsx
-      FinanceSummary.tsx
-      FinanceCharts.tsx
-      NewsTab.tsx
+      OverviewTab.tsx           обзор, доли, мировые события
+      ResearchTab.tsx           исследования и бюджет лаборатории
+      DesignTab.tsx             проектирование CPU и оценка
+      ProgressTab.tsx           разработки в работе
+      ProductsTab.tsx           продукты: цена, линии, снятие
+      MarketTab.tsx             сегменты, конкуренты, график долей
+      MarketX86.tsx             карточка «Платформа x86» и 3 окна входа
+      MarketLineups.tsx         линейки исторических конкурентов
+      MarketingTab.tsx          кампании
+      FactoryTab.tsx            линии фабрики
+      FinanceTab.tsx            отчёт и графики
+      NewsTab.tsx               новости и фильтр «Хроника»
 tests/
-  sim.ts                        короткий прогон бота и round-trip сохранения
+  sim.ts                        npm test: полные партии ботом до 2030 (ожидаемые очки 2.1.0),
+                                банкротство «наивного», сохранения, 3 пути x86
+  bot.ts                        тестовый бот (bot / naive / default / passive)
+  compare.ts                    npm run compare: сверка с legacy-движком game/js (необязательно)
+scripts/
+  copy-launcher.mjs             после сборки копирует dist/index.html в ChipTycoon.html
+  emit-data.mjs                 LEGACY, одноразовый перенос данных из game/js в src/data — не запускать
+game/                           старая версия на чистом JS (эталон, не трогать)
+ChipTycoon.html                 готовая игра одним файлом (создаётся npm run build, в git не хранится)
 ```
 
-Лимит: каждый файл короче 300 строк. Данные, формулы и компоненты не смешиваются.
+Лимит: каждый файл в `src/` короче 300 строк, строки до ~150 символов (форматирование Prettier: `--print-width 150 --single-quote`). Данные, формулы и компоненты не смешиваются.
 
 ## Поток данных
 
@@ -220,4 +221,16 @@ npm install
 npm run dev
 ```
 
-Проверка движка без браузера: `npm run sim`.
+Сборка и тесты:
+
+```
+npm run build        # dist/index.html — один файл со встроенными JS/CSS (vite-plugin-singlefile, base './'),
+                     # открывается двойным щелчком с диска; копия — ChipTycoon.html в корне
+npm test             # tests/sim.ts, ~20 с
+npm run test:quick   # данные + одна партия + сохранения
+npm run compare      # сверка с legacy game/js
+```
+
+## Источник истины для данных
+
+`src/data/` — единственное место, где правятся константы и исторические линейки. `scripts/emit-data.mjs` однажды сгенерировал эти файлы из `game/js` при переносе; повторный запуск перезапишет правки значениями старой версии. `game/` больше не обновляется, `npm run compare` будет расходиться после любых намеренных изменений баланса — это нормально.

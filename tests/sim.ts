@@ -1,0 +1,107 @@
+// Headless regression tests for the TypeScript engine (no browser, does not read the legacy game/ folder).
+//   npm test            full suite (~1 min)
+//   npm run test:quick  data checks + one Normal game + saves
+// Expected numbers are the 2.1.0 balance; any change to formulas or data will move them on purpose or by mistake.
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import * as CT from '../src/sim/index.ts';
+import { VERSION, SAVE_FORMAT } from '../src/data/meta.ts';
+import { HIST_COMPANIES } from '../src/data/history/companies.ts';
+import { HIST_CHIPS } from '../src/data/history/chips.ts';
+import { SEGMENTS } from '../src/data/segments.ts';
+import { makeBot, type BotMode } from './bot.ts';
+import type { GameState } from '../src/types/state.ts';
+
+const quick = process.argv.includes('--quick');
+let failed = 0;
+const t0 = Date.now();
+function check(name: string, ok: boolean, info = '') {
+  if (!ok) failed++;
+  console.log((ok ? '  ok   ' : '  FAIL ') + name + (info ? '  — ' + info : ''));
+}
+
+type Diff = 'easy' | 'normal' | 'hard';
+function play(difficulty: Diff, seed: number, mode: BotMode, untilYear = 9999, hook?: (S: GameState) => void) {
+  const S = CT.newGame({ difficulty, seed, histRivals: true, name: 'TestCo', founder: 'Bot' } as any);
+  const act = makeBot(S, mode);
+  const era = { n: 0, all: 0, emb: 0 };
+  let ly = 0;
+  while (!S.gameOver && CT.gameYear(S) < untilYear) {
+    if (S.day % 30 === 1) { act(); if (hook) hook(S); }
+    CT.step(S, 1);
+    const y = CT.gameYear(S);
+    if (y !== ly) {
+      ly = y;
+      if (y - 1 >= 1990 && y - 1 <= 1998) {
+        const sh = (S as any).lastShares || {};
+        era.n++; era.emb += (sh.emb || {}).you || 0;
+        for (const sg of SEGMENTS) era.all += ((sh[sg.id] || {}).you || 0) * sg.share;
+      }
+    }
+  }
+  return { S, share9098: era.n ? era.all / era.n : 0, emb9098: era.n ? era.emb / era.n : 0 };
+}
+const sc = (S: GameState) => Math.round((S as any).gameOver?.score || 0);
+const pct = (x: number) => (x * 100).toFixed(1) + '%';
+
+console.log('Data');
+check('VERSION 2.1.0', VERSION === '2.1.0', VERSION);
+check('save format 3', SAVE_FORMAT === 3);
+check('21 historical companies', HIST_COMPANIES.length === 21, String(HIST_COMPANIES.length));
+check('206 historical chips', HIST_CHIPS.length === 206, String(HIST_CHIPS.length));
+check('every chip has a game name and a real ref', HIST_CHIPS.every((c: any) => !!c.name && !!c.ref));
+
+console.log('Full games to 2030 (expected 2.1.0 scores)');
+const games: [Diff, number, BotMode, string, number][] = quick
+  ? [['normal', 12345, 'bot', 'end', 4729348]]
+  : [['normal', 12345, 'bot', 'end', 4729348], ['easy', 7, 'bot', 'end', 5903065], ['hard', 2026, 'bot', 'end', 3662771], ['normal', 7, 'naive', 'bankrupt', 20714]];
+let normalGame: GameState | null = null;
+for (const [d, seed, mode, reason, score] of games) {
+  const r = play(d, seed, mode);
+  const go = (r.S as any).gameOver || {};
+  check(`${d} seed ${seed} ${mode}: ${reason}, score ${score}`, go.reason === reason && sc(r.S) === score, `got ${go.reason} ${sc(r.S)}`);
+  if (d === 'normal' && mode === 'bot') {
+    normalGame = r.S;
+    check('Normal bot share 1990–98 within 55–70%', r.share9098 > 0.55 && r.share9098 < 0.7, pct(r.share9098));
+    check('Normal bot embedded share 1990–98 within 40–70%', r.emb9098 > 0.4 && r.emb9098 < 0.7, pct(r.emb9098));
+  }
+}
+
+console.log('Saves');
+{
+  const mid = play('normal', 99, 'bot', 1990).S;
+  const j = CT.serialize(mid);
+  const A = CT.deserialize(j), B = CT.deserialize(j);
+  CT.step(A, 3650); CT.step(B, 3650);
+  check('round-trip: two loads of one save stay identical for 10 years', A.rng === B.rng && A.company.cash === B.company.cash && A.day === B.day);
+  check('re-serialize is stable', CT.serialize(CT.deserialize(j)).length === j.length);
+  const old = JSON.parse(j); delete old.state.x86;
+  const M = CT.deserialize(JSON.stringify(old)) as any;
+  check('2.1.0 save without x86 state migrates silently', !!M.x86 && M.x86.fired.length >= 2 && !M._legacy, JSON.stringify(M.x86?.fired));
+  const leg = JSON.parse(j); leg.format = 2; leg.version = '2.0.0';
+  const L = CT.deserialize(JSON.stringify(leg)) as any;
+  check('format 2 save loads with legacy flag', L._legacy === '2.0.0' && L.histRivals === false);
+  leg.format = 1;
+  let code = '';
+  try { CT.deserialize(JSON.stringify(leg)); } catch (e: any) { code = e.code; }
+  check('format 1 save is refused (oldSave)', code === 'oldSave');
+  if (normalGame) check('finished 2030 game serializes', CT.serialize(normalGame).length > 100000);
+}
+
+if (!quick) {
+  console.log('x86 entry windows (easy, seed 5)');
+  for (const route of ['second', 'clone', 'buy']) {
+    let got: any = null;
+    const r = play('easy', 5, 'bot', 2002, (S) => {
+      const open = CT.x86OpenRoute(S, CT.gameYf(S));
+      if (!got && open && open.id === route && CT.canLicenseX86(S)) got = CT.licenseX86(S);
+    });
+    const x = (r.S as any).x86;
+    check(`route ${route}: licence bought in its window`, !!got && got.ok && x.route === route, JSON.stringify(got) + ' licensed=' + x.licensed);
+  }
+  const late = play('easy', 5, 'bot', 2001).S as any;
+  check('all 4 x86 events fired by 2001', late.x86.fired.length === 4, late.x86.fired.join(','));
+  check('door closed after 2000', !CT.canLicenseX86(late));
+}
+
+console.log(`\n${failed ? failed + ' FAILED' : 'ALL PASSED'} in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+process.exit(failed ? 1 : 0);

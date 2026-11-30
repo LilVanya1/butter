@@ -2,9 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { setLang } from '../../i18n/lang';
 import { newsText, toastText } from '../../i18n/news';
 import { t } from '../../i18n/t';
-import {
-  loadSettings, loadSlot, saveSettings, saveSlot, slotInfo, step, type Settings,
-} from '../../sim';
+import { loadSettings, loadSlot, saveSettings, saveSlot, slotInfo, step, type Settings } from '../../sim';
 import type { DifficultyId } from '../../types/ids';
 import type { DesignSpec } from '../../types/design';
 import type { GameState, Logo } from '../../types/state';
@@ -13,8 +11,16 @@ import type { SimEvent } from '../../types/events';
 export const SPEEDS = [1, 3, 10, 40, 150];
 export const TABS = ['overview', 'research', 'design', 'progress', 'products', 'market', 'marketing', 'factory', 'finance', 'news'] as const;
 
-export interface Toast { id: number; text: string; cls: string }
-export interface LogLine { day: number; text: string; t: string }
+export interface Toast {
+  id: number;
+  text: string;
+  cls: string;
+}
+export interface LogLine {
+  day: number;
+  text: string;
+  t: string;
+}
 
 export interface Shell {
   screen: 'menu' | 'new' | 'game';
@@ -53,10 +59,28 @@ function fresh(): Shell {
   const settings = loadSettings();
   setLang(settings.lang);
   return {
-    screen: 'menu', settings, S: null, paused: false, speedIdx: 1, tab: 'overview',
-    chartRange: 'all', newsFilter: 'all', prodFilter: 'all', marketSeg: 'all', draft: null,
-    logo: { shape: 'hexagon', h: 205, s: 75, l: 55 }, difficulty: 'normal',
-    modal: null, confirmText: '', confirmYes: null, block: false, toasts: [], log: [], logOpen: true, nid: 1, ping: () => {},
+    screen: 'menu',
+    settings,
+    S: null,
+    paused: false,
+    speedIdx: 1,
+    tab: 'overview',
+    chartRange: 'all',
+    newsFilter: 'all',
+    prodFilter: 'all',
+    marketSeg: 'all',
+    draft: null,
+    logo: { shape: 'hexagon', h: 205, s: 75, l: 55 },
+    difficulty: 'normal',
+    modal: null,
+    confirmText: '',
+    confirmYes: null,
+    block: false,
+    toasts: [],
+    log: [],
+    logOpen: true,
+    nid: 1,
+    ping: () => {},
   };
 }
 
@@ -87,7 +111,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
           const ev = step(S, n);
           if (ev.length) applyEvents(g, ev, api.current.bump);
         }
-        if (now - painted > (SPEEDS[g.speedIdx] >= 40 ? 700 : 450)) { painted = now; api.current.bump(); }
+        if (now - painted > (SPEEDS[g.speedIdx] >= 40 ? 700 : 450)) {
+          painted = now;
+          api.current.bump();
+        }
       }
       raf = requestAnimationFrame(frame);
     };
@@ -95,7 +122,12 @@ export function GameProvider({ children }: { children: ReactNode }) {
     return () => cancelAnimationFrame(raf);
   }, []);
 
-  return <GameCtx.Provider value={{ sh: sh.current, bump }}>{children}<span className="hidden">{rev}</span></GameCtx.Provider>;
+  return (
+    <GameCtx.Provider value={{ sh: sh.current, bump }}>
+      {children}
+      <span className="hidden">{rev}</span>
+    </GameCtx.Provider>
+  );
 }
 
 export function applyEvents(g: Shell, ev: SimEvent[], bump: () => void) {
@@ -107,7 +139,11 @@ export function applyEvents(g: Shell, ev: SimEvent[], bump: () => void) {
     if (e.type === 'newYear' && g.settings.autosave && !S.gameOver) {
       if (saveSlot(S, g.settings.slot)) pushToast(g, t('autosaved', { n: g.settings.slot }), 'muted');
     }
-    if (e.type === 'gameOver') { g.paused = true; g.modal = 'over'; g.block = true; }
+    if (e.type === 'gameOver') {
+      g.paused = true;
+      g.modal = 'over';
+      g.block = true;
+    }
   });
   bump();
 }
@@ -115,7 +151,10 @@ export function applyEvents(g: Shell, ev: SimEvent[], bump: () => void) {
 export function pushToast(g: Shell, text: string, cls: string) {
   const id = g.nid++;
   g.toasts = [...g.toasts, { id, text, cls }].slice(-4);
-  setTimeout(() => { g.toasts = g.toasts.filter((x) => x.id !== id); g.ping(); }, 2800);
+  setTimeout(() => {
+    g.toasts = g.toasts.filter((x) => x.id !== id);
+    g.ping();
+  }, 2800);
 }
 
 function pushLog(g: Shell, line: LogLine) {
@@ -123,10 +162,14 @@ function pushLog(g: Shell, line: LogLine) {
 }
 
 export function latestSlot(): number {
-  let best = 0, bt = 0;
+  let best = 0,
+    bt = 0;
   for (let i = 1; i <= 5; i++) {
     const s = slotInfo(i);
-    if (s && !s.corrupt && !s.old && (s.saved || 0) > bt) { bt = s.saved || 0; best = i; }
+    if (s && !s.corrupt && !s.old && (s.saved || 0) > bt) {
+      bt = s.saved || 0;
+      best = i;
+    }
   }
   return best;
 }
@@ -140,15 +183,23 @@ export function bootGame(g: Shell, S: GameState, bump: () => void) {
   g.screen = 'game';
   g.modal = null;
   g.block = false;
-  g.log = S.news.slice(0, 6).reverse().map((n) => ({ day: n.day, text: newsText(S, n), t: n.t }));
+  g.log = S.news
+    .slice(0, 6)
+    .reverse()
+    .map((n) => ({ day: n.day, text: newsText(S, n), t: n.t }));
   if (S._legacy) pushToast(g, t('legacySave', { v: S._legacy }), 'warn');
-  if (S.gameOver && !S.endless) { g.paused = true; g.modal = 'over'; g.block = true; }
+  if (S.gameOver && !S.endless) {
+    g.paused = true;
+    g.modal = 'over';
+    g.block = true;
+  }
   bump();
 }
 
 export function safeLoad(slot: number, g: Shell): GameState | null {
-  try { return loadSlot(slot); }
-  catch (err) {
+  try {
+    return loadSlot(slot);
+  } catch (err) {
     const e = err as { code?: string; version?: string };
     pushToast(g, e.code === 'oldSave' ? t('oldSave', { v: e.version }) : t('importFail'), 'bad');
     return null;
@@ -168,7 +219,12 @@ export function persistSettings(g: Shell) {
 
 export function ask(g: Shell, text: string, yes: () => void, bump: () => void) {
   g.confirmText = text;
-  g.confirmYes = () => { g.modal = null; g.block = false; yes(); bump(); };
+  g.confirmYes = () => {
+    g.modal = null;
+    g.block = false;
+    yes();
+    bump();
+  };
   g.modal = 'confirm';
   g.block = true;
   bump();

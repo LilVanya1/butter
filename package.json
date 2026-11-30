@@ -5,8 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit --pretty false && vite build",
+    "build": "tsc --noEmit --pretty false && vite build && node scripts/copy-launcher.mjs",
     "preview": "vite preview",
+    "test": "tsx tests/sim.ts",
+    "test:quick": "tsx tests/sim.ts --quick",
+    "compare": "tsx tests/compare.ts",
     "sim": "tsx tests/compare.ts"
   },
   "dependencies": {
@@ -21,6 +24,7 @@
     "tailwindcss": "^4.1.17",
     "tsx": "^4.20.6",
     "typescript": "^5.9.3",
-    "vite": "^7.2.4"
+    "vite": "^7.2.4",
+    "vite-plugin-singlefile": "^2.3.4"
   }
 }
