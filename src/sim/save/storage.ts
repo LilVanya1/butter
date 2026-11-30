@@ -1,0 +1,98 @@
+import { SAVE_SLOTS } from '../../data/meta';
+import type { GameState } from '../../types/state';
+import type { Lang } from '../../types/ids';
+import { deserialize, serialize } from './codec';
+
+const KEY = 'chipTycoon.slot.';
+const SETTINGS = 'chipTycoon.settings';
+
+export interface Settings {
+  lang: Lang;
+  autosave: boolean;
+  slot: number;
+  histRivals: boolean;
+}
+
+export interface SlotInfo {
+  name?: string;
+  day?: number;
+  cash?: number;
+  saved?: number;
+  difficulty?: string;
+  over?: boolean;
+  old?: boolean;
+  legacy?: boolean;
+  hist?: boolean;
+  version?: string;
+  corrupt?: boolean;
+}
+
+function store(): Storage | null {
+  try { return globalThis.localStorage || null; } catch { return null; }
+}
+
+export function saveSlot(S: GameState, slot: number): boolean {
+  const ls = store();
+  if (!ls) return false;
+  ls.setItem(KEY + slot, serialize(S));
+  return true;
+}
+
+export function loadSlot(slot: number): GameState | null {
+  const ls = store();
+  if (!ls) return null;
+  const j = ls.getItem(KEY + slot);
+  if (!j) return null;
+  return deserialize(j);
+}
+
+export function slotInfo(slot: number): SlotInfo | null {
+  const ls = store();
+  if (!ls) return null;
+  const j = ls.getItem(KEY + slot);
+  if (!j) return null;
+  try {
+    const o = JSON.parse(j) as { format?: number; saved?: number; version?: string; state: GameState };
+    const S = o.state;
+    return {
+      name: S.company.name, day: S.day, cash: S.company.cash, saved: o.saved, difficulty: S.difficulty, over: !!S.gameOver,
+      old: (o.format || 1) < 2, legacy: (o.format || 1) < 3, hist: !!S.histRivals, version: o.version || '1.x',
+    };
+  } catch { return { corrupt: true }; }
+}
+
+export function deleteSlot(slot: number): void {
+  const ls = store();
+  if (ls) ls.removeItem(KEY + slot);
+}
+
+export function exportSlot(slot: number): string | null {
+  const ls = store();
+  return ls ? ls.getItem(KEY + slot) : null;
+}
+
+export function importToSlot(slot: number, json: string): GameState {
+  const S = deserialize(json);
+  saveSlot(S, slot);
+  return S;
+}
+
+export function clearAllSlots(): void {
+  for (let i = 1; i <= SAVE_SLOTS; i++) deleteSlot(i);
+}
+
+export function loadSettings(): Settings {
+  const def: Settings = { lang: 'ru', autosave: true, slot: 1, histRivals: true };
+  const ls = store();
+  if (!ls) return def;
+  try {
+    const o = JSON.parse(ls.getItem(SETTINGS) || '{}') as Partial<Settings>;
+    (Object.keys(def) as (keyof Settings)[]).forEach((k) => { if (o[k] === undefined) (o as Settings)[k] = def[k] as never; });
+    return o as Settings;
+  } catch { return def; }
+}
+
+export function saveSettings(o: Settings): void {
+  const ls = store();
+  if (ls) ls.setItem(SETTINGS, JSON.stringify(o));
+}

@@ -1,0 +1,16 @@
+export const TAX_RATE = 0.22;
+export const HEAT = {"l1":90,"l2":105,"l3":120} as const;
+export const WAFERS_PER_LINE_MONTH = 60;
+export const D0_TAU = 1.2;
+export const WAFER_COST_SHARE = 0.45;
+export const SCRIBE_MM = 0.1;
+export const TEST_SHARE = 0.2;
+export const OVERHEAD_BASE = 2000000;
+export const OVERHEAD_SHARE = 0.05;
+export const L1_STEPS = [0,0.25,0.5,1,2,4,8,16,32,64,128,256] as const;
+export const L2_STEPS = [0,64,128,256,512,1024,2048,4096,8192] as const;
+export const L3_STEPS = [0,1024,2048,4096,8192,16384,32768,65536,131072,262144] as const;
+export const L2_MIN_NODE = 5;
+export const L3_MIN_NODE = 12;
+export const HIST_KEEP = 4;
+export const EMB_STICK = 1.8;

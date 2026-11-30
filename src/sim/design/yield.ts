@@ -1,0 +1,71 @@
+import { D0_TAU, SCRIBE_MM, TEST_SHARE, WAFER_COST_SHARE } from '../../data/economy';
+import { nodeById, pkgById, transById } from '../../data/lookup';
+import type { PackageTech, ProcessNode } from '../../data/types';
+import type { YieldCost } from '../../types/design';
+import { clamp } from '../math';
+
+export function defectDensity(node: ProcessNode, yf: number): number {
+  const age = Math.max(0, yf - node.year);
+  return node.d0Mature + (node.d0New - node.d0Mature) * Math.exp(-age / D0_TAU);
+}
+
+export function waferPrice(node: ProcessNode, yf: number): number {
+  const age = Math.max(0, yf - node.year);
+  return node.waferPrice * (0.65 + 0.35 * Math.exp(-age / 4));
+}
+
+export function waferCost(node: ProcessNode, yf: number): number {
+  return waferPrice(node, yf) * WAFER_COST_SHARE;
+}
+
+export function edgeExclusion(waferMM: number): number {
+  return waferMM <= 100 ? 2 : 3;
+}
+
+export function diesPerWafer(waferMM: number, areaMM2: number): number {
+  const d = waferMM - 2 * edgeExclusion(waferMM);
+  const side = Math.sqrt(areaMM2) + SCRIBE_MM;
+  const A = side * side;
+  const n = Math.PI * Math.pow(d / 2, 2) / A - Math.PI * d / Math.sqrt(2 * A);
+  return Math.max(1, Math.floor(n));
+}
+
+export function murphyYield(areaMM2: number, d0: number): number {
+  const ad = areaMM2 / 100 * d0;
+  if (ad < 1e-6) return 1;
+  const q = (1 - Math.exp(-ad)) / ad;
+  return q * q;
+}
+
+export function packageCost(pkg: PackageTech, yf: number): number {
+  const age = Math.max(0, yf - pkg.year);
+  return pkg.cost * (0.4 + 0.6 * Math.exp(-age / 10));
+}
+
+export function maxFreq(node: ProcessNode, trans: { fm: number }): number {
+  return node.fmax * trans.fm;
+}
+
+export function yieldAndCost(
+  spec: { node: string; trans: string; pkg: string; freq: number; area: number },
+  yf: number,
+  waferMM?: number,
+): YieldCost {
+  const node = nodeById(spec.node);
+  const trans = transById(spec.trans);
+  const pkg = pkgById(spec.pkg);
+  const r = spec.freq / maxFreq(node, trans);
+  const chiplets = pkg.chiplet ? 4 : 1;
+  const effArea = spec.area / chiplets;
+  let y = murphyYield(effArea, defectDensity(node, yf));
+  if (r > 0.9) y *= Math.max(0.2, 1 - 0.105 * (Math.min(r, 1) - 0.9) * 10);
+  if (r > 1) y *= Math.exp(-(r - 1) * 3.2);
+  y = clamp(y, 0.01, 0.99);
+  const wmm = waferMM || node.wafer;
+  const dies = diesPerWafer(wmm, effArea);
+  const dpw = Math.max(1, Math.floor(dies / chiplets));
+  const wc = waferCost(node, yf);
+  const die = wc / (dpw * y);
+  const atp = packageCost(pkg, yf) + TEST_SHARE * die + (pkg.chiplet ? 0.1 * die : 0);
+  return { yield: y, dpw, waferCost: wc, dieCost: die, atp, unitCost: die + atp, goodPerWafer: dpw * y, d0: defectDensity(node, yf) };
+}

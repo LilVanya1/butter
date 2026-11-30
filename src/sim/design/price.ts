@@ -1,0 +1,31 @@
+import { FRONTIER, PRICE_REF, SEGMENTS } from '../../data/segments';
+import { segById } from '../../data/lookup';
+import type { SegmentDef } from '../../data/types';
+import type { SegmentId } from '../../types/ids';
+import { logInterp, clamp } from '../math';
+
+export function frontier(yf: number): number {
+  return logInterp(FRONTIER, yf);
+}
+
+export function segAnchor(seg: SegmentDef, yf: number): number {
+  return logInterp(seg.anchor, yf) * logInterp(PRICE_REF, yf);
+}
+
+export function bestSegment(perf: number, yf: number): SegmentId {
+  const fr = frontier(yf);
+  let best = 0;
+  let bd = 1e9;
+  SEGMENTS.forEach((s, i) => {
+    const d = Math.abs(Math.log(perf / (fr * s.perfRel)));
+    if (d < bd) { bd = d; best = i; }
+  });
+  return SEGMENTS[best].id;
+}
+
+export function suggestPrice(perf: number, unitCost: number, yf: number): number {
+  const seg = segById(bestSegment(perf, yf));
+  const pr = perf / (frontier(yf) * seg.perfRel);
+  const p = segAnchor(seg, yf) * Math.pow(clamp(pr, 0.4, 2.5), 0.5);
+  return Math.max(p, unitCost * 1.4);
+}

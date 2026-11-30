@@ -1,0 +1,221 @@
+import type { DesignEval, DesignSpec } from './design';
+import type { NewsItem, SimEvent } from './events';
+import type { DifficultyId, ProductStatus, SegmentId, TechCat } from './ids';
+
+export interface Logo { shape: string; h: number; s: number; l: number }
+
+export interface Company {
+  name: string;
+  founder: string;
+  logo: Logo;
+  cash: number;
+  debt: number;
+  brand: number;
+  rdBudget: number;
+}
+
+export interface ResearchJob { cat: TechCat; id: string; progress: number; days: number }
+
+export interface Project {
+  id: number;
+  name: string;
+  brand: string;
+  spec: DesignSpec;
+  est: DesignEval;
+  progress: number;
+  days: number;
+  invest: number;
+  spent: number;
+  baseDaily: number;
+  started: number;
+}
+
+export interface Product {
+  id: number;
+  name: string;
+  brand: string;
+  spec: DesignSpec;
+  perf: number;
+  power: number;
+  temp: number;
+  ipc: number;
+  transistors: number;
+  yield: number;
+  unitCost: number;
+  dpw: number;
+  waferCost: number;
+  atp: number;
+  price: number;
+  lines: number;
+  status: ProductStatus;
+  stock: number;
+  launch: number;
+  sold: number;
+  revenue: number;
+  profit: number;
+  pop: number;
+  rep: number;
+  avgSales: number;
+  noSaleDays: number;
+  seg: Record<string, number>;
+  peakShare: number;
+  heatLevel: number;
+  incidents: number;
+  rdCost: number;
+  monthSold: number;
+  invWarn: boolean;
+  monthRev?: number;
+  prodLines?: number;
+  dayUnits?: number;
+  segWant?: Record<string, number>;
+}
+
+export interface RivalProduct {
+  name: string;
+  seg: Record<string, number>;
+  mainSeg: SegmentId;
+  perf: number;
+  price: number;
+  unitCost: number;
+  fullCost: number;
+  power: number;
+  temp: number;
+  launch: number;
+  sold: number;
+  node: string;
+  hist?: number;
+  launchPrice?: number;
+}
+
+export interface Rival {
+  id: string;
+  name: string;
+  color: string;
+  focus: SegmentId;
+  style: string;
+  lag: number;
+  prefix: string;
+  cash: number;
+  brand: number;
+  products: RivalProduct[];
+  capacity: number;
+  util: number;
+  monthRev: number;
+  monthUnits: number;
+  rev12: number[];
+  model: number;
+  nextLaunch: number;
+  lastLaunch: number;
+  adBoost: number;
+  adLeft: number;
+  dead: boolean;
+  nodeIdx: number;
+  hist?: boolean;
+  entered?: boolean;
+  enter?: number;
+  exit?: number;
+  why?: string;
+  by?: string;
+  capShare?: number;
+  next?: string;
+  chipPtr?: number;
+  delay?: number;
+  logo?: Logo;
+  full?: string;
+  backed?: boolean;
+  brandBase?: number;
+  genN?: number;
+  prefixName?: string;
+  opexU?: number;
+  dieRef?: number;
+  exited?: boolean;
+}
+
+export interface MonthBucket {
+  income: { sales: number };
+  expense: Record<string, number>;
+}
+
+export interface MonthRecord {
+  y: number;
+  m: number;
+  income: number;
+  expense: number;
+  net: number;
+  detail?: MonthBucket;
+}
+
+export interface ShareRec { day: number; seg: Record<string, Record<string, number>> }
+
+export interface HistoryPoint {
+  day: number;
+  cash: number;
+  val: number;
+  rev: number;
+  score: number;
+  share: Record<string, number>;
+  debt: number;
+}
+
+export interface Stats {
+  cpusDeveloped: number;
+  cpusSold: number;
+  totalRevenue: number;
+  peakCash: number;
+  researchSpent: number;
+}
+
+export interface LiveEvent { mult: Record<string, number>; until: number; i?: number; x?: string }
+
+export interface X86Suit { start: number; verdict: number; next: number; n?: number; done?: boolean }
+
+export interface X86State {
+  fired: string[];
+  licensed: boolean;
+  failed: string[];
+  told: string[];
+  route?: string | null;
+  since?: number;
+  share?: number;
+  royalty?: number;
+  suit?: X86Suit;
+}
+
+export interface Campaign { id: string; left: number; days: number; boost: number }
+
+export interface GameOver { reason: 'bankrupt' | 'end'; day: number; score: number; pos?: number }
+
+export interface GameState {
+  version: string;
+  rng: number;
+  day: number;
+  difficulty: DifficultyId;
+  company: Company;
+  researched: Record<TechCat, Record<string, boolean>>;
+  researching: ResearchJob[];
+  fab: { lines: number; used?: number };
+  projects: Project[];
+  products: Product[];
+  rivals: Rival[];
+  campaign: Campaign | null;
+  month: MonthBucket;
+  months: MonthRecord[];
+  history: HistoryPoint[];
+  shareHist: ShareRec[];
+  stats: Stats;
+  segStats: Record<string, Record<string, number>>;
+  events: LiveEvent[];
+  negDays: number;
+  gameOver: GameOver | null;
+  endless: boolean;
+  news: NewsItem[];
+  nextId: number;
+  nextFlavour: number;
+  lastShares: Record<string, Record<string, number>>;
+  histRivals: boolean;
+  x86?: X86State;
+  taxLoss?: number;
+  inventoryValue?: number;
+  _events: SimEvent[];
+  _legacy?: string;
+}

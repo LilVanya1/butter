@@ -1,0 +1,66 @@
+import { HIST_COMPANIES } from '../../data/history/companies';
+import { VERSION } from '../../data/meta';
+import { RIVALS } from '../../data/rivals';
+import { DIFFICULTY } from '../../data/difficulty';
+import type { DifficultyId } from '../../types/ids';
+import type { GameState, Logo } from '../../types/state';
+import { x86Init } from '../x86/bonus';
+import { initRival } from '../rivals/init';
+import { news } from './news';
+import { newMonth, snapshot } from './month';
+
+export interface NewGameOpt {
+  difficulty?: DifficultyId;
+  seed?: number;
+  name?: string;
+  founder?: string;
+  logo?: Logo;
+  histRivals?: boolean;
+}
+
+export function newGame(opt: NewGameOpt = {}): GameState {
+  const d = DIFFICULTY[opt.difficulty || 'normal'] || DIFFICULTY.normal;
+  const S = {
+    version: VERSION,
+    rng: ((opt.seed ?? 0) >>> 0) || ((Math.random() * 4294967296) >>> 0),
+    day: 0,
+    difficulty: opt.difficulty || 'normal',
+    company: {
+      name: opt.name || 'Silicon Star',
+      founder: opt.founder || 'Founder',
+      logo: opt.logo || { shape: 'hexagon', h: 200, s: 70, l: 55 },
+      cash: d.cash, debt: 0, brand: d.brand, rdBudget: 0,
+    },
+    researched: { node: { '10um': true }, trans: { PMOS: true }, pkg: { DIP: true }, arch: {} },
+    researching: [],
+    fab: { lines: d.lines },
+    projects: [],
+    products: [],
+    rivals: [],
+    campaign: null,
+    month: newMonth(),
+    months: [],
+    history: [],
+    shareHist: [],
+    stats: { cpusDeveloped: 0, cpusSold: 0, totalRevenue: 0, peakCash: d.cash, researchSpent: 0 },
+    segStats: {},
+    events: [],
+    negDays: 0,
+    gameOver: null,
+    endless: false,
+    news: [],
+    nextId: 1,
+    nextFlavour: 40,
+    lastShares: {},
+    histRivals: false,
+    _events: [],
+  } as GameState;
+  S.histRivals = opt.histRivals !== false && !!HIST_COMPANIES;
+  if (S.histRivals) x86Init(S);
+  if (S.histRivals) HIST_COMPANIES.forEach((c) => { S.rivals.push(initRival(S, Object.assign({ hist: true, lag: 0.3, prefix: '' }, c))); });
+  else RIVALS.forEach((r) => { S.rivals.push(initRival(S, r)); });
+  news(S, 'founded', { name: S.company.name, founder: S.company.founder }, 'good');
+  news(S, 'tip_start', {}, 'tip');
+  snapshot(S);
+  return S;
+}

@@ -1,0 +1,63 @@
+import { FLAVOUR } from '../../data/world';
+import type { GameState } from '../../types/state';
+import type { SimEvent } from '../../types/events';
+import { dateOf, gameYf } from '../calendar';
+import { interestRate } from '../economy/books';
+import { score } from '../economy/books';
+import { spend } from '../economy/spend';
+import { rand } from '../math';
+import { marketDay } from '../market/day';
+import { productionDay } from '../production/day';
+import { rivalsDay } from '../rivals/month';
+import { news } from './news';
+import { monthEnd, yearEnd } from './month';
+import { progressDay } from './progress';
+import { worldDay } from './world';
+
+function tick(S: GameState): void {
+  const before = dateOf(S.day);
+  S.day++;
+  const dt = dateOf(S.day);
+  const yf = gameYf(S);
+  const c = S.company;
+  worldDay(S, dt, yf);
+  progressDay(S);
+  productionDay(S);
+  marketDay(S, yf);
+  rivalsDay(S, yf);
+  if (c.debt > 0) spend(S, 'interest', c.debt * interestRate(S));
+  S.products.forEach((p) => {
+    if (p.status === 'sale' && p.noSaleDays > 120 && S.day - p.launch > 180) {
+      p.status = 'disc';
+      news(S, 'auto_retire', { name: p.name }, 'warn');
+    }
+  });
+  if (--S.nextFlavour <= 0) {
+    S.nextFlavour = 60 + Math.floor(rand(S) * 120);
+    news(S, 'flavour', { i: Math.floor(rand(S) * FLAVOUR.ru.length) }, 'flavour');
+  }
+  if (c.cash > S.stats.peakCash) S.stats.peakCash = c.cash;
+  if (dt.m !== before.m) monthEnd(S, before);
+  if (dt.y !== before.y) yearEnd(S, dt.y);
+  if (c.cash < 0) {
+    S.negDays++;
+    if (S.negDays === 1) { news(S, 'cash_negative', {}, 'bad'); S._events.push({ type: 'toast', k: 'toast_negative', t: 'bad' }); }
+    if (S.negDays === 30) S._events.push({ type: 'toast', k: 'toast_negative2', t: 'bad' });
+    if (S.negDays >= 60 && !S.gameOver) {
+      S.gameOver = { reason: 'bankrupt', day: S.day, score: score(S) };
+      news(S, 'bankrupt', {}, 'bad');
+      S._events.push({ type: 'gameOver' });
+    }
+  } else S.negDays = 0;
+}
+
+export function step(S: GameState, days?: number): SimEvent[] {
+  S._events = S._events || [];
+  for (let i = 0; i < (days || 1); i++) {
+    if (S.gameOver && !S.endless) break;
+    tick(S);
+  }
+  const ev = S._events;
+  S._events = [];
+  return ev;
+}

@@ -1,0 +1,27 @@
+import type { GameState } from '../../types/state';
+import { lineCost } from '../economy/fab';
+import { spend } from '../economy/spend';
+import { fmtMoney } from '../format';
+import { news } from '../tick/news';
+
+export function expandFab(S: GameState, n: number): { ok: boolean; reason?: string } {
+  n = n | 0;
+  if (n <= 0) return { ok: false };
+  const c = lineCost(S) * n;
+  if (S.company.cash < c) return { ok: false, reason: 'cash' };
+  spend(S, 'expansion', c);
+  S.fab.lines += n;
+  news(S, 'fab_expand', { n, cost: fmtMoney(c) });
+  return { ok: true };
+}
+
+export function sellFab(S: GameState, n: number): { ok: boolean; reason?: string } {
+  n = Math.min(n | 0, S.fab.lines - 1);
+  if (n <= 0) return { ok: false };
+  const r = lineCost(S) * n * 0.35;
+  S.fab.lines -= n;
+  S.company.cash += r;
+  S.products.forEach((p) => { if (p.lines > S.fab.lines) p.lines = S.fab.lines; });
+  news(S, 'fab_sell', { n, cash: fmtMoney(r) });
+  return { ok: true };
+}

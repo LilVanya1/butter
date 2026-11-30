@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chip Tycoon — Кремниевая гонка</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- main menu -->
+  <div id="screen-menu" class="screen center"><div id="menu" class="menu"></div></div>
+  <!-- new company -->
+  <div id="screen-new" class="screen center" hidden><div id="newform" class="newform card"></div></div>
+  <!-- game -->
+  <div id="screen-game" class="screen" hidden>
+    <header class="topbar">
+      <div id="topstats" class="topstats"></div>
+      <div id="speed" class="speed"></div>
+    </header>
+    <nav id="tabs" class="tabs"></nav>
+    <main id="content" class="content"></main>
+    <aside class="logbox" id="logbox"><button class="btn logtoggle" data-act="toggleLog">▾</button><ul id="log"></ul></aside>
+  </div>
+  <div id="toasts" class="toasts"></div>
+  <div id="modal" class="modal" hidden><div id="modal-body" class="modal-body card"></div></div>
+
+  <script src="js/util.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/history.js"></script>
+  <script src="js/design.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/rivals.js"></script>
+  <script src="js/save.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

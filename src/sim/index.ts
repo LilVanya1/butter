@@ -1,0 +1,30 @@
+export { newGame } from './tick/new-game';
+export { step } from './tick/day';
+export { serialize, deserialize, SaveError } from './save/codec';
+export {
+  saveSlot, loadSlot, slotInfo, deleteSlot, exportSlot, importToSlot, clearAllSlots, loadSettings, saveSettings,
+} from './save/storage';
+export type { Settings, SlotInfo } from './save/storage';
+export { defaultSpec, bestTech, nodeAllowsCache } from './design/defaults';
+export { evalDesign } from './design/eval';
+export { maxFreq } from './design/yield';
+export { bestSegment, frontier, segAnchor } from './design/price';
+export { startResearch, researchInfo, setRdBudget, archList } from './research/actions';
+export { startDesign, setInvest, cancelProject } from './projects/actions';
+export { setPrice, setLines, discontinue, resume, deleteProduct, badges, prodById } from './products/actions';
+export { startCampaign, campaignCost } from './marketing/actions';
+export { expandFab, sellFab } from './factory/actions';
+export { takeLoan, repayLoan } from './finance/actions';
+export { licenseX86, canLicenseX86 } from './x86/player';
+export { x86OpenRoute, x86Mult, x86Share, x86Route } from './x86/bonus';
+export { valuation, score, loanLimit, monthlyNet, interestRate, labMult, labRef, diff } from './economy/books';
+export { lineCost, lineOpex, capacity, waferSize, bestNode } from './economy/fab';
+export { bestPrice } from './market/price';
+export { offers } from './market/offers';
+export { segDemand, attract } from './market/demand';
+export { rivalActive, rivalVisible } from './rivals/init';
+export { rivalValuation } from './rivals/cost';
+export { histStats } from './rivals/hist-model';
+export { fmtMoney, fmtNum, fmtPerf, fmtFreq, fmtKB, fmtPct, toNominal } from './format';
+export { fmtDate, dateOf, gameYf, gameYear, yearFrac } from './calendar';
+export { clamp } from './math';
