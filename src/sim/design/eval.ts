@@ -1,3 +1,5 @@
+import { DESIGN_GRACE, DESIGN_HALF_LIFE, WAFERS_PER_LINE_MONTH } from '../../data/economy';
+import { lineOpexNode } from '../economy/fab';
 import { HEAT } from '../../data/economy';
 import { archById, nodeById, pkgById, transById } from '../../data/lookup';
 import type { DesignEval, DesignSpec } from '../../types/design';
@@ -64,14 +66,17 @@ export function evalDesign(spec: DesignSpec, yf: number, waferMM?: number): Desi
 
   const cx = Math.log(Math.max(T, 1000)) / Math.LN10;
   const tRef = node.density * 100;
-  const rdCost = node.designRef * Math.pow(T / tRef, 0.45) * (1 + 0.04 * (cores - 1)) * (1 + 0.03 * arch.length) * (1 + 0.05 * (spec.l3 > 0 ? 1 : 0) + 0.03 * (spec.l2 > 0 ? 1 : 0));
+  const designAge = Math.max(0.25, Math.pow(0.5, Math.max(0, yf - node.year - DESIGN_GRACE) / DESIGN_HALF_LIFE));
+  const rdCost = designAge * node.designRef * Math.pow(T / cores / tRef, 0.45) * (1 + 0.15 * Math.log2(cores)) * (1 + 0.03 * arch.length) * (1 + 0.05 * (spec.l3 > 0 ? 1 : 0) + 0.03 * (spec.l2 > 0 ? 1 : 0));
+  const fabPerWafer = lineOpexNode(node, yf) / (WAFERS_PER_LINE_MONTH / 30);
   const rdDays = Math.min(720, Math.round(170 + 48 * Math.max(0, cx - 3.3) + 4 * Math.sqrt(cores - 1) * 3 + 5 * arch.length));
 
   return {
     transistors: T, perf, ipc: ipc * memPenalty * smtMult, power, temp,
     yield: yc.yield, unitCost: yc.unitCost, dpw: yc.dpw, waferCost: yc.waferCost, dieCost: yc.dieCost, atp: yc.atp, d0: yc.d0,
+    waferPrice: yc.waferPrice, pkgCost: yc.pkgCost, testCost: yc.testCost,
     goodPerWafer: yc.goodPerWafer,
-    rdCost, rdDays, fmax, freqRatio: r, memPenalty,
+    rdCost, rdDays, fmax, fabPerWafer, fullUnitCost: yc.unitCost + fabPerWafer / Math.max(0.01, yc.goodPerWafer), freqRatio: r, memPenalty,
     errors, warns, segment: bestSegment(perf, yf), suggestedPrice: suggestPrice(perf, yc.unitCost, yf),
   };
 }

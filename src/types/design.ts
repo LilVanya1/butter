@@ -25,6 +25,10 @@ export interface YieldCost {
   unitCost: number;
   goodPerWafer: number;
   d0: number;
+  /** 0.0.1b breakdown (all 2026 $) */
+  waferPrice?: number;
+  pkgCost?: number;
+  testCost?: number;
 }
 
 export interface DesignEval extends YieldCost {
@@ -35,6 +39,10 @@ export interface DesignEval extends YieldCost {
   temp: number;
   rdCost: number;
   rdDays: number;
+  /** fab upkeep (depreciation + line opex) per wafer at full load, 2026 $ */
+  fabPerWafer: number;
+  /** unit cost incl. fab upkeep share, 2026 $ */
+  fullUnitCost: number;
   fmax: number;
   freqRatio: number;
   memPenalty: number;

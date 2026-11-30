@@ -63,15 +63,27 @@ export function makeBot(S: GameState, mode: BotMode): () => void {
       return;
     }
     if (mode === 'default') { if (s.day === 1) C.startDesign(S, { ...C.defaultSpec(S), name: 'NOVA-1' }); return; }
-    const cands = researchCands((cost) => cost * 1.6 + 2.5e6);
+    const cands = researchCands((cost) => cost * 1.2 + 2.5e6);
     if (cands.length) C.startResearch(S, cands[0][0], cands[0][1]);
+    // 0.0.1b: process R&D costs billions, so a competent player saves up for the next node instead of over-expanding.
+    const nextNode = NODES.find((n) => !s.researched.node[n.id] && C.researchInfo(S, 'node', n.id).reason !== 'year' && CT.gameYear(S) >= n.year);
+    const saving = !!nextNode && !s.researching.length && c.cash < nextNode.cost * 1.2 + 2.5e6;
+    if (saving && C.loanLimit(S) - c.debt > nextNode!.cost) { // borrow for the next node rather than fall a generation behind
+      C.takeLoan(S, nextNode!.cost * 1.2 + 2.5e6 - c.cash);
+      const r2 = researchCands((cost) => cost * 1.05);
+      const nn = r2.find((x) => x[0] === 'node' && x[1] === nextNode!.id);
+      if (nn) C.startResearch(S, 'node', nn[1]);
+    }
     if (s.projects.length < 2 && s.day - lastDesign > 450) {
       const kind = flip++ % 2 ? 'budget' : 'flag';
       const sp = bestDesign(kind);
-      if (sp) { sp.name = 'NOVA-' + (s.stats.cpusDeveloped + 1); const r = C.startDesign(S, sp); if (r.ok) lastDesign = s.day; }
+      const rd = sp ? C.evalDesign(sp, CT.gameYf(S), C.waferSize(S)).rdCost : 0;
+      const committed = s.projects.reduce((a: number, p: any) => a + Math.max(0, p.est.rdCost - p.spent), 0);
+      if (sp && c.cash < (rd + committed) * 0.3 + (saving ? nextNode!.cost * 0.5 : 0)) { /* 0.0.1b: can't fund a design yet */ }
+      else if (sp) { sp.name = 'NOVA-' + (s.stats.cpusDeveloped + 1); const r = C.startDesign(S, sp); if (r.ok) lastDesign = s.day; }
     }
     const util = (s.fab.used || 0) / s.fab.lines;
-    if (util > 0.9 && c.cash > C.lineCost(S) * 3 + 8e6) C.expandFab(S, Math.max(1, Math.round(s.fab.lines * 0.25)));
+    if (util > 0.9 && c.cash > C.lineCost(S) * 3 + 8e6 + (saving ? nextNode!.cost * 1.2 : 0)) C.expandFab(S, Math.max(1, Math.round(s.fab.lines * 0.25)));
     else if (util < 0.45 && s.fab.lines > 6 && s.day > 2000) C.sellFab(S, Math.floor(s.fab.lines * 0.15));
     if (s.day % 90 < 30) s.products.forEach((p: any) => { if (p.status === 'sale') C.setPrice(S, p.id, C.bestPrice(S, p, p.price)); });
     const sale = s.products.filter((p: any) => p.status === 'sale');
@@ -80,7 +92,10 @@ export function makeBot(S: GameState, mode: BotMode): () => void {
       const ms = MARKETING.filter((m: any) => CT.gameYear(S) >= m.year && C.campaignCost(S, m) < c.cash * 0.05);
       if (ms.length) C.startCampaign(S, ms[ms.length - 1].id);
     }
-    if (c.cash < 1.6e6) C.takeLoan(S, Math.min(C.loanLimit(S) - c.debt, 8e6));
+    // 0.0.1b: a design burns tens of millions a month; slow projects down (cheaper per day) and borrow enough when cash runs thin.
+    const burn = s.projects.reduce((a: number, p: any) => a + p.baseDaily * p.invest * 30, 0);
+    s.projects.forEach((p: any) => C.setInvest(S, p.id, c.cash < burn * 2 ? 0.5 : 1));
+    if (c.cash < Math.max(1.6e6, burn)) C.takeLoan(S, Math.min(C.loanLimit(S) - c.debt, Math.max(8e6, burn * 2)));
     if (c.debt > 0 && c.cash > c.debt * 3) C.repayLoan(S, c.debt);
   };
 }

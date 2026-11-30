@@ -135,6 +135,7 @@ src/
       OverviewTab.tsx           обзор, доли, мировые события
       ResearchTab.tsx           исследования и бюджет лаборатории
       DesignTab.tsx             проектирование CPU и оценка
+      CostBreakdown.tsx         раскладка себестоимости чипа в $ 2026 (0.0.1b)
       ProgressTab.tsx           разработки в работе
       ProductsTab.tsx           продукты: цена, линии, снятие
       MarketTab.tsx             сегменты, конкуренты, график долей
@@ -145,7 +146,7 @@ src/
       FinanceTab.tsx            отчёт и графики
       NewsTab.tsx               новости и фильтр «Хроника»
 tests/
-  sim.ts                        npm test: полные партии ботом до 2030 (ожидаемые очки 2.1.0),
+  sim.ts                        npm test: полные партии ботом до 2030 (ожидаемые очки 0.0.1b),
                                 банкротство «наивного», сохранения, 3 пути x86
   bot.ts                        тестовый бот (bot / naive / default / passive)
   compare.ts                    npm run compare: сверка с legacy-движком game/js (необязательно)

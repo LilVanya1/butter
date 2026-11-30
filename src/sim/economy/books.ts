@@ -34,7 +34,7 @@ export function overheadDay(S: GameState): number {
 export function valuation(S: GameState): number {
   const c = S.company;
   let ip = 0;
-  NODES.forEach((n) => { if (S.researched.node[n.id]) ip += n.cost * 0.25; });
+  NODES.forEach((n) => { if (S.researched.node[n.id]) ip += n.cost * 0.08; });
   const fabV = S.fab.lines * lineCost(S) * 0.4;
   let prof = 0;
   const n = S.months.length;

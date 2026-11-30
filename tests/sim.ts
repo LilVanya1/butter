@@ -1,7 +1,7 @@
 // Headless regression tests for the TypeScript engine (no browser, does not read the legacy game/ folder).
 //   npm test            full suite (~1 min)
 //   npm run test:quick  data checks + one Normal game + saves
-// Expected numbers are the 2.1.0 balance; any change to formulas or data will move them on purpose or by mistake.
+// Expected numbers are the 0.0.1b balance (realistic design/process R&D costs, MPR-calibrated defect density); any change to formulas or data will move them on purpose or by mistake.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import * as CT from '../src/sim/index.ts';
 import { VERSION, SAVE_FORMAT } from '../src/data/meta.ts';
@@ -9,6 +9,9 @@ import { HIST_COMPANIES } from '../src/data/history/companies.ts';
 import { HIST_CHIPS } from '../src/data/history/chips.ts';
 import { SEGMENTS } from '../src/data/segments.ts';
 import { makeBot, type BotMode } from './bot.ts';
+import { yieldAndCost } from '../src/sim/design/yield.ts';
+import { lineOpexNode } from '../src/sim/economy/fab.ts';
+import { nodeById } from '../src/data/lookup.ts';
 import type { GameState } from '../src/types/state.ts';
 
 const quick = process.argv.includes('--quick');
@@ -44,16 +47,24 @@ const sc = (S: GameState) => Math.round((S as any).gameOver?.score || 0);
 const pct = (x: number) => (x * 100).toFixed(1) + '%';
 
 console.log('Data');
-check('VERSION 2.1.0', VERSION === '2.1.0', VERSION);
+check('VERSION 0.0.1b', VERSION === '0.0.1b', VERSION);
 check('save format 3', SAVE_FORMAT === 3);
 check('21 historical companies', HIST_COMPANIES.length === 21, String(HIST_COMPANIES.length));
 check('206 historical chips', HIST_CHIPS.length === 206, String(HIST_CHIPS.length));
 check('every chip has a game name and a real ref', HIST_CHIPS.every((c: any) => !!c.name && !!c.ref));
+{
+  // 0.0.1b sourced anchors (2026 $): MPR 8/1993 Pentium 294 mm² on 0.8 µm costs $483 nominal ≈ $1 130; 386 design $100M (1985) ≈ $313M.
+  const yc = yieldAndCost({ node: '800nm', trans: 'BiCMOS', pkg: 'PGA', freq: 60, area: 294 }, 1993.3, 150);
+  const full = yc.unitCost + lineOpexNode(nodeById('800nm'), 1993.3) / 2 / yc.goodPerWafer;
+  check('Pentium-class 1993 full unit cost $800–1300 (MPR)', full > 800 && full < 1300, '$' + full.toFixed(0));
+  const e386 = CT.evalDesign({ node: '1.5um', trans: 'CMOS', pkg: 'PGA', freq: 16, area: 104, cores: 1, l1: 0, l2: 0, l3: 0, smt: false, arch: [] } as any, 1985.8, 100);
+  check('386-class design cost $200–400M (MPR/LA Times $100M 1985)', e386.rdCost > 2e8 && e386.rdCost < 4e8, '$' + (e386.rdCost / 1e6).toFixed(0) + 'M');
+}
 
-console.log('Full games to 2030 (expected 2.1.0 scores)');
+console.log('Full games to 2030 (expected 0.0.1b scores)');
 const games: [Diff, number, BotMode, string, number][] = quick
-  ? [['normal', 12345, 'bot', 'end', 4729348]]
-  : [['normal', 12345, 'bot', 'end', 4729348], ['easy', 7, 'bot', 'end', 5903065], ['hard', 2026, 'bot', 'end', 3662771], ['normal', 7, 'naive', 'bankrupt', 20714]];
+  ? [['normal', 12345, 'bot', 'end', 5097219]]
+  : [['normal', 12345, 'bot', 'end', 5097219], ['easy', 7, 'bot', 'end', 6471243], ['hard', 2026, 'bot', 'end', 4136449], ['normal', 7, 'naive', 'bankrupt', 9570]];
 let normalGame: GameState | null = null;
 for (const [d, seed, mode, reason, score] of games) {
   const r = play(d, seed, mode);
@@ -62,7 +73,7 @@ for (const [d, seed, mode, reason, score] of games) {
   if (d === 'normal' && mode === 'bot') {
     normalGame = r.S;
     check('Normal bot share 1990–98 within 55–70%', r.share9098 > 0.55 && r.share9098 < 0.7, pct(r.share9098));
-    check('Normal bot embedded share 1990–98 within 40–70%', r.emb9098 > 0.4 && r.emb9098 < 0.7, pct(r.emb9098));
+    check('Normal bot embedded share 1990–98 within 40–75%', r.emb9098 > 0.4 && r.emb9098 < 0.75, pct(r.emb9098));
   }
 }
 

@@ -66,6 +66,11 @@ export function yieldAndCost(
   const dpw = Math.max(1, Math.floor(dies / chiplets));
   const wc = waferCost(node, yf);
   const die = wc / (dpw * y);
-  const atp = packageCost(pkg, yf) + TEST_SHARE * die + (pkg.chiplet ? 0.1 * die : 0);
-  return { yield: y, dpw, waferCost: wc, dieCost: die, atp, unitCost: die + atp, goodPerWafer: dpw * y, d0: defectDensity(node, yf) };
+  const pkgC = packageCost(pkg, yf);
+  const testC = TEST_SHARE * die + (pkg.chiplet ? 0.1 * die : 0);
+  const atp = pkgC + testC;
+  return {
+    yield: y, dpw, waferCost: wc, dieCost: die, atp, unitCost: die + atp, goodPerWafer: dpw * y, d0: defectDensity(node, yf),
+    waferPrice: waferPrice(node, yf), pkgCost: pkgC, testCost: testC,
+  };
 }

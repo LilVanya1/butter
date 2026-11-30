@@ -1,7 +1,7 @@
 export const TAX_RATE = 0.22;
 export const HEAT = {"l1":90,"l2":105,"l3":120} as const;
 export const WAFERS_PER_LINE_MONTH = 60;
-export const D0_TAU = 1.2;
+export const D0_TAU = 2.5;
 export const WAFER_COST_SHARE = 0.45;
 export const SCRIBE_MM = 0.1;
 export const TEST_SHARE = 0.2;
@@ -14,3 +14,6 @@ export const L2_MIN_NODE = 5;
 export const L3_MIN_NODE = 12;
 export const HIST_KEEP = 4;
 export const EMB_STICK = 1.8;
+// Design cost on a node stays full for 5 years after its debut, then halves every 8 years (tools/IP mature), floor 25%.
+export const DESIGN_GRACE = 5;
+export const DESIGN_HALF_LIFE = 8;

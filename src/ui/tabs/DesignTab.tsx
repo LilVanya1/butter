@@ -3,7 +3,6 @@ import { NODES } from '../../data/nodes';
 import { PACKAGES } from '../../data/packages';
 import { TRANSISTORS } from '../../data/transistors';
 import { archById, nodeById, pkgById, transById } from '../../data/lookup';
-import { getLang } from '../../i18n/lang';
 import { segName, techName } from '../../i18n/names';
 import { t } from '../../i18n/t';
 import {
@@ -29,6 +28,7 @@ import {
 import type { DesignSpec } from '../../types/design';
 import type { GameState } from '../../types/state';
 import { Card, Kpi, Kpis } from '../chrome/Kit';
+import { CostBreakdown } from './CostBreakdown';
 import { fail, pushToast, useShell, type Shell } from '../game/store';
 
 export function DesignTab() {
@@ -172,6 +172,7 @@ export function DesignTab() {
             value={
               <>
                 {fmtPerf(e.perf)} <small className="text-muted text-[11px]">({((e.perf / fr) * 100).toFixed(0)}%)</small>
+                <small className="block text-muted text-[10px] font-normal">{t('perfHint', { y: gameYear(S), top: fmtPerf(fr) })}</small>
               </>
             }
           />
@@ -179,11 +180,9 @@ export function DesignTab() {
           <Kpi label={t('power')} value={e.power.toFixed(e.power < 10 ? 2 : 1) + ' W'} />
           <Kpi label={t('heat')} value={e.temp.toFixed(0) + ' °C'} tone={e.temp >= HEAT.l3 ? 'neg' : e.temp >= HEAT.l1 ? 'warn' : undefined} />
           <Kpi label={t('yield')} value={fmtPct(e.yield)} tone={e.yield < 0.4 ? 'neg' : undefined} />
-          <Kpi label={t('unitCost')} value={fmtMoney(e.unitCost)} />
-          <Kpi label={t('dpw')} value={fmtNum(e.dpw)} />
-          <Kpi label="D0" value={e.d0.toFixed(2) + (getLang() === 'en' ? ' /cm²' : ' /см²')} />
-          <Kpi label={t('waferCostK')} value={fmtMoney(e.waferCost)} />
-          <Kpi label={t('rdCost')} value={fmtMoney(e.rdCost)} />
+          <Kpi label={t('unitCost') + ' ($ 2026)'} value={fmtMoney(e.unitCost)} />
+          <Kpi label={t('c_full')} value={fmtMoney(e.fullUnitCost)} />
+          <Kpi label={t('rdCost') + ' ($ 2026)'} value={fmtMoney(e.rdCost)} />
           <Kpi label={t('rdTime')} value={e.rdDays + ' ' + t('days')} />
           <Kpi label={t('segment')} value={segName(e.segment)} />
           <Kpi
@@ -198,6 +197,7 @@ export function DesignTab() {
             }
           />
         </Kpis>
+        <CostBreakdown e={e} yf={gameYf(S)} year={gameYear(S)} />
         <p className="text-muted text-[11px]">{t('usd2026Note')}</p>
         <ul className="list-none p-0">
           {e.warns.map((k) => (
