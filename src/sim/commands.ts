@@ -11,6 +11,7 @@ import { takeLoan, repayLoan } from './finance/actions';
 import { licenseX86 } from './x86/player';
 import { newGame } from './tick/new-game';
 import { step } from './tick/day';
+import { resolveIncident, unlock } from './fun';
 
 export type CmdResult = { ok: boolean; reason?: string; [k: string]: unknown };
 
@@ -38,7 +39,8 @@ function apply(S: GameState, c: Command): CmdResult {
     case 'loan': return takeLoan(S, c.v);
     case 'repay': return repayLoan(S, c.v);
     case 'x86': return licenseX86(S);
-    case 'endless': S.endless = true; return { ok: true };
+    case 'endless': S.endless = true; unlock(S, 'endless'); return { ok: true };
+    case 'incident': return resolveIncident(S, c.c);
   }
 }
 
@@ -80,7 +82,7 @@ export function replay(setup: GameSetup, log: LogEntry[], untilDay?: number): Ga
 const NAMES: Record<Command['t'], string> = {
   research: 'cmd_research', rdBudget: 'cmd_rdBudget', rqueue: 'cmd_rqueue', runqueue: 'cmd_runqueue', rmove: 'cmd_rmove', rcancel: 'cmd_rcancel', staff: 'cmd_staff', license: 'cmd_license', design: 'cmd_design', invest: 'cmd_invest', cancel: 'cmd_cancel',
   price: 'cmd_price', lines: 'cmd_lines', disc: 'cmd_disc', resume: 'cmd_resume', delete: 'cmd_delete', campaign: 'cmd_campaign',
-  expand: 'cmd_expand', sell: 'cmd_sell', loan: 'cmd_loan', repay: 'cmd_repay', x86: 'cmd_x86', endless: 'cmd_endless',
+  expand: 'cmd_expand', sell: 'cmd_sell', loan: 'cmd_loan', repay: 'cmd_repay', x86: 'cmd_x86', endless: 'cmd_endless', incident: 'cmd_incident',
 };
 export function commandKey(c: Command): string {
   return NAMES[c.t];

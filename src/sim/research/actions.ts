@@ -6,7 +6,8 @@ import {
 import type { DesignSpec } from '../../types/design';
 import type { TechCat } from '../../types/ids';
 import type { GameState } from '../../types/state';
-import { yearFrac } from '../calendar';
+import { gameYf, yearFrac } from '../calendar';
+import { funTech } from '../fun';
 import { fmtMoney } from '../format';
 import { spend } from '../economy/spend';
 import { news } from '../tick/news';
@@ -96,6 +97,7 @@ export function startResearch(S: GameState, cat: TechCat, id: string): { ok: boo
     ahead: q.ahead, risk: drawRisk(S, cat, id, q.sigma), started: S.day,
   });
   const R = rnd(S);
+  (R.started = R.started || {})[techKey(cat, id)] = S.day;
   R.queue = R.queue.filter((x) => !(x.cat === cat && x.id === id));
   if (R.auto !== false) autoStaff(S);
   news(S, 'research_start', { cat, id, cost: fmtMoney(q.total) });
@@ -206,6 +208,7 @@ export function researchDay(S: GameState): void {
     S.researched[j.cat] = S.researched[j.cat] || {};
     S.researched[j.cat][j.id] = true;
     R.done[techKey(j.cat, j.id)] = S.day;
+    funTech(S, j, techQuote(j.cat, j.id, gameYf(S)).late);
     news(S, 'research_done', { cat: j.cat, id: j.id }, 'good');
     S._events.push({ type: 'toast', k: 'toast_research', p: { cat: j.cat, id: j.id } });
   }

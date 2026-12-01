@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { t } from '../../i18n/t';
-import { dispatch, capacity, fmtMoney, fmtNum, fmtPct, lineCost, lineOpex, waferSize } from '../../sim';
+import { capacity, fmtMoney, fmtNum, fmtPct, lineCost, lineOpex, waferSize } from '../../sim';
+import { dispatch } from '../game/engine';
 import { Card, Kpi, Kpis } from '../chrome/Kit';
 import { fail, useShell } from '../game/store';
 

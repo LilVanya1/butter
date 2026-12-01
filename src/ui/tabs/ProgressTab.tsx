@@ -1,6 +1,7 @@
 import { t } from '../../i18n/t';
 import { techName } from '../../i18n/names';
-import { designSpeed, dispatch, fmtFreq, fmtMoney, fmtPct, fmtPerf } from '../../sim';
+import { designSpeed, fmtFreq, fmtMoney, fmtPct, fmtPerf } from '../../sim';
+import { dispatch } from '../game/engine';
 import { Bar, Card, Kpi, Kpis } from '../chrome/Kit';
 import { ask, useShell } from '../game/store';
 

@@ -5,7 +5,7 @@ import { bootGame, latestSlot, safeLoad, useShell } from '../game/store';
 
 import { Dialogs } from './Dialogs';
 export function MenuScreen() {
-  const { sh, bump } = useShell();
+  const { sh, bump } = useShell('ui');
   const latest = latestSlot();
   return (
     <div className="min-h-full flex items-center justify-center p-5">

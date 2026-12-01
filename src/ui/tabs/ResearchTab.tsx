@@ -2,7 +2,8 @@
 import { useMemo, useState } from 'react';
 import { techName } from '../../i18n/names';
 import { t } from '../../i18n/t';
-import { archList, bestTech, dispatch, researchInfo, TECH_CATS, waferSize } from '../../sim';
+import { archList, bestTech, researchInfo, TECH_CATS, waferSize } from '../../sim';
+import { dispatch } from '../game/engine';
 import type { TechCat } from '../../types/ids';
 import { fail, useShell } from '../game/store';
 import { computeLayout } from '../research/layout';
@@ -10,6 +11,7 @@ import { STATE_STYLE } from '../research/nodeState';
 import { StaffBar } from '../research/StaffBar';
 import { TechPanel } from '../research/TechPanel';
 import { TechTree } from '../research/TechTree';
+import { Chronology } from '../research/Chronology';
 
 const LEGEND: [keyof typeof STATE_STYLE, string][] = [
   ['done', 'rw_legend_done'], ['fresh', 'rw_legend_fresh'], ['active', 'rw_legend_active'], ['avail', 'rw_legend_avail'],
@@ -20,6 +22,7 @@ export function ResearchTab() {
   const { sh, bump } = useShell();
   const S = sh.S!;
   const [ppy, setPpy] = useState(72);
+  const [view, setView] = useState<'tree' | 'chrono'>('tree');
   const [collapsed, setCollapsed] = useState<Set<TechCat>>(() => new Set());
   const [sel, setSel] = useState<string | null>(() => {
     const j = S.researching[0];
@@ -39,7 +42,10 @@ export function ResearchTab() {
     <>
       <StaffBar S={S} onSelect={setSel} />
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2 text-[11px]">
-        <b className="text-accent text-sm">{t('rw_tree')}</b>
+        <span className="flex gap-0.5">
+          <button className={'btn text-xs py-0.5 ' + (view === 'tree' ? 'primary' : '')} onClick={() => setView('tree')}>🌳 {t('rw_tree')}</button>
+          <button className={'btn text-xs py-0.5 ' + (view === 'chrono' ? 'primary' : '')} onClick={() => setView('chrono')}>📅 {t('rw_chrono')}</button>
+        </span>
         {LEGEND.map(([k, s]) => (
           <span key={k} className="flex items-center gap-1 text-muted">
             <i className="inline-block w-3 h-3 rounded-[3px] border" style={{ background: STATE_STYLE[k].fill, borderColor: STATE_STYLE[k].stroke, borderStyle: STATE_STYLE[k].dash ? 'dashed' : 'solid' }} />{t(s)}
@@ -60,7 +66,7 @@ export function ResearchTab() {
         </span>
       </div>
       <div className="grid xl:grid-cols-[1fr_360px] gap-3 items-start">
-        <TechTree S={S} L={L} sel={sel} onSelect={setSel} onToggleLane={toggle} onAct={act} />
+        {view === 'tree' ? <TechTree S={S} L={L} sel={sel} onSelect={setSel} onToggleLane={toggle} onAct={act} /> : <Chronology S={S} sel={sel} onSelect={setSel} />}
         <TechPanel S={S} L={L} sel={sel} onSelect={setSel} />
       </div>
     </>

@@ -1,3 +1,4 @@
+import { funCampaign } from '../fun';
 import { MARKETING } from '../../data/marketing';
 import type { GameState } from '../../types/state';
 import { gameYear } from '../calendar';
@@ -20,5 +21,6 @@ export function startCampaign(S: GameState, id: string): { ok: boolean; reason?:
   S.campaign = { id, left: m.days, days: m.days, boost: m.boost };
   S.company.brand = brandGain(S.company.brand, m.brand / 2);
   news(S, 'campaign_start', { id, cost: fmtMoney(c) });
+  funCampaign(S);
   return { ok: true };
 }

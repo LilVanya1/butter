@@ -11,6 +11,8 @@ export interface Settings {
   autosave: boolean;
   slot: number;
   histRivals: boolean;
+  /** 0.0.3b: show gags/quirks/slogans in the news (achievements and incidents always show) */
+  jokes: boolean;
 }
 
 export interface SlotInfo {
@@ -82,7 +84,7 @@ export function clearAllSlots(): void {
 }
 
 export function loadSettings(): Settings {
-  const def: Settings = { lang: 'ru', autosave: true, slot: 1, histRivals: true };
+  const def: Settings = { lang: 'ru', autosave: true, slot: 1, histRivals: true, jokes: true };
   const ls = store();
   if (!ls) return def;
   try {

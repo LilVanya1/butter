@@ -84,6 +84,9 @@ export function makeBot(S: GameState, mode: BotMode): () => void {
       if (s.day - lastDesign > 730) { const r0 = D({ t: 'design', spec: { ...C.defaultSpec(S), name: 'N-' + s.day } }); if (r0.ok) lastDesign = s.day; }
       return;
     }
+    // 0.0.3b: scandals — recall when affordable, otherwise keychains; play a leak as viral marketing.
+    const inc = s.fun?.inc;
+    if (inc) D({ t: 'incident', c: inc.id === 'fdiv' ? (inc.cost < c.cash * 0.25 ? 'recall' : 'keychain') : (inc.cost < c.cash * 0.05 ? 'viral' : 'ignore') });
     if (mode === 'default') { if (s.day === 1) D({ t: 'design', spec: { ...C.defaultSpec(S), name: 'NOVA-1' } }); return; }
     // 0.0.3b: equip the engineers (≈ $3k per engineer-month) — +29% productivity for +16% cost.
     const eq = Math.round((s.rnd?.staff || 0) * 3000 / 1e5) * 1e5;

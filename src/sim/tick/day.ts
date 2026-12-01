@@ -42,7 +42,7 @@ function tick(S: GameState): void {
   if (c.cash < 0) {
     S.negDays++;
     if (S.negDays === 1) { news(S, 'cash_negative', {}, 'bad'); S._events.push({ type: 'toast', k: 'toast_negative', t: 'bad' }); }
-    if (S.negDays === 30) S._events.push({ type: 'toast', k: 'toast_negative2', t: 'bad' });
+    if (S.negDays === 30) { S._events.push({ type: 'toast', k: 'toast_negative2', t: 'bad' }); if (S.fun) S.fun.red = true; }
     if (S.negDays >= 60 && !S.gameOver) {
       S.gameOver = { reason: 'bankrupt', day: S.day, score: score(S) };
       news(S, 'bankrupt', {}, 'bad');

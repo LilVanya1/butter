@@ -4,7 +4,7 @@ import { Box } from '../chrome/Modal';
 import { Saves } from './SavesDialog';
 
 export function Dialogs() {
-  const { sh, bump } = useShell();
+  const { sh, bump } = useShell('ui');
   if (!sh.modal || sh.modal === 'over') return null;
   if (sh.modal === 'about') return <About sh={sh} bump={bump} />;
   if (sh.modal === 'settings') return <Settings sh={sh} bump={bump} />;
@@ -95,6 +95,17 @@ function Settings({ sh, bump }: { sh: Shell; bump: () => void }) {
           }}
         />{' '}
         {t('histRivals')} <span className="text-muted text-[11px]">({t('histRivalsSet')})</span>
+      </label>
+      <label className="flex gap-2 my-2">
+        <input
+          type="checkbox"
+          defaultChecked={s.jokes !== false}
+          onChange={(e) => {
+            s.jokes = e.target.checked;
+            persistSettings(sh);
+          }}
+        />{' '}
+        {t('jokes')} 🤡
       </label>
       <div className="flex gap-2 items-center">
         <span className="text-muted">{t('saveSlot')}</span>

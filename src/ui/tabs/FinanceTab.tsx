@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { t } from '../../i18n/t';
 import { companyName } from '../../i18n/names';
-import { dispatch, fmtMoney, fmtNum, interestRate, loanLimit, rivalActive, score, valuation, yearFrac } from '../../sim';
+import { fmtMoney, fmtNum, interestRate, loanLimit, rivalActive, score, valuation, yearFrac } from '../../sim';
+import { dispatch } from '../game/engine';
 import type { GameState } from '../../types/state';
 import { DonutChart, LineChart } from '../charts/Charts';
 import { Card, Kpi, Kpis } from '../chrome/Kit';
@@ -9,7 +10,7 @@ import { colorOf } from '../color';
 import { fail, useShell } from '../game/store';
 
 export function FinanceTab() {
-  const { sh, bump } = useShell();
+  const { sh, bump } = useShell('month');
   const S = sh.S!;
   const c = S.company;
   const last = S.months[S.months.length - 1] || { income: 0, expense: 0, net: 0 };

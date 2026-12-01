@@ -1,6 +1,7 @@
 import { t } from '../../i18n/t';
 import { companyName } from '../../i18n/names';
-import { dispatch, fmtDate, fmtMoney, fmtNum, rivalActive, rivalValuation, score, valuation } from '../../sim';
+import { fmtDate, fmtMoney, fmtNum, rivalActive, rivalValuation, score, valuation } from '../../sim';
+import { dispatch } from '../game/engine';
 import { colorOf } from '../color';
 import { Kpi, Kpis } from '../chrome/Kit';
 import { useShell } from '../game/store';

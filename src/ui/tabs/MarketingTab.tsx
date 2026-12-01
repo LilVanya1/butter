@@ -1,7 +1,8 @@
 import { MARKETING } from '../../data/marketing';
 import { mktName } from '../../i18n/names';
 import { t } from '../../i18n/t';
-import { dispatch, campaignCost, fmtMoney, gameYear } from '../../sim';
+import { campaignCost, fmtMoney, gameYear } from '../../sim';
+import { dispatch } from '../game/engine';
 import { Bar, Card } from '../chrome/Kit';
 import { fail, useShell } from '../game/store';
 

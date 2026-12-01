@@ -1,0 +1,51 @@
+// 0.0.3b: the simulation thread. The worker owns the authoritative GameState and advances time on its own clock;
+// the UI keeps a read-only mirror (snapshots ~3–5 per second) and forwards player commands. The engine is
+// deterministic, so a command applied to the mirror and to the worker gives the same result.
+import { dispatch, step } from './index';
+import type { Command } from '../types/commands';
+import type { SimEvent } from '../types/events';
+import type { GameState } from '../types/state';
+
+type In =
+  | { type: 'load'; S: GameState; seq: number }
+  | { type: 'run'; paused: boolean; speed: number }
+  | { type: 'cmd'; cmd: Command; seq: number };
+
+let S: GameState | null = null;
+let paused = true;
+let speed = 3;
+let seq = 0;
+let acc = 0;
+let last = performance.now();
+let lastPost = 0;
+let pending: SimEvent[] = [];
+
+function post(now: number) {
+  if (!S) return;
+  (self as unknown as Worker).postMessage({ type: 'snap', S, events: pending, seq });
+  pending = [];
+  lastPost = now;
+}
+
+self.onmessage = (e: MessageEvent<In>) => {
+  const m = e.data;
+  const now = performance.now();
+  if (m.type === 'load') { S = m.S; S._events = []; seq = m.seq; acc = 0; post(now); }
+  else if (m.type === 'run') { paused = m.paused; speed = m.speed; }
+  else if (m.type === 'cmd' && S) { dispatch(S, m.cmd); seq = m.seq; post(now); }
+};
+
+setInterval(() => {
+  const now = performance.now();
+  const dt = Math.min(0.25, (now - last) / 1000);
+  last = now;
+  if (!S || paused || (S.gameOver && !S.endless)) return;
+  acc += dt * speed;
+  const n = Math.floor(acc);
+  if (n <= 0) return;
+  acc -= n;
+  const ev = step(S, n);
+  if (ev.length) pending.push(...ev);
+  const urgent = ev.some((x) => x.type === 'gameOver' || x.type === 'newYear' || x.type === 'toast');
+  if (urgent || now - lastPost > (speed >= 40 ? 450 : 250)) post(now);
+}, 16);

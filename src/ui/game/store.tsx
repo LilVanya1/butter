@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
+import { create } from 'zustand';
 import { setLang } from '../../i18n/lang';
 import { newsText, toastText } from '../../i18n/news';
 import { t } from '../../i18n/t';
@@ -7,6 +8,7 @@ import type { DifficultyId } from '../../types/ids';
 import type { DesignSpec } from '../../types/design';
 import type { GameState, Logo } from '../../types/state';
 import type { SimEvent } from '../../types/events';
+import { engineListen, engineLoad, engineRun } from './engine';
 
 export const SPEEDS = [1, 3, 10, 40, 150];
 export const TABS = ['overview', 'research', 'design', 'progress', 'products', 'market', 'marketing', 'factory', 'finance', 'news'] as const;
@@ -43,16 +45,35 @@ export interface Shell {
   toasts: Toast[];
   log: LogLine[];
   logOpen: boolean;
+  /** achievements already seen in the overview panel */
+  achSeen: number;
   nid: number;
   ping: () => void;
 }
 
-const GameCtx = createContext<{ sh: Shell; bump: () => void } | null>(null);
+/**
+ * 0.0.3b: UI state lives in one mutable shell object; React re-renders through a Zustand store with two counters —
+ * `ui` (player actions, dialogs) and `tick` (new simulation snapshot). Components choose what they listen to:
+ * `useShell()` — both; `useShell('month')` — UI actions and month changes only (heavy tabs: design, finance, market);
+ * `useShell('ui')` — UI actions only (menus, dialogs).
+ */
+interface Revs { ui: number; tick: number; month: number }
+export const useRevs = create<Revs>(() => ({ ui: 0, tick: 0, month: -1 }));
+let shell: Shell | null = null;
+function theShell(): Shell {
+  if (!shell) shell = fresh();
+  return shell;
+}
+const bump = () => useRevs.setState((r) => ({ ui: r.ui + 1 }));
+const tickBump = () => {
+  const S = theShell().S;
+  useRevs.setState((r) => ({ tick: r.tick + 1, month: S ? Math.floor(S.day / 30) : -1 }));
+};
 
-export function useShell() {
-  const ctx = useContext(GameCtx);
-  if (!ctx) throw new Error('game');
-  return ctx;
+export function useShell(granularity: 'tick' | 'month' | 'ui' = 'tick') {
+  useRevs((r) => r.ui);
+  useRevs((r) => (granularity === 'tick' ? r.tick : granularity === 'month' ? r.month : 0));
+  return { sh: theShell(), bump };
 }
 
 function fresh(): Shell {
@@ -79,21 +100,22 @@ function fresh(): Shell {
     toasts: [],
     log: [],
     logOpen: true,
+    achSeen: 0,
     nid: 1,
     ping: () => {},
   };
 }
 
 export function GameProvider({ children }: { children: ReactNode }) {
-  const sh = useRef<Shell>(null as unknown as Shell);
-  if (!sh.current) sh.current = fresh();
-  const [rev, setRev] = useState(0);
-  const bump = () => setRev((n) => n + 1);
-  sh.current.ping = bump;
-  const api = useRef({ sh, bump });
-  api.current = { sh, bump };
-
+  const g0 = theShell();
+  g0.ping = bump;
   useEffect(() => {
+    engineListen((S, ev) => {
+      const g = theShell();
+      if (S && g.screen === 'game') g.S = S;
+      if (ev.length) applyEvents(g, ev, bump);
+      tickBump();
+    });
     let last = performance.now();
     let acc = 0;
     let painted = 0;
@@ -101,19 +123,21 @@ export function GameProvider({ children }: { children: ReactNode }) {
     const frame = (now: number) => {
       const dt = Math.min(0.25, (now - last) / 1000);
       last = now;
-      const g = api.current.sh.current;
+      const g = theShell();
       const S = g.S;
-      if (S && !g.paused && !(S.gameOver && !S.endless) && !g.block) {
+      const stopped = !S || g.paused || (!!S.gameOver && !S.endless) || g.block || g.screen !== 'game';
+      // worker mode: the worker keeps time, we only tell it whether to run
+      if (!engineRun(stopped, SPEEDS[g.speedIdx]) && S && !stopped) {
         acc += dt * SPEEDS[g.speedIdx];
         const n = Math.floor(acc);
         if (n > 0) {
           acc -= n;
           const ev = step(S, n);
-          if (ev.length) applyEvents(g, ev, api.current.bump);
+          if (ev.length) applyEvents(g, ev, bump);
         }
         if (now - painted > (SPEEDS[g.speedIdx] >= 40 ? 700 : 450)) {
           painted = now;
-          api.current.bump();
+          tickBump();
         }
       }
       raf = requestAnimationFrame(frame);
@@ -121,21 +145,20 @@ export function GameProvider({ children }: { children: ReactNode }) {
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
   }, []);
-
-  return (
-    <GameCtx.Provider value={{ sh: sh.current, bump }}>
-      {children}
-      <span className="hidden">{rev}</span>
-    </GameCtx.Provider>
-  );
+  return <>{children}</>;
 }
 
 export function applyEvents(g: Shell, ev: SimEvent[], bump: () => void) {
   const S = g.S;
   if (!S) return;
   ev.forEach((e) => {
-    if (e.type === 'news') pushLog(g, { day: S.day, text: newsText(S, { day: S.day, k: e.k, p: e.p, t: e.t }), t: e.t });
-    if (e.type === 'toast') pushToast(g, toastText(e), e.t || '');
+    const joke = (k: string) => !g.settings.jokes && (k === 'toast_slogan' || (k.indexOf('fun_') === 0 && k !== 'fun_ach' && k.indexOf('fun_inc') !== 0 && k.indexOf('fun_res') !== 0));
+    if (e.type === 'news' && !joke(e.k)) pushLog(g, { day: S.day, text: newsText(S, { day: S.day, k: e.k, p: e.p, t: e.t }), t: e.t });
+    if (e.type === 'toast' && !joke(e.k)) pushToast(g, toastText(e), e.t || '');
+    if (e.type === 'incident') {
+      g.paused = true;
+      pushToast(g, t('toast_incident'), 'warn');
+    }
     if (e.type === 'newYear' && g.settings.autosave && !S.gameOver) {
       if (saveSlot(S, g.settings.slot)) pushToast(g, t('autosaved', { n: g.settings.slot }), 'muted');
     }
@@ -187,12 +210,15 @@ export function bootGame(g: Shell, S: GameState, bump: () => void) {
     .slice(0, 6)
     .reverse()
     .map((n) => ({ day: n.day, text: newsText(S, n), t: n.t }));
+  g.achSeen = Object.keys(S.fun?.ach || {}).length;
+  if (S.fun?.inc) g.paused = true;
   if (S._legacy) pushToast(g, t('legacySave', { v: S._legacy }), 'warn');
   if (S.gameOver && !S.endless) {
     g.paused = true;
     g.modal = 'over';
     g.block = true;
   }
+  engineLoad(S);
   bump();
 }
 

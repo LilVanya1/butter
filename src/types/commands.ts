@@ -29,6 +29,7 @@ export type Command =
   | { t: 'loan'; v: number }
   | { t: 'repay'; v: number }
   | { t: 'x86' }
-  | { t: 'endless' };
+  | { t: 'endless' }
+  | { t: 'incident'; c: string };
 
 export type CommandType = Command['t'];

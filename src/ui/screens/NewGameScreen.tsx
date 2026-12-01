@@ -6,7 +6,7 @@ import { Logo } from '../chrome/Logo';
 import { bootGame, persistSettings, useShell, type Shell } from '../game/store';
 
 export function NewGameScreen() {
-  const { sh, bump } = useShell();
+  const { sh, bump } = useShell('ui');
   const L = sh.logo;
   return (
     <div className="min-h-full flex items-center justify-center p-5">

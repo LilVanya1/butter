@@ -1,0 +1,27 @@
+import { useEffect } from 'react';
+import { t } from '../../i18n/t';
+import { saveSlot } from '../../sim';
+import { pushToast, type Shell } from './store';
+
+/** Space — pause, 1–5 — speed, S — save, Esc — close a dialog. */
+export function useHotkeys(sh: Shell, bump: () => void) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = document.activeElement as HTMLInputElement | null;
+      const typing = !!el && /INPUT|SELECT|TEXTAREA/.test(el.tagName) && el.type !== 'range' && el.type !== 'checkbox';
+      if (e.key === 'Escape') {
+        if (sh.modal && sh.modal !== 'over') { sh.modal = null; sh.block = false; bump(); } else if (typing) el?.blur();
+        return;
+      }
+      if (typing || !sh.S || sh.modal) return;
+      if (e.code === 'Space') { e.preventDefault(); sh.paused = !sh.paused; bump(); }
+      else if (/^[1-5]$/.test(e.key)) { sh.speedIdx = +e.key - 1; sh.paused = false; bump(); }
+      else if (e.key === 's' || e.key === 'S' || e.key === 'ы' || e.key === 'Ы') {
+        e.preventDefault();
+        if (sh.S && saveSlot(sh.S, sh.settings.slot)) { pushToast(sh, t('saved', { n: sh.settings.slot }), 'good'); bump(); }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [sh, bump]);
+}

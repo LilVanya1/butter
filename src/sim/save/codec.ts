@@ -7,6 +7,7 @@ import type { GameState } from '../../types/state';
 import { yearFrac } from '../calendar';
 import { initRival } from '../rivals/init';
 import { x86Init } from '../x86/bonus';
+import { funInit } from '../fun';
 import { FEATS } from '../../data/features';
 import { MEMGENS } from '../../data/memgen';
 import { PROCS } from '../../data/process';
@@ -97,6 +98,8 @@ export function deserialize(json: string | { app?: string; format?: number; vers
       if (i >= 0 && i < LEGACY_WORLD_INDEX.length) n.p.id = LEGACY_WORLD_INDEX[i];
     }
   });
+  // 0.0.3b: gags/achievements state (dev saves of 0.0.3b and older formats get a fresh one)
+  if (!S.fun) S.fun = funInit((S.setup?.seed ?? S.rng) ^ 0x5eed);
   S.history = S.history || [];
   S.shareHist = S.shareHist || [];
   S.segStats = S.segStats || {};

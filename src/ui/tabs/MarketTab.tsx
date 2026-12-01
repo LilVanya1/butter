@@ -1,7 +1,8 @@
 import { SEGMENTS } from '../../data/segments';
 import { companyName, segName } from '../../i18n/names';
 import { t } from '../../i18n/t';
-import { dispatch, attract, fmtMoney, fmtNum, fmtPct, fmtPerf, frontier, gameYf, offers, rivalActive, rivalValuation, rivalVisible, segAnchor, segDemand, valuation } from '../../sim';
+import { attract, fmtMoney, fmtNum, fmtPct, fmtPerf, frontier, gameYf, offers, rivalActive, rivalValuation, rivalVisible, segAnchor, segDemand, valuation } from '../../sim';
+import { dispatch } from '../game/engine';
 import type { GameState } from '../../types/state';
 import { LineChart } from '../charts/Charts';
 import { Logo } from '../chrome/Logo';
@@ -16,7 +17,7 @@ import { WhyShare } from './WhyShare';
 const SHARP = 2.2;
 
 export function MarketTab() {
-  const { sh, bump } = useShell();
+  const { sh, bump } = useShell('month');
   const S = sh.S!;
   const yf = gameYf(S);
   const list = offers(S, yf);

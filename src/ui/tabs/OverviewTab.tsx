@@ -12,6 +12,7 @@ import { Logo } from '../chrome/Logo';
 import { DonutChart } from '../charts/Charts';
 import { colorOf } from '../color';
 import { useShell } from '../game/store';
+import { Achievements } from '../game/Achievements';
 
 export function OverviewTab() {
   const { sh } = useShell();
@@ -141,6 +142,7 @@ export function OverviewTab() {
           ))}
         </ul>
       </Card>
+      <Achievements S={S} />
     </>
   );
 }

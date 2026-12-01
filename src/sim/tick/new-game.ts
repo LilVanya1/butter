@@ -1,3 +1,4 @@
+import { funInit } from '../fun';
 import { START_STAFF } from '../../data/research';
 import { HIST_COMPANIES } from '../../data/history/companies';
 import { VERSION } from '../../data/meta';
@@ -60,6 +61,7 @@ export function newGame(opt: NewGameOpt = {}): GameState {
   } as GameState;
   S.histRivals = opt.histRivals !== false && !!HIST_COMPANIES;
   S.realtimeFrom = 0;
+  S.fun = funInit(seed ^ 0x5eed);
   S.setup = { seed, difficulty: S.difficulty, histRivals: S.histRivals, name: S.company.name, founder: S.company.founder, logo: { ...S.company.logo }, version: VERSION };
   S.log = [];
   if (S.histRivals) x86Init(S);

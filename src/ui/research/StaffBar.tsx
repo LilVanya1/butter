@@ -2,7 +2,8 @@
 import { ENGINEER_SALARY, EQUIP_PER_ENG_MONTH } from '../../data/research';
 import { techName } from '../../i18n/names';
 import { t } from '../../i18n/t';
-import { allocate, dispatch, equipMult, fmtMoney, jobEta, jobSpeed, rnd, staffNeed, techKey } from '../../sim';
+import { allocate, equipMult, fmtMoney, jobEta, jobSpeed, rnd, staffNeed, techKey } from '../../sim';
+import { dispatch } from '../game/engine';
 import type { GameState } from '../../types/state';
 import { fail, useShell } from '../game/store';
 

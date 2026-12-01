@@ -43,6 +43,8 @@ export interface RndState {
   queue: { cat: TechCat; id: string }[];
   /** 'cat:id' → day the tech was completed (or licensed) */
   done: Record<string, number>;
+  /** 0.0.3b: 'cat:id' → day the (last) research run started, for the chronology view */
+  started?: Record<string, number>;
   royalties: { key: string; pct: number; until: number; from: string }[];
   /** auto staffing: hire for nominal teams, surplus leaves by attrition */
   auto?: boolean;
@@ -217,6 +219,24 @@ export interface X86State {
 
 export interface Campaign { id: string; left: number; days: number; boost: number }
 
+/** 0.0.3b: a pending «funny» incident waiting for the player's choice */
+export interface Incident { id: 'fdiv' | 'leak'; pid: number; name: string; day: number; until: number; cost: number }
+
+/** 0.0.3b: gags, quirks, incidents and achievements (see sim/fun). */
+export interface FunState {
+  seed: number;
+  /** achievement id → day unlocked */
+  ach: Record<string, number>;
+  gags: number[];
+  quirks: number[];
+  quirkAt: number;
+  ocAt: number;
+  inc: Incident | null;
+  incDone: string[];
+  /** spent 30+ days in the red at some point */
+  red: boolean;
+}
+
 export interface GameOver { reason: 'bankrupt' | 'end'; day: number; score: number; pos?: number }
 
 export interface GameState {
@@ -249,6 +269,7 @@ export interface GameState {
   lastShares: Record<string, Record<string, number>>;
   histRivals: boolean;
   x86?: X86State;
+  fun?: FunState;
   taxLoss?: number;
   inventoryValue?: number;
   _events: SimEvent[];

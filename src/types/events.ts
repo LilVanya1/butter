@@ -9,4 +9,5 @@ export type SimEvent =
   | { type: 'news'; k: string; p: Record<string, string | number>; t: string }
   | { type: 'toast'; k: string; p?: Record<string, string | number>; t?: string }
   | { type: 'newYear'; y: number }
-  | { type: 'gameOver' };
+  | { type: 'gameOver' }
+  | { type: 'incident'; id: string };
