@@ -1,4 +1,4 @@
-import { FLAVOUR, WORLD_EVENTS } from '../data/world';
+import { FLAVOUR, worldEventOf } from '../data/world';
 import type { NewsItem } from '../types/events';
 import type { SimEvent } from '../types/events';
 import type { GameState } from '../types/state';
@@ -9,7 +9,7 @@ import { t } from './t';
 export function newsText(_S: GameState, n: NewsItem): string {
   const p: Record<string, string | number | undefined> = { ...n.p };
   if (n.k === 'world') {
-    const e = WORLD_EVENTS[Number(p.i)];
+    const e = worldEventOf({ id: p.id !== undefined ? String(p.id) : undefined, i: p.i !== undefined ? Number(p.i) : undefined });
     return e ? e[getLang() === 'en' ? 'en' : 'ru'] : '';
   }
   if (n.k === 'flavour') return FLAVOUR[getLang() === 'en' ? 'en' : 'ru'][Number(p.i)] || '';

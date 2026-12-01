@@ -1,11 +1,17 @@
-import { FRONTIER, PRICE_REF, SEGMENTS } from '../../data/segments';
+import { PRICE_REF, SEGMENTS } from '../../data/segments';
+import { frontierChipAt, type FrontierChip } from '../../data/frontier';
 import { segById } from '../../data/lookup';
 import type { SegmentDef } from '../../data/types';
 import type { SegmentId } from '../../types/ids';
 import { logInterp, clamp } from '../math';
 
+export function frontierChip(yf: number): FrontierChip {
+  return frontierChipAt(yf);
+}
+
+/** MIPS of the fastest general-purpose MPU already shipping at `yf` (step, not interpolated). */
 export function frontier(yf: number): number {
-  return logInterp(FRONTIER, yf);
+  return frontierChipAt(yf).mips;
 }
 
 export function segAnchor(seg: SegmentDef, yf: number): number {

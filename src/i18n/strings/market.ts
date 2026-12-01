@@ -8,6 +8,7 @@ export const MARKET_STRINGS = {
   "share": ["Доля","Share"],
   "you": ["Вы","You"],
   "x86ev_ibnpc": ["IBN PC на Intol 8088","IBN PC on the Intol 8088"],
+  "x86ev_second": ["Контракт второго поставщика Intol–AMB","Intol–AMB second-source contract"],
   "x86ev_wintel": ["Windoors 3.0 и «Wintel»","Windoors 3.0 and “Wintel”"],
   "x86ev_win95": ["Бум Windoors 95","Windoors 95 boom"],
   "x86Title": ["Платформа x86","x86 platform"],

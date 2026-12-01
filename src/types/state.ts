@@ -165,7 +165,7 @@ export interface Stats {
   researchSpent: number;
 }
 
-export interface LiveEvent { mult: Record<string, number>; until: number; i?: number; x?: string }
+export interface LiveEvent { mult: Record<string, number>; until: number; i?: number; id?: string; x?: string }
 
 export interface X86Suit { start: number; verdict: number; next: number; n?: number; done?: boolean }
 

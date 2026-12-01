@@ -5,6 +5,8 @@ import { TRANSISTORS } from '../../data/transistors';
 import { archById, nodeById, pkgById, transById } from '../../data/lookup';
 import { segName, techName } from '../../i18n/names';
 import { t } from '../../i18n/t';
+import { getLang } from '../../i18n/lang';
+import { frontierName } from '../../data/frontier';
 import {
   archList,
   clamp,
@@ -16,7 +18,7 @@ import {
   fmtNum,
   fmtPct,
   fmtPerf,
-  frontier,
+  frontierChip,
   gameYear,
   gameYf,
   maxFreq,
@@ -47,7 +49,9 @@ export function DesignTab() {
   });
   const spec: DesignSpec = { ...d, arch, smt: S.researched.arch.smt ? d.smt : false };
   const e = evalDesign(spec, gameYf(S), waferSize(S));
-  const fr = frontier(gameYf(S));
+  const yf = gameYf(S);
+  const frChip = frontierChip(yf);
+  const fr = frChip.mips;
   const set = (patch: Partial<DesignSpec>) => {
     Object.assign(d, patch);
     bump();
@@ -172,7 +176,7 @@ export function DesignTab() {
             value={
               <>
                 {fmtPerf(e.perf)} <small className="text-muted text-[11px]">({((e.perf / fr) * 100).toFixed(0)}%)</small>
-                <small className="block text-muted text-[10px] font-normal">{t('perfHint', { y: gameYear(S), top: fmtPerf(fr) })}</small>
+                <small className="block text-muted text-[10px] font-normal">{t('perfHint', { y: frChip.y, name: frontierName(frChip, getLang()), top: fmtPerf(frChip.mips) })}</small>
               </>
             }
           />

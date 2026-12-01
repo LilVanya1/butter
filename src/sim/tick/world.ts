@@ -16,10 +16,10 @@ export function worldDay(S: GameState, dt: GameDate, yf: number): void {
   });
   if (S.x86 && dt.d === 1) x86Monthly(S, yf);
   WORLD_EVENTS.forEach((e, i) => {
-    if (S.x86 && X86_EVENTS.some((x) => x.replaces === e.y)) return;
+    if (S.x86 && e.x86Replaces) return;
     if (dt.y === e.y && dt.m === e.m && dt.d === 1) {
-      S.events.push({ i, mult: e.mult, until: S.day + e.days });
-      news(S, 'world', { i }, 'world');
+      S.events.push({ i, id: e.id, mult: e.mult, until: S.day + e.days });
+      news(S, 'world', { i, id: e.id }, 'world');
     }
   });
   S.events = S.events.filter((e) => e.until > S.day);

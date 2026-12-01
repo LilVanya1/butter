@@ -1,10 +1,11 @@
 import { SEGMENTS } from '../../data/segments';
-import { WORLD_EVENTS } from '../../data/world';
+import { worldEventOf } from '../../data/world';
 import { HEAT } from '../../data/economy';
 import { t } from '../../i18n/t';
 import { techName } from '../../i18n/names';
-import { badges, fmtDate, fmtMoney, fmtNum, fmtPerf, frontier, gameYf, monthlyNet, rivalActive, score, valuation } from '../../sim';
+import { badges, fmtDate, fmtMoney, fmtNum, fmtPerf, frontier, frontierChip, gameYf, monthlyNet, rivalActive, score, valuation } from '../../sim';
 import { getLang } from '../../i18n/lang';
+import { frontierName } from '../../data/frontier';
 import { newsText } from '../../i18n/news';
 import { Bar, Card, Kpi, Kpis } from '../chrome/Kit';
 import { Logo } from '../chrome/Logo';
@@ -54,7 +55,15 @@ export function OverviewTab() {
             <Kpi label={t('valuation')} value={fmtMoney(valuation(S))} />
             <Kpi label={t('score')} value={fmtNum(score(S))} />
             <Kpi label={t('cpusSold')} value={fmtNum(S.stats.cpusSold)} />
-            <Kpi label={t('frontierPerf')} value={fmtPerf(frontier(gameYf(S)))} />
+            <Kpi
+              label={t('frontierPerf')}
+              value={
+                <>
+                  {fmtPerf(frontier(gameYf(S)))}{' '}
+                  <small className="block text-muted text-[10px] font-normal">{frontierName(frontierChip(gameYf(S)), getLang())}</small>
+                </>
+              }
+            />
           </Kpis>
         </Card>
         <Card title={t('alerts')}>
@@ -113,7 +122,7 @@ export function OverviewTab() {
           <ul className="pl-4">
             {S.events.map((e, i) => (
               <li key={i}>
-                {e.x ? t('x86ev_' + e.x) : getLang() === 'en' ? WORLD_EVENTS[e.i || 0].en : WORLD_EVENTS[e.i || 0].ru}{' '}
+                {e.x ? t('x86ev_' + e.x) : (worldEventOf(e)?.[getLang() === 'en' ? 'en' : 'ru'] || '')}{' '}
                 <span className="text-muted">
                   ({Math.ceil((e.until - S.day) / 30)} {getLang() === 'en' ? 'mo' : 'мес.'})
                 </span>

@@ -8,6 +8,9 @@ import { VERSION, SAVE_FORMAT } from '../src/data/meta.ts';
 import { HIST_COMPANIES } from '../src/data/history/companies.ts';
 import { HIST_CHIPS } from '../src/data/history/chips.ts';
 import { SEGMENTS } from '../src/data/segments.ts';
+import { FRONTIER_CHIPS, frontierChipAt } from '../src/data/frontier.ts';
+import { WORLD_EVENTS, LEGACY_WORLD_INDEX, worldEventById } from '../src/data/world.ts';
+import { frontier } from '../src/sim/design/price.ts';
 import { makeBot, type BotMode } from './bot.ts';
 import { yieldAndCost } from '../src/sim/design/yield.ts';
 import { lineOpexNode } from '../src/sim/economy/fab.ts';
@@ -61,10 +64,31 @@ check('every chip has a game name and a real ref', HIST_CHIPS.every((c: any) => 
   check('386-class design cost $200–400M (MPR/LA Times $100M 1985)', e386.rdCost > 2e8 && e386.rdCost < 4e8, '$' + (e386.rdCost / 1e6).toFixed(0) + 'M');
 }
 
+
+console.log('Frontier and world events');
+{
+  const mono = FRONTIER_CHIPS.every((c, i) => i === 0 || (c.yf > FRONTIER_CHIPS[i - 1].yf && c.mips > FRONTIER_CHIPS[i - 1].mips));
+  check('frontier records increase in date and MIPS', mono, FRONTIER_CHIPS.map((c) => c.name + '@' + c.y + '=' + c.mips).join(' | '));
+  const near = (yf: number, want: number, name: string) => {
+    const c = frontierChipAt(yf);
+    check(`frontier ${yf}: ${name} ≈ ${want} MIPS`, c.name === name && Math.abs(c.mips - want) / want < 0.02, `${c.name} ${c.mips}`);
+  };
+  near(1971.0, 0.092, '4004');
+  near(1979.8, 1.4, '68000'); // Sep 1979 68000, not the old 0.69 interpolated 'top'
+  near(1979.0, 0.58, 'Z-80A'); // before 68000 ships
+  near(1994.9, 188, 'Pentagon 100');
+  near(1996.0, 541, 'Pentagon Pro 200');
+  near(2008.95, 82300, 'Kore i7-920');
+  near(2019.95, 749070, 'Ryzon 9 3950X');
+  check('frontier() matches the record chip', frontier(1979.8) === frontierChipAt(1979.8).mips);
+  check('24 world events with unique ids', WORLD_EVENTS.length === 24 && new Set(WORLD_EVENTS.map((e) => e.id)).size === 24, String(WORLD_EVENTS.length));
+  check('legacy world-event index still maps', LEGACY_WORLD_INDEX.length === 11 && worldEventById(LEGACY_WORLD_INDEX[0])?.id === 'oil73' && worldEventById(LEGACY_WORLD_INDEX[10])?.id === 'ai23');
+}
+
 console.log('Full games to 2030 (expected 0.0.1b scores)');
 const games: [Diff, number, BotMode, string, number][] = quick
-  ? [['normal', 12345, 'bot', 'end', 5240615]]
-  : [['normal', 12345, 'bot', 'end', 5240615], ['easy', 7, 'bot', 'end', 6715239], ['hard', 2026, 'bot', 'end', 4225766], ['normal', 7, 'naive', 'bankrupt', 45144]];
+  ? [['normal', 12345, 'bot', 'end', 4751449]]
+  : [['normal', 12345, 'bot', 'end', 4751449], ['easy', 7, 'bot', 'end', 6207111], ['hard', 2026, 'bot', 'end', 3943288], ['normal', 7, 'naive', 'bankrupt', 42053]];
 let normalGame: GameState | null = null;
 for (const [d, seed, mode, reason, score] of games) {
   const r = play(d, seed, mode);

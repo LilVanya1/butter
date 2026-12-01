@@ -74,7 +74,7 @@ export const GAME_STRINGS = {
   "c_rd": ["Разработка (разово, до выпуска)","Design (one-off, before launch)"],
   "c_breakeven": ["Разработка окупится примерно через {n} проданных чипов по рекомендуемой цене.","Design pays back after about {n} chips sold at the suggested price."],
   "c_tip": ["Наведите на сумму, чтобы увидеть её в долларах {y} года.","Hover an amount to see it in {y} dollars."],
-  "perfHint": ["топ {y} г.: {top} · 4004 (1971) = 92 KIPS","top in {y}: {top} · 4004 (1971) = 92 KIPS"],
+  "perfHint": ["быстрейший серийный: {name} ({y}), {top} · 4004 (1971) = 92 KIPS","fastest shipping MPU: {name} ({y}), {top} · 4004 (1971) = 92 KIPS"],
   "waferCostK": ["Пластина (своя себест.)","Wafer (own cost)"],
   "usd2026Note": ["Все суммы — в постоянных долларах 2026 г. Себестоимость = переменная (пластина, корпус, тест); содержание линий и накладные — отдельно в финансах.","All money is in constant 2026 US dollars. Unit cost is variable (wafer, package, test); line upkeep and overhead are booked separately."],
   "transInfo": ["частота ×{f} · мощность ×{p}","clock ×{f} · power ×{p}"],

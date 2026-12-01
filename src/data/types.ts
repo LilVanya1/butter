@@ -112,12 +112,17 @@ export interface DifficultyDef {
 }
 
 export interface WorldEventDef {
+  id: string;
   y: number;
   m: number;
   days: number;
   mult: Record<string, number>;
   ru: string;
   en: string;
+  /** In historical-rival mode this demand shock is supplied by an x86 event instead. */
+  x86Replaces?: boolean;
+  /** Designer source note; not shown in the UI. */
+  src?: string;
 }
 
 export type { DifficultyId, Logo };

@@ -1,6 +1,7 @@
 import { HIST_COMPANIES } from '../../data/history/companies';
 import { histChipsOf } from '../../data/history/chips';
 import { MIN_SAVE_FORMAT, SAVE_FORMAT, VERSION } from '../../data/meta';
+import { LEGACY_WORLD_INDEX } from '../../data/world';
 import type { GameState } from '../../types/state';
 import { yearFrac } from '../calendar';
 import { initRival } from '../rivals/init';
@@ -48,6 +49,16 @@ export function deserialize(json: string | { app?: string; format?: number; vers
   if (S.researched && S.researched.arch && !S.researched.arch.mc && (S.researched.arch.smt || yearFrac(S.day) >= 2001)) S.researched.arch.mc = true;
   S.events = S.events || [];
   S.news = S.news || [];
+  // 0.0.1b: world events now have stable ids; old saves only stored an array index.
+  S.events.forEach((e) => {
+    if (!e.id && e.i != null && e.i >= 0 && e.i < LEGACY_WORLD_INDEX.length) e.id = LEGACY_WORLD_INDEX[e.i];
+  });
+  S.news.forEach((n) => {
+    if (n.k === 'world' && n.p && n.p.id == null && n.p.i != null) {
+      const i = Number(n.p.i);
+      if (i >= 0 && i < LEGACY_WORLD_INDEX.length) n.p.id = LEGACY_WORLD_INDEX[i];
+    }
+  });
   S.history = S.history || [];
   S.shareHist = S.shareHist || [];
   S.segStats = S.segStats || {};

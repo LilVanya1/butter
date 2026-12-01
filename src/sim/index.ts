@@ -8,7 +8,7 @@ export type { Settings, SlotInfo } from './save/storage';
 export { defaultSpec, bestTech, nodeAllowsCache } from './design/defaults';
 export { evalDesign } from './design/eval';
 export { maxFreq } from './design/yield';
-export { bestSegment, frontier, segAnchor } from './design/price';
+export { bestSegment, frontier, frontierChip, segAnchor } from './design/price';
 export { startResearch, researchInfo, setRdBudget, archList } from './research/actions';
 export { startDesign, setInvest, cancelProject } from './projects/actions';
 export { setPrice, setLines, discontinue, resume, deleteProduct, badges, prodById } from './products/actions';
