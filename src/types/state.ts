@@ -32,6 +32,8 @@ export interface ResearchJob {
   risk?: number;
   started?: number;
   delayed?: boolean;
+  /** started in a pre-0.0.3b save: already paid for, runs at the old fixed speed without engineers */
+  legacy?: boolean;
 }
 
 /** 0.0.3b: R&D organisation — engineers, the research queue, completion dates and licence royalties. */
@@ -42,7 +44,7 @@ export interface RndState {
   /** 'cat:id' → day the tech was completed (or licensed) */
   done: Record<string, number>;
   royalties: { key: string; pct: number; until: number; from: string }[];
-  /** auto staffing (hire for nominal teams) */
+  /** auto staffing: hire for nominal teams, surplus leaves by attrition */
   auto?: boolean;
 }
 

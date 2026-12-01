@@ -1,7 +1,7 @@
 // Headless regression tests for the TypeScript engine (no browser, does not read the legacy game/ folder).
 //   npm test            full suite (~1 min)
 //   npm run test:quick  data checks + one Normal game + saves
-// Expected numbers are the 0.0.2b balance (realistic 3–4 year design times, research at design-start years, derivatives,
+// Expected numbers are the 0.0.3b balance (research by engineers with soft historical years on top of the 0.0.2b design times, derivatives,
 // co-development, memory generations and chip features); any change to formulas or data will move them on purpose or by mistake.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import * as CT from '../src/sim/index.ts';
@@ -137,7 +137,7 @@ console.log('Research 0.0.3b: soft years, engineers, licences');
   const lr = CT.dispatch(L, { t: 'license', cat: 'pkg', id: 'PLCC' });
   check('licence: instant, fee 60% of the quote, royalty for 6 years', lr.ok && !!L.researched.pkg.PLCC && L.rnd!.royalties.length === 1 && CT.royaltyRate(L) === 0.015, CT.fmtMoney(li.licFee));
   check('licensed tech arrives at pilot stage', CT.maturity(L, 'pkg', 'PLCC') === 'pilot');
-  check('no licence for process nodes', !CT.researchInfo(L, 'node', '2um').licensable);
+  check('a process node is licensable only 1.5 years after its date, at 75%', !CT.researchInfo(L, 'node', '2um').licensable && CT.researchInfo(L, 'node', '1.5um').licensable === false && Math.abs(CT.researchInfo(L, 'node', '3um').licFee / CT.researchInfo(L, 'node', '3um').quote.total - 0.75) < 1e-9);
   // replay with the new commands
   const P = CT.newGame({ difficulty: 'normal', seed: 11, histRivals: true, name: 'T', founder: 'B' } as any);
   CT.dispatch(P, { t: 'staff', v: 40 }); CT.dispatch(P, { t: 'rdBudget', v: 120000 });
@@ -153,8 +153,8 @@ console.log('Research 0.0.3b: soft years, engineers, licences');
 
 console.log('Full games to 2030 (expected 0.0.3b scores)');
 const games: [Diff, number, BotMode, string, number][] = quick
-  ? [['normal', 12345, 'bot', 'end', 4443420]]
-  : [['normal', 12345, 'bot', 'end', 4443420], ['easy', 7, 'bot', 'end', 5862965], ['hard', 2026, 'bot', 'end', 3787853], ['normal', 7, 'naive', 'bankrupt', 2684]];
+  ? [['normal', 12345, 'bot', 'end', 4330740]]
+  : [['normal', 12345, 'bot', 'end', 4330740], ['easy', 7, 'bot', 'end', 6070662], ['hard', 2026, 'bot', 'end', 3722770], ['normal', 7, 'naive', 'bankrupt', 2565]];
 let normalGame: GameState | null = null;
 for (const [d, seed, mode, reason, score] of games) {
   const r = play(d, seed, mode);
@@ -164,6 +164,25 @@ for (const [d, seed, mode, reason, score] of games) {
     normalGame = r.S;
     check('Normal bot share 1990–98 within 50–80%', r.share9098 > 0.5 && r.share9098 < 0.8, pct(r.share9098));
     check('Normal bot embedded share 1990–98 within 40–75%', r.emb9098 > 0.4 && r.emb9098 < 0.75, pct(r.emb9098));
+    // 0.0.3b: the strong bot (research on the historical date) is ready between H and the first shipping chip
+    const done = (r.S as any).rnd.done as Record<string, number>;
+    let ok = 0, tot = 0;
+    for (const cat of CT.TECH_CATS) for (const it of CT.TECH_LISTS[cat]) {
+      const d = done[cat + ':' + it.id];
+      if (d === undefined || it.year <= 1971) continue;
+      const yf = CT.yearFrac(d), ship = it.ship ?? it.year + 1;
+      tot++; if (yf >= it.year - 0.5 && yf <= Math.max(ship, it.year + 1.5) + 0.5) ok++;
+    }
+    check('timeline: ≥ 85% of techs ready in [H − 0.5, max(ship, H + 1.5) + 0.5]', ok / tot >= 0.85, `${ok}/${tot}`);
+  }
+}
+if (!quick && normalGame) {
+  // 0.0.3b: no dominant research strategy — rushing ahead of history and following late are viable but not better
+  const strong = sc(normalGame);
+  for (const m of ['rusher', 'follower'] as BotMode[]) {
+    const r = play('normal', 12345, m);
+    const go = (r.S as any).gameOver || {};
+    check(`${m} (normal 12345) survives and does not beat strong by > 10%`, go.reason === 'end' && sc(r.S) < strong * 1.1, `${go.reason} ${sc(r.S)} vs ${strong}`);
   }
 }
 

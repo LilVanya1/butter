@@ -12,7 +12,8 @@
     "compare": "tsx tests/compare.ts",
     "sim": "tsx tests/compare.ts",
     "test:unit": "vitest run",
-    "lint": "biome lint"
+    "lint": "biome lint",
+    "balance": "tsx tests/balance.ts"
   },
   "dependencies": {
     "react": "^19.2.0",

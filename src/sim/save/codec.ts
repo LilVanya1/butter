@@ -1,5 +1,4 @@
-import { ENGINEER_SALARY, LABOR_SHARE, START_STAFF } from '../../data/research';
-import { baseCost, findTech } from '../research/catalog';
+import { START_STAFF } from '../../data/research';
 import { HIST_COMPANIES } from '../../data/history/companies';
 import { histChipsOf } from '../../data/history/chips';
 import { MIN_SAVE_FORMAT, SAVE_FORMAT, VERSION } from '../../data/meta';
@@ -35,18 +34,12 @@ function migrate3to4(S: GameState): void {
 }
 
 /**
- * 0.0.3b (format 5): research is done by engineers. Running jobs were paid up front in 0.0.2b, so they keep
- * no material cost; the company gets enough engineers for them, at least the starting team.
+ * 0.0.3b (format 5): research is done by engineers. Running jobs were paid up front in 0.0.2b, so they finish at
+ * the old fixed speed without engineers or materials; the company starts with the standard R&D team.
  */
 function migrate4to5(S: GameState): void {
-  S.researching = (S.researching || []).map((j) => {
-    const { item } = findTech(j.cat, j.id);
-    const labor = baseCost(j.cat, item) * LABOR_SHARE;
-    const nominal = Math.max(1, labor / ENGINEER_SALARY / (Math.max(30, j.days) / 365));
-    return { cat: j.cat, id: j.id, progress: j.progress, days: j.days, nominal, mat: 0, matSpent: 0, ahead: 0, risk: 1, started: S.day };
-  });
-  const need = Math.ceil(S.researching.reduce((a, j) => a + (j.nominal || 1), 0));
-  const staff = Math.max(START_STAFF, need);
+  S.researching = (S.researching || []).map((j) => ({ cat: j.cat, id: j.id, progress: j.progress, days: j.days, nominal: 0, mat: 0, matSpent: 0, ahead: 0, risk: 1, started: S.day, legacy: true }));
+  const staff = START_STAFF;
   S.rnd = { staff, target: staff, queue: [], done: {}, royalties: [], auto: true };
 }
 

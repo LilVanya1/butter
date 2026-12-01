@@ -26,6 +26,7 @@ export function designSpeed(S: GameState, invest: number, started?: number): num
 export function progressDay(S: GameState): void {
   const c = S.company;
   spend(S, 'lab', c.rdBudget / 30);
+  S.stats.researchSpent += c.rdBudget / 30;
   researchDay(S);
   S.projects.slice().forEach((p) => {
     const cost = p.baseDaily * (p.waiting ? 0.2 : p.invest);

@@ -60,7 +60,7 @@ export function makeBot(S: GameState, mode: BotMode): () => void {
   }
 
   // 0.0.3b: no year lock any more — each strategy decides how far from the historical date it starts.
-  const lead = mode === 'rusher' ? 1 : mode === 'follower' ? -2 : mode === 'naive' ? 99 : 0;
+  const lead = mode === 'rusher' ? 1 : mode === 'follower' ? -0.75 : mode === 'naive' ? 99 : 0;
   function researchCands(minCash: (cost: number) => number) {
     const out: [string, string, number][] = [];
     const yf = CT.yearFrac(S.day);
@@ -91,7 +91,7 @@ export function makeBot(S: GameState, mode: BotMode): () => void {
     if (mode === 'follower') { // buy a licence instead of researching what the industry already ships
       for (const cat of TECH_CATS) for (const it of TECH_LISTS[cat]) {
         const inf = C.researchInfo(S, cat, it.id);
-        if (inf.canLicense && c.cash > inf.licFee * 3 + 5e6 && it.id !== 'SOI' && it.id !== 'risc' && it.id !== 'deeppipe') D({ t: 'license', cat, id: it.id });
+        if (inf.licensable && s.company.cash > inf.licFee * (cat === 'node' ? 2 : 3) + 5e6 && it.id !== 'SOI' && it.id !== 'risc' && it.id !== 'deeppipe') D({ t: 'license', cat, id: it.id });
       }
     }
     const cands = researchCands((cost) => cost * 1.2 + 2.5e6);
@@ -120,7 +120,7 @@ export function makeBot(S: GameState, mode: BotMode): () => void {
       else if (sp) { sp.name = 'NOVA-' + (s.stats.cpusDeveloped + s.projects.length + 1); const r = D({ t: 'design', spec: sp }); if (r.ok) { lastDesign = s.day; if (!plan[1]) lastCore = s.day; } }
     }
     const util = (s.fab.used || 0) / s.fab.lines;
-    if (util > 0.9 && c.cash > C.lineCost(S) * 3 + 8e6 + (saving ? nextNode!.cost * 1.2 : 0)) D({ t: 'expand', n: Math.max(1, Math.round(s.fab.lines * 0.25)) });
+    if (util > 0.9 && c.cash > C.lineCost(S) * 3 + 8e6 + (saving ? nextNode!.cost * 1.2 : 0)) D({ t: 'expand', n: Math.max(1, Math.min(Math.round(s.fab.lines * 0.25), Math.floor((c.cash * 0.4) / C.lineCost(S)))) }); // 0.0.3b: never sink more than 40% of cash into one expansion
     else if (util < 0.45 && s.fab.lines > 6 && s.day > 2000) D({ t: 'sell', n: Math.floor(s.fab.lines * 0.15) });
     if (s.day % 90 < 30) s.products.forEach((p: any) => { if (p.status === 'sale') D({ t: 'price', pid: p.id, v: C.bestPrice(S, p, p.price) }); });
     const sale = s.products.filter((p: any) => p.status === 'sale');

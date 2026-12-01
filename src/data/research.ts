@@ -5,7 +5,7 @@ export const ENGINEER_SALARY = 220e3;
 /** Share of a tech's listed cost that is engineering labour; the rest is equipment / masks / pilot line (paid as progress). */
 export const LABOR_SHARE = 0.5;
 /** Founding R&D team of a new company (engineers). */
-export const START_STAFF = 20;
+export const START_STAFF = 10;
 /** Hiring: staff grows toward the target by this share of the target per day (≈ 3 months to double), min 1/day. */
 export const HIRE_RATE = 0.011;
 /** Firing costs this many years of salary (severance) per engineer. */
@@ -58,3 +58,12 @@ export const LICENSE_YEARS = 6;
 export const LICENSE_AFTER = 0.5;
 /** Total licence royalties on revenue are capped. */
 export const ROYALTY_CAP = 0.08;
+/** Auto staffing: surplus engineers leave by attrition, this share per month (no severance). */
+export const ATTRITION_MONTH = 0.2;
+/**
+ * Process licensing (like AMD licensing IBM's SOI/45 nm work, or a second-source fab deal): a node becomes licensable
+ * later than other techs and costs more.
+ */
+export const LICENSE_NODE_AFTER = 1.5;
+export const LICENSE_NODE_FEE = 0.75;
+export const LICENSE_NODE_ROYALTY = 0.02;

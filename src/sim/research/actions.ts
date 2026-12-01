@@ -1,7 +1,7 @@
 import { ARCH } from '../../data/arch';
 import { MEMGENS } from '../../data/memgen';
 import {
-  LICENSE_AFTER, LICENSE_FEE, LICENSE_ROYALTY, LICENSE_YEARS, MAX_ACTIVE, PROTO_YEARS, ROYALTY_CAP, START_CASH, START_STAFF,
+  LICENSE_AFTER, LICENSE_FEE, LICENSE_NODE_AFTER, LICENSE_NODE_FEE, LICENSE_NODE_ROYALTY, LICENSE_ROYALTY, LICENSE_YEARS, MAX_ACTIVE, PROTO_YEARS, ROYALTY_CAP, START_CASH, START_STAFF,
 } from '../../data/research';
 import type { DesignSpec } from '../../types/design';
 import type { TechCat } from '../../types/ids';
@@ -78,9 +78,9 @@ export function researchInfo(S: GameState, cat: TechCat, id: string) {
   else if (crossFail) reason = crossFail.cat === 'node' ? 'node' : 'proc';
   else if (S.researching.length >= MAX_ACTIVE) reason = 'max';
   else if (S.company.cash < q.total * START_CASH) reason = 'cash';
-  const licAt = q.ship + LICENSE_AFTER;
-  const licensable = cat !== 'node' && !done && !active && preOk && !crossFail && yf >= licAt && q.total > 0;
-  const licFee = LICENSE_FEE * q.total;
+  const licAt = cat === 'node' ? q.H + LICENSE_NODE_AFTER : q.ship + LICENSE_AFTER;
+  const licensable = !done && !active && preOk && !crossFail && yf >= licAt && q.total > 0;
+  const licFee = (cat === 'node' ? LICENSE_NODE_FEE : LICENSE_FEE) * q.total;
   return {
     item, idx, cost: q.total, days: q.days, quote: q, done, active, queued, reason, pre, cross,
     can: !reason, licensable, licAt, licFee, canLicense: licensable && S.company.cash >= licFee,
@@ -102,13 +102,13 @@ export function startResearch(S: GameState, cat: TechCat, id: string): { ok: boo
   return { ok: true };
 }
 
-/** Auto staffing: hire for the nominal teams of active research; shed only clear excess (severance is expensive). */
+/**
+ * Auto staffing: the target follows what active research needs. Above the target, auto mode lets people leave by
+ * natural attrition (no severance); only a manual cut is an immediate layoff with severance.
+ */
 export function autoStaff(S: GameState): void {
   const R = rnd(S);
-  const need = Math.ceil(staffNeed(S));
-  const floor = Math.max(START_STAFF / 2, need);
-  if (R.target < floor) R.target = floor;
-  else if (R.staff > need * 1.4 + 10 && R.target > need) R.target = Math.max(Math.ceil(need * 1.15), START_STAFF / 2);
+  R.target = Math.max(START_STAFF / 2, Math.ceil(staffNeed(S)));
 }
 
 export function setStaff(S: GameState, v: number | undefined, auto?: boolean): void {
@@ -164,7 +164,7 @@ export function licenseTech(S: GameState, cat: TechCat, id: string): { ok: boole
   S.researched[cat][id] = true;
   const R = rnd(S);
   R.done[techKey(cat, id)] = S.day - Math.round(PROTO_YEARS * 365); // a licensed tech arrives as a pilot-stage process
-  R.royalties.push({ key: techKey(cat, id), pct: LICENSE_ROYALTY, until: S.day + Math.round(LICENSE_YEARS * 365), from: 'lic' });
+  R.royalties.push({ key: techKey(cat, id), pct: cat === 'node' ? LICENSE_NODE_ROYALTY : LICENSE_ROYALTY, until: S.day + Math.round(LICENSE_YEARS * 365), from: 'lic' });
   unqueueResearch(S, cat, id);
   news(S, 'research_license', { cat, id, cost: fmtMoney(inf.licFee) }, 'good');
   return { ok: true };

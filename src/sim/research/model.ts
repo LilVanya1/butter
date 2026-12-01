@@ -1,7 +1,7 @@
 // 0.0.3b research model: engineers instead of slots, soft historical years (HoI4-style «ahead of time» penalty,
 // late-research bonus), costs paid as work progresses, schedule risk, maturity, licensing. Constants: data/research.ts.
 import {
-  ENGINEER_SALARY, EQUIP_MAX, EQUIP_MIN, EQUIP_PER_ENG_MONTH, HIRE_RATE, KNOWN_BONUS, LABOR_SHARE, OVER_CAP, OVER_EXP,
+  ATTRITION_MONTH, ENGINEER_SALARY, EQUIP_MAX, EQUIP_MIN, EQUIP_PER_ENG_MONTH, HIRE_RATE, KNOWN_BONUS, LABOR_SHARE, OVER_CAP, OVER_EXP,
   PILOT_YEARS, PROTO_YEARS, SEVERANCE_YEARS, START_STAFF, aheadCost, aheadTime, lateCost, lateTime, riskSigma,
 } from '../../data/research';
 import type { TechCat } from '../../types/ids';
@@ -66,10 +66,10 @@ export function equipShare(S: GameState): number {
 export function allocate(S: GameState): number[] {
   const jobs = S.researching;
   let left = rnd(S).staff;
-  const out = jobs.map((j) => { const n = j.nominal || 1; const a = Math.min(left, n); left -= a; return a; });
+  const out = jobs.map((j) => { if (j.legacy) return 0; const n = j.nominal || 1; const a = Math.min(left, n); left -= a; return a; });
   if (left > 0) {
     const capF = Math.pow(OVER_CAP, 1 / OVER_EXP); // staff ratio that reaches the speed cap
-    const room = jobs.map((j, i) => Math.max(0, (j.nominal || 1) * capF - out[i]));
+    const room = jobs.map((j, i) => (j.legacy ? 0 : Math.max(0, (j.nominal || 1) * capF - out[i])));
     const R = room.reduce((a, b) => a + b, 0);
     if (R > 0) jobs.forEach((_j, i) => { out[i] += Math.min(room[i], left * room[i] / R); });
   }
@@ -77,6 +77,7 @@ export function allocate(S: GameState): number[] {
 }
 
 export function jobSpeed(S: GameState, j: ResearchJob, staff: number): number {
+  if (j.legacy) return 1;
   const n = j.nominal || 1;
   const r = staff / n;
   const base = r <= 1 ? r : Math.min(OVER_CAP, Math.pow(r, OVER_EXP));
@@ -91,7 +92,7 @@ export function jobEta(S: GameState, j: ResearchJob, staff: number): number {
 
 /** Engineers the current research needs for full speed. */
 export function staffNeed(S: GameState): number {
-  return S.researching.reduce((a, j) => a + (j.nominal || 1), 0);
+  return S.researching.reduce((a, j) => a + (j.legacy ? 0 : j.nominal || 1), 0);
 }
 
 /** Maturity of a finished tech: 'proto' | 'pilot' | 'volume' (legacy and starting techs count as volume). */
@@ -112,9 +113,12 @@ export function jobNormal(seed: number, key: string, day: number): number {
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
 }
 
-/** Hidden delay factor for a job started now (lognormal, mean-preserving, clamped 0.75…3). */
+/**
+ * Hidden delay factor (lognormal, mean-preserving, clamped 0.75…3). The luck of a tech is fixed per game (seed + tech),
+ * not per start day, so restarting a topic or reloading cannot re-roll it; only sigma (how far ahead) changes.
+ */
 export function drawRisk(S: GameState, cat: TechCat, id: string, sigma: number): number {
-  const z = jobNormal(S.setup?.seed ?? 1, techKey(cat, id), S.day);
+  const z = jobNormal(S.setup?.seed ?? 1, techKey(cat, id), 0);
   return Math.min(3, Math.max(0.75, Math.exp(sigma * z - sigma * sigma / 2)));
 }
 
@@ -123,6 +127,7 @@ export function staffDay(S: GameState): void {
   const R = rnd(S);
   const tgt = Math.max(0, Math.round(R.target));
   if (R.staff < tgt) R.staff = Math.min(tgt, R.staff + Math.max(1, tgt * HIRE_RATE));
+  else if (R.staff > tgt && R.auto !== false) R.staff = Math.max(tgt, R.staff - Math.max(0.2, R.staff * ATTRITION_MONTH / 30));
   else if (R.staff > tgt) {
     const fired = R.staff - tgt;
     spend(S, 'severance', fired * ENGINEER_SALARY * SEVERANCE_YEARS);
