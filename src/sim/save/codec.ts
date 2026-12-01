@@ -44,6 +44,8 @@ export function deserialize(json: string | { app?: string; format?: number; vers
       S.rivals.push(r);
     });
   }
+  // 0.0.1b: многоядерность стала отдельным исследованием — старым сейвам после 2001 года выдаём её сразу.
+  if (S.researched && S.researched.arch && !S.researched.arch.mc && (S.researched.arch.smt || yearFrac(S.day) >= 2001)) S.researched.arch.mc = true;
   S.events = S.events || [];
   S.news = S.news || [];
   S.history = S.history || [];

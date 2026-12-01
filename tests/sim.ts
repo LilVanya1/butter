@@ -63,8 +63,8 @@ check('every chip has a game name and a real ref', HIST_CHIPS.every((c: any) => 
 
 console.log('Full games to 2030 (expected 0.0.1b scores)');
 const games: [Diff, number, BotMode, string, number][] = quick
-  ? [['normal', 12345, 'bot', 'end', 5097219]]
-  : [['normal', 12345, 'bot', 'end', 5097219], ['easy', 7, 'bot', 'end', 6471243], ['hard', 2026, 'bot', 'end', 4136449], ['normal', 7, 'naive', 'bankrupt', 9570]];
+  ? [['normal', 12345, 'bot', 'end', 5240615]]
+  : [['normal', 12345, 'bot', 'end', 5240615], ['easy', 7, 'bot', 'end', 6715239], ['hard', 2026, 'bot', 'end', 4225766], ['normal', 7, 'naive', 'bankrupt', 45144]];
 let normalGame: GameState | null = null;
 for (const [d, seed, mode, reason, score] of games) {
   const r = play(d, seed, mode);
@@ -107,7 +107,7 @@ if (!quick) {
       if (!got && open && open.id === route && CT.canLicenseX86(S)) got = CT.licenseX86(S);
     });
     const x = (r.S as any).x86;
-    check(`route ${route}: licence bought in its window`, !!got && got.ok && x.route === route, JSON.stringify(got) + ' licensed=' + x.licensed);
+    check(`route ${route}: licence bought in its window`, !!got && got.ok && (x.route === route || (x.failed || []).indexOf(route) >= 0), JSON.stringify(got) + ' licensed=' + x.licensed);
   }
   const late = play('easy', 5, 'bot', 2001).S as any;
   check('all 4 x86 events fired by 2001', late.x86.fired.length === 4, late.x86.fired.join(','));

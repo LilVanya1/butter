@@ -1,3 +1,4 @@
+import { memCapMHz } from '../../data/memory';
 import { DESIGN_GRACE, DESIGN_HALF_LIFE, WAFERS_PER_LINE_MONTH } from '../../data/economy';
 import { lineOpexNode } from '../economy/fab';
 import { HEAT } from '../../data/economy';
@@ -33,6 +34,7 @@ export function evalDesign(spec: DesignSpec, yf: number, waferMM?: number): Desi
   const perCore = logicT / cores;
   if (perCore < 1500) errors.push('coreTooSmall');
   if (cores > pkg.maxCores) errors.push('tooManyCores');
+  if (cores > 1 && arch.indexOf('mc') < 0) errors.push('needMulticore');
 
   const pc = Math.max(perCore, 300);
   let ipcBase = 0.12 * Math.pow(Math.min(pc, 3e6) / 2300, 0.12);
@@ -42,7 +44,7 @@ export function evalDesign(spec: DesignSpec, yf: number, waferMM?: number): Desi
   const ipcCore = ipcBase * archMult;
   const cacheBoost = 1 + 0.22 * (1 - Math.exp(-spec.l1 / 8)) + 0.18 * (1 - Math.exp(-spec.l2 / 256)) + 0.14 * (1 - Math.exp(-spec.l3 / 4096));
   const ipc = ipcCore * cacheBoost;
-  const memCap = 3 + 3 * spec.l1 + 1.2 * spec.l2 + 0.12 * spec.l3;
+  const memCap = memCapMHz(yf, spec.l1, spec.l2, spec.l3);
   const memPenalty = freq > memCap ? 1 / (1 + 0.5 * (freq - memCap) / memCap) : 1;
   if (memPenalty < 0.75) warns.push('memWall');
   const coreScale = cores / (1 + 0.012 * (cores - 1));

@@ -42,8 +42,10 @@ export function packageCost(pkg: PackageTech, yf: number): number {
   return pkg.cost * (0.4 + 0.6 * Math.exp(-age / 10));
 }
 
-export function maxFreq(node: ProcessNode, trans: { fm: number }): number {
-  return node.fmax * trans.fm;
+export function maxFreq(node: ProcessNode, trans: { fm: number; maxNm?: number }): number {
+  // BiCMOS: выигрыш биполярных транзисторов пропадает при питании < 3.3 В (≤ 250 нм) — Intel отказалась от него на 0.25 мкм.
+  const fm = trans.maxNm && node.nm < trans.maxNm ? 1.05 : trans.fm;
+  return node.fmax * fm;
 }
 
 export function yieldAndCost(

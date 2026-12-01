@@ -120,7 +120,7 @@ export function DesignTab() {
           }}
         />
         <Slide label={t('dieArea')} min={2} max={pk.maxArea} value={d.area} out={d.area + ' mm²'} onChange={(v) => set({ area: v })} />
-        <Slide label={t('cores')} min={1} max={pk.maxCores} value={d.cores} out={String(d.cores)} onChange={(v) => set({ cores: v })} />
+        <Slide label={t('cores')} min={1} max={S.researched.arch.mc ? pk.maxCores : 1} value={d.cores} out={String(d.cores)} onChange={(v) => set({ cores: v })} />
         <Slide
           label={t('l1')}
           min={0}

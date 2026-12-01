@@ -32,6 +32,8 @@ export interface TransistorTech {
   cost: number;
   days: number;
   minNode: number;
+  /** Ниже этого техпроцесса (нм) преимущество по частоте пропадает (BiCMOS). */
+  maxNm?: number;
 }
 
 export interface PackageTech {

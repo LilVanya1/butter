@@ -28,7 +28,7 @@ export function makeBot(S: GameState, mode: BotMode): () => void {
     const fr = C.frontier(yf);
     const pkgs = PACKAGES.filter((p) => s.researched.pkg[p.id]).slice(-2);
     for (const pk of pkgs) {
-      const cs = [1, 2, 4, 8, 16, 32, 64].filter((c) => c <= pk.maxCores);
+      const cs = [1, 2, 4, 8, 16, 32, 64].filter((c) => c <= (s.researched.arch.mc ? pk.maxCores : 1));
       for (const a of areas) {
         if (a > pk.maxArea) continue;
         if (kind === 'budget' && a > 60) continue;

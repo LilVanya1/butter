@@ -120,6 +120,7 @@ export const GAME_STRINGS = {
   "w_heat3": ["Критический перегрев: высокий риск отзыва (≥120°C)!","Critical heat: high recall risk (≥120°C)!"],
   "e_cacheTooBig": ["Кэш не помещается на кристалл.","The cache does not fit on the die."],
   "e_coreTooSmall": ["Слишком мало транзисторов на ядро — увеличьте кристалл или уменьшите кэш/ядра.","Too few transistors per core — enlarge the die or reduce cache/cores."],
+  "e_needMulticore": ["Несколько ядер требуют исследования «Многоядерность».","Multiple cores require the Multi-core research."],
   "e_tooManyCores": ["Корпус не поддерживает столько ядер.","Package cannot host that many cores."],
   "e_projSlots": ["Одновременно можно вести не более 3 проектов.","At most 3 projects at once."],
   "e_cash": ["Нужно хотя бы 10% стоимости разработки на счету.","You need at least 10% of the R&D cost in cash."],
