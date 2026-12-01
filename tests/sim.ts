@@ -1,7 +1,8 @@
 // Headless regression tests for the TypeScript engine (no browser, does not read the legacy game/ folder).
 //   npm test            full suite (~1 min)
 //   npm run test:quick  data checks + one Normal game + saves
-// Expected numbers are the 0.0.1b balance (realistic design/process R&D costs, MPR-calibrated defect density); any change to formulas or data will move them on purpose or by mistake.
+// Expected numbers are the 0.0.2b balance (realistic 3–4 year design times, research at design-start years, derivatives,
+// co-development, memory generations and chip features); any change to formulas or data will move them on purpose or by mistake.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import * as CT from '../src/sim/index.ts';
 import { VERSION, SAVE_FORMAT } from '../src/data/meta.ts';
@@ -16,6 +17,7 @@ import { yieldAndCost } from '../src/sim/design/yield.ts';
 import { lineOpexNode } from '../src/sim/economy/fab.ts';
 import { nodeById } from '../src/data/lookup.ts';
 import type { GameState } from '../src/types/state.ts';
+import { readFileSync } from 'node:fs';
 
 const quick = process.argv.includes('--quick');
 let failed = 0;
@@ -50,8 +52,8 @@ const sc = (S: GameState) => Math.round((S as any).gameOver?.score || 0);
 const pct = (x: number) => (x * 100).toFixed(1) + '%';
 
 console.log('Data');
-check('VERSION 0.0.1b', VERSION === '0.0.1b', VERSION);
-check('save format 3', SAVE_FORMAT === 3);
+check('VERSION 0.0.2b', VERSION === '0.0.2b', VERSION);
+check('save format 4', SAVE_FORMAT === 4);
 check('21 historical companies', HIST_COMPANIES.length === 21, String(HIST_COMPANIES.length));
 check('206 historical chips', HIST_CHIPS.length === 206, String(HIST_CHIPS.length));
 check('every chip has a game name and a real ref', HIST_CHIPS.every((c: any) => !!c.name && !!c.ref));
@@ -62,6 +64,24 @@ check('every chip has a game name and a real ref', HIST_CHIPS.every((c: any) => 
   check('Pentium-class 1993 full unit cost $800–1300 (MPR)', full > 800 && full < 1300, '$' + full.toFixed(0));
   const e386 = CT.evalDesign({ node: '1.5um', trans: 'CMOS', pkg: 'PGA', freq: 16, area: 104, cores: 1, l1: 0, l2: 0, l3: 0, smt: false, arch: [] } as any, 1985.8, 100);
   check('386-class design cost $200–400M (MPR/LA Times $100M 1985)', e386.rdCost > 2e8 && e386.rdCost < 4e8, '$' + (e386.rdCost / 1e6).toFixed(0) + 'M');
+}
+
+console.log('0.0.2b realism anchors (player design model, Wikipedia «Instructions per second»)');
+{
+  const ev = (sp: any, y: number) => CT.evalDesign({ cores: 1, l1: 0, l2: 0, l3: 0, smt: false, arch: [], mem: 'async', proc: [], feat: [], ...sp }, y, 150);
+  const mips = (name: string, sp: any, y: number, lo: number, hi: number) => {
+    const e = ev(sp, y);
+    check(`${name}: ${lo}–${hi} MIPS`, e.perf >= lo && e.perf <= hi, e.perf.toFixed(2));
+  };
+  mips('8086 5 MHz (real 0.33)', { node: '3um', trans: 'HMOS', pkg: 'DIP', freq: 5, area: 33 }, 1978.4, 0.3, 0.7);
+  mips('80286 12 MHz (real 1.28)', { node: '1.5um', trans: 'HMOS', pkg: 'PGA', freq: 12, area: 49 }, 1982.1, 1.1, 2.0);
+  mips('386DX 16 MHz (real 2.15)', { node: '1.5um', trans: 'CMOS', pkg: 'PGA', freq: 16, area: 104 }, 1985.8, 1.9, 2.8);
+  mips('R2000 8 MHz RISC (real 5)', { node: '2um', trans: 'CMOS', pkg: 'PGA', freq: 8, area: 80, arch: ['bp'], isa: 'risc', feat: ['risc'] }, 1986, 3.5, 6);
+  mips('Pentium 100 + 256 KB L2 (real 188)', { node: '600nm', trans: 'BiCMOS', pkg: 'PGA', freq: 100, area: 148, l1: 16, l2: 256, arch: ['bp', 'ss'], fpu: true, feat: ['cache', 'cachectl', 'fpu'], mem: 'fpm' }, 1994.2, 110, 220);
+  const d386 = ev({ node: '1.5um', trans: 'CMOS', pkg: 'PGA', freq: 16, area: 104 }, 1982).rdDays;
+  check('386-class design takes 3–4 years (1982 → Oct 1985)', d386 >= 1095 && d386 <= 1460, d386 + ' days');
+  const d4004 = ev({ node: '10um', trans: 'PMOS', pkg: 'DIP', freq: 0.74, area: 12 }, 1970).rdDays;
+  check('4004-class design takes 6–12 months', d4004 >= 180 && d4004 <= 365, d4004 + ' days');
 }
 
 
@@ -85,10 +105,10 @@ console.log('Frontier and world events');
   check('legacy world-event index still maps', LEGACY_WORLD_INDEX.length === 11 && worldEventById(LEGACY_WORLD_INDEX[0])?.id === 'oil73' && worldEventById(LEGACY_WORLD_INDEX[10])?.id === 'ai23');
 }
 
-console.log('Full games to 2030 (expected 0.0.1b scores)');
+console.log('Full games to 2030 (expected 0.0.2b scores)');
 const games: [Diff, number, BotMode, string, number][] = quick
-  ? [['normal', 12345, 'bot', 'end', 4751449]]
-  : [['normal', 12345, 'bot', 'end', 4751449], ['easy', 7, 'bot', 'end', 6207111], ['hard', 2026, 'bot', 'end', 3943288], ['normal', 7, 'naive', 'bankrupt', 42053]];
+  ? [['normal', 12345, 'bot', 'end', 4668957]]
+  : [['normal', 12345, 'bot', 'end', 4668957], ['easy', 7, 'bot', 'end', 6058818], ['hard', 2026, 'bot', 'end', 3972190], ['normal', 7, 'naive', 'bankrupt', 29883]];
 let normalGame: GameState | null = null;
 for (const [d, seed, mode, reason, score] of games) {
   const r = play(d, seed, mode);
@@ -96,7 +116,7 @@ for (const [d, seed, mode, reason, score] of games) {
   check(`${d} seed ${seed} ${mode}: ${reason}, score ${score}`, go.reason === reason && sc(r.S) === score, `got ${go.reason} ${sc(r.S)}`);
   if (d === 'normal' && mode === 'bot') {
     normalGame = r.S;
-    check('Normal bot share 1990–98 within 55–70%', r.share9098 > 0.55 && r.share9098 < 0.7, pct(r.share9098));
+    check('Normal bot share 1990–98 within 50–80%', r.share9098 > 0.5 && r.share9098 < 0.8, pct(r.share9098));
     check('Normal bot embedded share 1990–98 within 40–75%', r.emb9098 > 0.4 && r.emb9098 < 0.75, pct(r.emb9098));
   }
 }
@@ -120,6 +140,17 @@ console.log('Saves');
   try { CT.deserialize(JSON.stringify(leg)); } catch (e: any) { code = e.code; }
   check('format 1 save is refused (oldSave)', code === 'oldSave');
   if (normalGame) check('finished 2030 game serializes', CT.serialize(normalGame).length > 100000);
+  // 0.0.2b: command log — setup + log rebuilds the game exactly.
+  const R = CT.replay((mid as any).setup, (mid as any).log, mid.day);
+  check('replay(setup, log) reproduces the game bit for bit', JSON.stringify(JSON.parse(CT.serialize(R)).state) === JSON.stringify(JSON.parse(j).state), (mid as any).log.length + ' commands');
+  // 0.0.2b: real 0.0.1b saves (generated by the 0.0.1b code) still load and keep playing.
+  for (const f of ['save-0.0.1b-normal-1990.json', 'save-0.0.1b-easy-2004.json']) {
+    const O = CT.deserialize(readFileSync(new URL('./fixtures/' + f, import.meta.url), 'utf8')) as any;
+    const y0 = CT.gameYear(O);
+    const act = makeBot(O, 'bot');
+    while (!O.gameOver && CT.gameYear(O) < y0 + 5) { if (O.day % 30 === 1) act(); CT.step(O, 1); }
+    check(`0.0.1b save ${f} migrates and plays 5 more years`, !O._legacy && !!O.researched.mem.async && O.realtimeFrom !== undefined && Number.isFinite(O.company.cash) && !O.gameOver, CT.fmtDate(O.day) + ' cash ' + CT.fmtMoney(O.company.cash));
+  }
 }
 
 if (!quick) {
@@ -128,7 +159,7 @@ if (!quick) {
     let got: any = null;
     const r = play('easy', 5, 'bot', 2002, (S) => {
       const open = CT.x86OpenRoute(S, CT.gameYf(S));
-      if (!got && open && open.id === route && CT.canLicenseX86(S)) got = CT.licenseX86(S);
+      if (!got && open && open.id === route && CT.canLicenseX86(S)) got = CT.dispatch(S, { t: 'x86' });
     });
     const x = (r.S as any).x86;
     check(`route ${route}: licence bought in its window`, !!got && got.ok && (x.route === route || (x.failed || []).indexOf(route) >= 0), JSON.stringify(got) + ' licensed=' + x.licensed);

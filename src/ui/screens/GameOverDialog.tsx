@@ -1,6 +1,6 @@
 import { t } from '../../i18n/t';
 import { companyName } from '../../i18n/names';
-import { fmtDate, fmtMoney, fmtNum, rivalActive, rivalValuation, score, valuation } from '../../sim';
+import { dispatch, fmtDate, fmtMoney, fmtNum, rivalActive, rivalValuation, score, valuation } from '../../sim';
 import { colorOf } from '../color';
 import { Kpi, Kpis } from '../chrome/Kit';
 import { useShell } from '../game/store';
@@ -65,7 +65,7 @@ export function GameOverDialog() {
             <button
               className="btn"
               onClick={() => {
-                S.endless = true;
+                dispatch(S, { t: 'endless' });
                 sh.modal = null;
                 sh.block = false;
                 sh.paused = false;

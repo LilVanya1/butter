@@ -20,9 +20,10 @@ export interface NewGameOpt {
 
 export function newGame(opt: NewGameOpt = {}): GameState {
   const d = DIFFICULTY[opt.difficulty || 'normal'] || DIFFICULTY.normal;
+  const seed = ((opt.seed ?? 0) >>> 0) || ((Math.random() * 4294967296) >>> 0);
   const S = {
     version: VERSION,
-    rng: ((opt.seed ?? 0) >>> 0) || ((Math.random() * 4294967296) >>> 0),
+    rng: seed,
     day: 0,
     difficulty: opt.difficulty || 'normal',
     company: {
@@ -31,7 +32,7 @@ export function newGame(opt: NewGameOpt = {}): GameState {
       logo: opt.logo || { shape: 'hexagon', h: 200, s: 70, l: 55 },
       cash: d.cash, debt: 0, brand: d.brand, rdBudget: 0,
     },
-    researched: { node: { '10um': true }, trans: { PMOS: true }, pkg: { DIP: true }, arch: {} },
+    researched: { node: { '10um': true }, trans: { PMOS: true }, pkg: { DIP: true }, arch: {}, mem: { async: true }, feat: {}, proc: {} },
     researching: [],
     fab: { lines: d.lines },
     projects: [],
@@ -56,6 +57,9 @@ export function newGame(opt: NewGameOpt = {}): GameState {
     _events: [],
   } as GameState;
   S.histRivals = opt.histRivals !== false && !!HIST_COMPANIES;
+  S.realtimeFrom = 0;
+  S.setup = { seed, difficulty: S.difficulty, histRivals: S.histRivals, name: S.company.name, founder: S.company.founder, logo: { ...S.company.logo }, version: VERSION };
+  S.log = [];
   if (S.histRivals) x86Init(S);
   if (S.histRivals) HIST_COMPANIES.forEach((c) => { S.rivals.push(initRival(S, Object.assign({ hist: true, lag: 0.3, prefix: '' }, c))); });
   else RIVALS.forEach((r) => { S.rivals.push(initRival(S, r)); });

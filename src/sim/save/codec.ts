@@ -6,6 +6,31 @@ import type { GameState } from '../../types/state';
 import { yearFrac } from '../calendar';
 import { initRival } from '../rivals/init';
 import { x86Init } from '../x86/bonus';
+import { FEATS } from '../../data/features';
+import { MEMGENS } from '../../data/memgen';
+import { PROCS } from '../../data/process';
+
+/**
+ * 0.0.2b (format 3 → 4): new research categories. A 0.0.1b company implicitly had era memory, on-chip caches
+ * and every production technology, so those are granted up to the current year; design-changing options
+ * (RISC, deep pipeline, iGPU, SOI, 3D) are not. Projects already running keep the old schedule rule
+ * (`realtimeFrom`); the action log starts at the load day and cannot replay the whole game.
+ */
+function migrate3to4(S: GameState): void {
+  const y = yearFrac(S.day);
+  const R = S.researched as GameState['researched'];
+  R.mem = R.mem || {};
+  R.feat = R.feat || {};
+  R.proc = R.proc || {};
+  MEMGENS.forEach((m) => { if (m.year <= y) R.mem[m.id] = true; });
+  FEATS.forEach((f) => { if (f.year <= y && (!f.toggle || (f.id === 'fpu' && y >= 1991))) R.feat[f.id] = true; });
+  PROCS.forEach((p) => { if (p.year <= y) R.proc[p.id] = true; });
+  if (R.trans.CMOS || (R.trans.NMOS && y >= 1977)) R.trans.HMOS = true;
+  if (R.pkg.LGA || (R.pkg.BGA && y >= 1999)) R.pkg.FC = true;
+  S.realtimeFrom = S.day;
+  S.logFrom = S.day;
+  S.log = [];
+}
 
 export class SaveError extends Error {
   code?: string;
@@ -33,7 +58,7 @@ export function deserialize(json: string | { app?: string; format?: number; vers
   }
   const S = o.state;
   S._events = [];
-  if ((o.format || 1) < SAVE_FORMAT) { S.histRivals = false; S._legacy = o.version || '2.0'; }
+  if ((o.format || 1) < 3) { S.histRivals = false; S._legacy = o.version || '2.0'; }
   S.histRivals = !!S.histRivals;
   if (S.histRivals && !S.x86) x86Init(S, yearFrac(S.day));
   if (S.histRivals) {
@@ -47,6 +72,7 @@ export function deserialize(json: string | { app?: string; format?: number; vers
   }
   // 0.0.1b: многоядерность стала отдельным исследованием — старым сейвам после 2001 года выдаём её сразу.
   if (S.researched && S.researched.arch && !S.researched.arch.mc && (S.researched.arch.smt || yearFrac(S.day) >= 2001)) S.researched.arch.mc = true;
+  if ((o.format || 1) < 4) migrate3to4(S);
   S.events = S.events || [];
   S.news = S.news || [];
   // 0.0.1b: world events now have stable ids; old saves only stored an array index.

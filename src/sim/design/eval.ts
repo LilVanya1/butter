@@ -1,14 +1,23 @@
 import { memCapMHz } from '../../data/memory';
-import { DESIGN_GRACE, DESIGN_HALF_LIFE, WAFERS_PER_LINE_MONTH } from '../../data/economy';
+import { DESIGN_DAYS, DESIGN_GRACE, DESIGN_HALF_LIFE, L2_EXT_EFF, L2_ONDIE_NODE, SRAM_KB_COST, SW_CORES, WAFERS_PER_LINE_MONTH } from '../../data/economy';
+import { TYPICAL_AREA } from '../../data/demand';
 import { lineOpexNode } from '../economy/fab';
 import { HEAT } from '../../data/economy';
 import { archById, nodeById, pkgById, transById } from '../../data/lookup';
 import type { DesignEval, DesignSpec } from '../../types/design';
-import { clamp } from '../math';
-import { bestSegment, suggestPrice } from './price';
+import { clamp, logInterp } from '../math';
+import { bestSegment, frontier, suggestPrice } from './price';
 import { maxFreq, yieldAndCost } from './yield';
+import { featErrors, memCores, memLag, techMods } from './features';
 
 const KB_TRANSISTORS = 8192 * 6.5;
+
+/** 0.0.2b: days to design a new core of `T` transistors on `node` starting at `yf` (see data/economy.ts DESIGN_DAYS). */
+export function designDays(T: number, nodeDensity: number, yf: number, cores: number, extra: number): number {
+  const typical = nodeDensity * logInterp(TYPICAL_AREA, yf);
+  const cx = clamp(Math.pow(Math.max(T, 1000) / typical, 0.3), 0.45, 1.15);
+  return Math.round(logInterp(DESIGN_DAYS, yf) * cx * (1 + 0.04 * Math.log2(Math.max(1, cores))) * (1 + extra));
+}
 
 export function evalDesign(spec: DesignSpec, yf: number, waferMM?: number): DesignEval {
   const node = nodeById(spec.node);
@@ -18,60 +27,98 @@ export function evalDesign(spec: DesignSpec, yf: number, waferMM?: number): Desi
   const warns: string[] = [];
   const cores = Math.max(1, spec.cores | 0);
   const area = clamp(spec.area, 2, pkg.maxArea);
-  const fmax = maxFreq(node, trans);
+  const mods = techMods(spec, node);
+  const fmaxBase = maxFreq(node, trans);
+  const fmax = fmaxBase * mods.fmult;
   const freq = Math.max(0.05, spec.freq);
   const r = freq / fmax;
   const arch = spec.arch || [];
   let archPow = 0;
   arch.forEach((id) => { const a = archById(id); if (a) archPow += a.pow || 0; });
   const smt = !!spec.smt && arch.indexOf('smt') >= 0;
+  const legacy = !spec.feat;
 
   const T = area * node.density;
-  const cacheKB = (spec.l1 + spec.l2) * cores + spec.l3;
+  // 0.0.2b: on a 3D package L3 sits on a stacked die (V-Cache) and does not eat logic area.
+  const stackedL3 = !!pkg.stackL3;
+  // 0.0.2b: before 180 nm L2 lives off-die (board / cartridge SRAM): no die area, 60% as effective, $ per KB.
+  const l2Ext = !legacy && spec.l2 > 0 && node.idx < L2_ONDIE_NODE;
+  const l2Eff = l2Ext ? spec.l2 * L2_EXT_EFF : spec.l2;
+  const extCacheCost = l2Ext ? spec.l2 * cores * logInterp(SRAM_KB_COST, yf) : 0;
+  const cacheKB = (spec.l1 + (l2Ext ? 0 : spec.l2)) * cores + (stackedL3 ? 0 : spec.l3);
   const cacheT = cacheKB * KB_TRANSISTORS;
   if (cacheT > 0.85 * T) errors.push('cacheTooBig');
-  const logicT = Math.max(1, T - cacheT);
+  // 0.0.2b: FPU ~10% of logic (486DX), integrated GPU ~25% of the die (Sandy Bridge).
+  const gpuT = spec.igpu ? 0.25 * T : 0;
+  const fpuT = spec.fpu ? Math.max(40000, 0.1 * Math.max(0, T - cacheT - gpuT)) : 0;
+  const logicT = Math.max(1, T - cacheT - gpuT - fpuT);
   const perCore = logicT / cores;
   if (perCore < 1500) errors.push('coreTooSmall');
   if (cores > pkg.maxCores) errors.push('tooManyCores');
   if (cores > 1 && arch.indexOf('mc') < 0) errors.push('needMulticore');
+  featErrors(spec).forEach((e) => errors.push(e));
 
   const pc = Math.max(perCore, 300);
   let ipcBase = 0.12 * Math.pow(Math.min(pc, 3e6) / 2300, 0.12);
   if (pc > 3e6) ipcBase *= Math.pow(pc / 3e6, 0.12);
   let archMult = 1;
-  arch.forEach((id) => { const a = archById(id); if (a && a.ipc) archMult *= Math.pow(1 + a.ipc, Math.min(1, pc / (a.reqT || 1))); });
-  const ipcCore = ipcBase * archMult;
-  const cacheBoost = 1 + 0.22 * (1 - Math.exp(-spec.l1 / 8)) + 0.18 * (1 - Math.exp(-spec.l2 / 256)) + 0.14 * (1 - Math.exp(-spec.l3 / 4096));
+  // 0.0.2b: a RISC core pipelines with a quarter of the transistors (R2000: 110k transistors, ~0.6 IPC).
+  const reqK = spec.isa === 'risc' ? 0.25 : 1;
+  arch.forEach((id) => { const a = archById(id); if (a && a.ipc) archMult *= Math.pow(1 + a.ipc, Math.min(1, pc / ((a.reqT || 1) * reqK))); });
+  // 0.0.2b ISA: RISC — simpler decode, more registers: ×1.3 IPC per transistor (R2000 8 MHz ≈ 5 MIPS vs 386-16 2.15).
+  // Microcoded CISC before pipelining (8086…386: 4–10 clocks per instruction) — ×0.75.
+  const isaMult = spec.isa === 'risc' ? 1.3 : (!legacy && arch.indexOf('bp') < 0 ? 0.75 : 1);
+  const pipeMult = spec.pipe === 'deep' ? 0.72 : 1;
+  const ipcCore = ipcBase * archMult * isaMult * pipeMult;
+  const cacheBoost = 1 + 0.22 * (1 - Math.exp(-spec.l1 / 8)) + 0.18 * (1 - Math.exp(-l2Eff / 256)) + 0.14 * (1 - Math.exp(-spec.l3 / 4096));
   const ipc = ipcCore * cacheBoost;
-  const memCap = memCapMHz(yf, spec.l1, spec.l2, spec.l3);
+  const memCap = memCapMHz(yf, spec.l1, l2Eff, spec.l3, mods.memUpto, mods.memMult);
   const memPenalty = freq > memCap ? 1 / (1 + 0.5 * (freq - memCap) / memCap) : 1;
   if (memPenalty < 0.75) warns.push('memWall');
-  const coreScale = cores / (1 + 0.012 * (cores - 1));
+  // 0.0.2b: memory interface generations behind the market cost bandwidth; worse with many cores and little cache.
+  const lag = memLag(spec, yf);
+  const imcK = mods.memMult > 1 ? 0.7 : 1;
+  // Cores beyond what the memory generation feeds (DDR: 2, DDR3: 8, DDR5: 32; ×1.5 with an on-die controller)
+  // add half as much, beyond twice that a quarter.
+  // …and beyond what software of the era can use (SW_CORES; legacy specs keep the 0.0.1b rule).
+  const fed = legacy ? memCores(spec) : Math.min(memCores(spec), logInterp(SW_CORES, yf));
+  const effCores = cores <= fed ? cores : fed + 0.5 * (Math.min(cores, 2 * fed) - fed) + 0.25 * Math.max(0, cores - 2 * fed);
+  const coreScale = effCores / (1 + 0.012 * (1 + 0.3 * lag * imcK) * (cores - 1));
+  if (effCores < cores * 0.8) warns.push('memCores');
   const smtMult = smt ? 1.22 : 1;
-  const perf = freq * ipc * memPenalty * coreScale * smtMult;
+  const pre = freq * ipc * memPenalty * coreScale * smtMult;
+  const cf = 0.4 + 1.6 * Math.exp(-(spec.l1 / 32 + l2Eff / 512 + spec.l3 / 8192));
+  const pr = pre / frontier(yf);
+  const bwPenalty = lag > 0 ? 1 / (1 + 0.12 * lag * Math.pow(Math.min(2, pr), 0.7) * cf * imcK) : 1;
+  if (bwPenalty < 0.9) warns.push('memOld');
+  const perf = pre * bwPenalty;
 
-  const activeT = logicT + cacheT * 0.15;
+  const activeT = logicT + cacheT * 0.15 + fpuT * 0.6 + gpuT * 0.4;
   const dyn = activeT * freq * node.kPow * trans.pm;
   let vmult = 1;
   if (r > 0.85) vmult += 4 * Math.pow(r - 0.85, 2);
   if (r > 1) vmult += 3 * (r - 1);
-  let power = dyn * vmult * (1 + trans.leak) * (1 + archPow) * (smt ? 1.08 : 1);
+  let power = dyn * vmult * (1 + trans.leak) * (1 + archPow) * (smt ? 1.08 : 1) * mods.pmult;
   power = Math.max(power, 0.05);
   let temp = 25 + power * pkg.rth;
   if (power > pkg.maxPow) { temp += (power - pkg.maxPow) * pkg.rth * 0.5; warns.push('pkgPower'); }
   if (r > 1) warns.push('overclock');
 
-  const yc = yieldAndCost({ node: spec.node, trans: spec.trans, pkg: spec.pkg, freq, area }, yf, waferMM);
+  const yc = yieldAndCost({ node: spec.node, trans: spec.trans, pkg: spec.pkg, freq, area, fmult: mods.fmult, d0mult: mods.d0mult }, yf, waferMM);
+  if (extCacheCost > 0) { yc.unitCost += extCacheCost; yc.atp += extCacheCost; }
   if (yc.yield < 0.4) warns.push('lowYield');
   if (temp >= HEAT.l1) warns.push(temp >= HEAT.l3 ? 'heat3' : temp >= HEAT.l2 ? 'heat2' : 'heat1');
 
   const cx = Math.log(Math.max(T, 1000)) / Math.LN10;
   const tRef = node.density * 100;
   const designAge = Math.max(0.25, Math.pow(0.5, Math.max(0, yf - node.year - DESIGN_GRACE) / DESIGN_HALF_LIFE));
-  const rdCost = designAge * node.designRef * Math.pow(T / cores / tRef, 0.45) * (1 + 0.15 * Math.log2(cores)) * (1 + 0.03 * arch.length) * (1 + 0.05 * (spec.l3 > 0 ? 1 : 0) + 0.03 * (spec.l2 > 0 ? 1 : 0));
+  const featCost = (spec.fpu ? 0.05 : 0) + (spec.igpu ? 0.25 : 0) + (spec.pipe === 'deep' ? 0.1 : 0);
+  const rdCost = designAge * node.designRef * Math.pow(T / cores / tRef, 0.45) * (1 + 0.15 * Math.log2(cores)) * (1 + 0.03 * arch.length) * (1 + 0.05 * (spec.l3 > 0 ? 1 : 0) + 0.03 * (spec.l2 > 0 ? 1 : 0)) * (1 + featCost);
   const fabPerWafer = lineOpexNode(node, yf) / (WAFERS_PER_LINE_MONTH / 30);
-  const rdDays = Math.min(720, Math.round(170 + 48 * Math.max(0, cx - 3.3) + 4 * Math.sqrt(cores - 1) * 3 + 5 * arch.length));
+  // 0.0.2b: realistic schedules (386 ≈ 3.5 years, Pentium ≈ 4); legacy specs keep the 0.0.1b formula.
+  const rdDays = legacy
+    ? Math.min(720, Math.round(170 + 48 * Math.max(0, cx - 3.3) + 4 * Math.sqrt(cores - 1) * 3 + 5 * arch.length))
+    : designDays(T, node.density, yf, cores, featCost * 0.4);
 
   return {
     transistors: T, perf, ipc: ipc * memPenalty * smtMult, power, temp,
@@ -80,5 +127,6 @@ export function evalDesign(spec: DesignSpec, yf: number, waferMM?: number): Desi
     goodPerWafer: yc.goodPerWafer,
     rdCost, rdDays, fmax, fabPerWafer, fullUnitCost: yc.unitCost + fabPerWafer / Math.max(0.01, yc.goodPerWafer), freqRatio: r, memPenalty,
     errors, warns, segment: bestSegment(perf, yf), suggestedPrice: suggestPrice(perf, yc.unitCost, yf),
+    fmaxBase, memLag: lag, bwPenalty, isaMult, extCacheCost, l2Ext,
   };
 }

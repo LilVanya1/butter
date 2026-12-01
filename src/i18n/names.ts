@@ -1,5 +1,8 @@
 import { MARKETING } from '../data/marketing';
 import { archById, nodeById, pkgById, transById } from '../data/lookup';
+import { MEMGENS } from '../data/memgen';
+import { FEATS } from '../data/features';
+import { PROCS } from '../data/process';
 import type { TechCat } from '../types/ids';
 import type { GameState } from '../types/state';
 import { getLang } from './lang';
@@ -11,6 +14,11 @@ export function techName(cat: TechCat | string, id: string): string {
   if (cat === 'trans') { const tr = transById(id); return (!en && tr.nameRu) || tr.name; }
   if (cat === 'pkg') return pkgById(id).name;
   if (cat === 'arch') { const a = archById(id); return a ? ((!en && a.nameRu) || a.name) : id; }
+  if (cat === 'mem') return MEMGENS.find((m) => m.id === id)?.name || id;
+  if (cat === 'feat' || cat === 'proc') {
+    const f = (cat === 'feat' ? FEATS : PROCS).find((m) => m.id === id);
+    return f ? ((!en && f.nameRu) || f.name) : id;
+  }
   return id;
 }
 

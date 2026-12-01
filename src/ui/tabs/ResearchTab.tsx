@@ -1,21 +1,14 @@
-import { ARCH } from '../../data/arch';
 import { NODES } from '../../data/nodes';
-import { PACKAGES } from '../../data/packages';
-import { TRANSISTORS } from '../../data/transistors';
 import { getLang } from '../../i18n/lang';
 import { techName } from '../../i18n/names';
 import { t } from '../../i18n/t';
 import type { TechCat } from '../../types/ids';
-import { archList, bestTech, fmtFreq, fmtMoney, fmtNum, labMult, researchInfo, setRdBudget, startResearch, waferSize } from '../../sim';
+import { dispatch, TECH_CATS, TECH_LISTS, techPrereq, archList, bestTech, fmtFreq, fmtMoney, fmtNum, labMult, researchInfo, waferSize } from '../../sim';
 import { Bar, Card } from '../chrome/Kit';
 import { fail, useShell } from '../game/store';
 
-const CATS: [TechCat, { id: string; year: number; minNode?: number; req?: string }[]][] = [
-  ['node', NODES],
-  ['trans', TRANSISTORS],
-  ['pkg', PACKAGES],
-  ['arch', ARCH],
-];
+type Item = { id: string; year: number; ship?: number; minNode?: number; req?: string; reqProc?: string };
+const CATS: [TechCat, Item[]][] = TECH_CATS.map((c) => [c, TECH_LISTS[c] as unknown as Item[]]);
 
 export function ResearchTab() {
   const { sh, bump } = useShell();
@@ -39,7 +32,7 @@ export function ResearchTab() {
           <button
             className="btn primary"
             onClick={() => {
-              setRdBudget(S, +(document.getElementById('rd-budget') as HTMLInputElement).value);
+              dispatch(S, { t: 'rdBudget', v: +(document.getElementById('rd-budget') as HTMLInputElement).value });
               bump();
             }}
           >
@@ -92,16 +85,22 @@ export function ResearchTab() {
                   ? t('transInfo', { f: Number(raw.fm), p: Number(raw.pm) })
                   : cat === 'pkg'
                     ? t('pkgInfo', { a: Number(raw.maxArea), p: Number(raw.maxPow), c: Number(raw.maxCores) })
-                    : archInfo(raw);
+                    : cat === 'arch'
+                      ? archInfo(raw)
+                      : getLang() === 'en' ? String(raw.descEn || '') : String(raw.desc || '');
             let reason = '';
             if (!inf.done && !inf.active && inf.reason && inf.reason !== 'year') {
+              const idx = list.indexOf(it);
               reason =
                 inf.reason === 'node'
                   ? t('r_node', { n: techName('node', NODES[it.minNode || 0].id) })
-                  : inf.reason === 'prereq' && cat === 'arch'
-                    ? t('r_req', { n: techName('arch', it.req || '') })
-                    : t('r_' + inf.reason);
+                  : inf.reason === 'prereq'
+                    ? t('r_req', { n: techPrereq(cat, idx).map((id) => techName(cat, id)).join(' / ') })
+                    : inf.reason === 'proc'
+                      ? t('r_req', { n: techName('proc', it.reqProc || '') })
+                      : t('r_' + inf.reason);
             }
+            const shipNote = it.ship && !inf.done ? t('firstShip', { y: it.ship }) : '';
             const active = S.researching.find((x) => x.cat === cat && x.id === it.id);
             return (
               <div
@@ -119,13 +118,14 @@ export function ResearchTab() {
                   ) : (
                     <span className="text-[10px] text-warn border border-[#5c4a1f] rounded px-1">{t('unlocksIn', { y: it.year })}</span>
                   )}{' '}
-                  <span className="text-muted text-[11px]">{info}</span> {reason ? <span className="text-muted text-[11px]">{reason}</span> : null}
+                  <span className="text-muted text-[11px]">{info}</span>{' '}
+                  {shipNote ? <span className="text-muted text-[11px]">· {shipNote}</span> : null} {reason ? <span className="text-muted text-[11px]">{reason}</span> : null}
                 </div>
                 {inf.done || inf.active ? null : (
                   <button
                     className={'btn ' + (inf.can ? 'primary' : '')}
                     disabled={!inf.can}
-                    onClick={() => fail(sh, startResearch(S, cat, it.id), bump)}
+                    onClick={() => fail(sh, dispatch(S, { t: 'research', cat, id: it.id }), bump)}
                   >
                     {t('research')} {fmtMoney(inf.cost)} · {Math.ceil(inf.days / lm)} {t('days')}
                   </button>

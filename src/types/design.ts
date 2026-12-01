@@ -14,6 +14,17 @@ export interface DesignSpec {
   l3: number;
   smt: boolean;
   arch?: string[];
+  /** 0.0.2b design choices (absent = CISC, normal pipeline, no FPU/iGPU) */
+  isa?: 'cisc' | 'risc';
+  pipe?: 'normal' | 'deep';
+  fpu?: boolean;
+  igpu?: boolean;
+  /** 0.0.2b: derivative of this shipped product (same core: shrink, clock bump, cache/budget cut) */
+  base?: number;
+  /** 0.0.2b, stamped from research at design start (absent = legacy save, no gating) */
+  mem?: string;
+  feat?: string[];
+  proc?: string[];
 }
 
 export interface YieldCost {
@@ -50,4 +61,12 @@ export interface DesignEval extends YieldCost {
   warns: string[];
   segment: SegmentId;
   suggestedPrice: number;
+  /** 0.0.2b breakdown */
+  fmaxBase?: number;
+  memLag?: number;
+  bwPenalty?: number;
+  isaMult?: number;
+  derivative?: boolean;
+  extCacheCost?: number;
+  l2Ext?: boolean;
 }

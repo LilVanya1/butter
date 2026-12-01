@@ -1,4 +1,5 @@
-import type { DesignSpec } from '../../types/design';
+import { DERIV_COST, DERIV_DAYS, PROJECT_SLOTS } from '../../data/economy';
+import type { DesignEval, DesignSpec } from '../../types/design';
 import type { GameState, Product, Project } from '../../types/state';
 import { gameYf } from '../calendar';
 import { evalDesign } from '../design/eval';
@@ -6,17 +7,54 @@ import { waferSize } from '../economy/fab';
 import { fmtMoney, fmtPerf } from '../format';
 import { clamp } from '../math';
 import { bestPrice, estimateDemand } from '../market/price';
-import { archList } from '../research/actions';
+import { stampSpec } from '../research/actions';
 import { news } from '../tick/news';
 
+function logicPerCore(spec: DesignSpec, T: number): number {
+  return T * (spec.igpu ? 0.75 : 1) / Math.max(1, spec.cores);
+}
+
+/** 0.0.2b: largest core (transistors per core) a derivative of `parent` may have: +15% (cache, small fixes). */
+export function derivLimit(parent: Product): number {
+  return logicPerCore(parent.spec, parent.transistors) * 1.15;
+}
+
+/**
+ * 0.0.2b: a derivative (386SX, 486DX2, Celeron, a shrink) reuses a shipped core (`spec.base`): it inherits the
+ * parent's architecture, ISA and pipeline and may be at most 15% bigger per core.
+ */
+export function isDerivative(S: GameState, spec: DesignSpec, T: number): boolean {
+  if (spec.base === undefined) return false;
+  const parent = S.products.find((p) => p.id === spec.base);
+  return !!parent && logicPerCore(spec, T) <= derivLimit(parent);
+}
+
+/** evalDesign + company context: research stamped into the spec, derivative discount on time and cost. */
+export function planDesign(S: GameState, spec: DesignSpec): DesignEval {
+  stampSpec(S, spec);
+  const e = evalDesign(spec, gameYf(S), waferSize(S));
+  if (spec.base !== undefined && !isDerivative(S, spec, e.transistors)) e.errors.push('derivTooBig');
+  else if (isDerivative(S, spec, e.transistors)) {
+    e.derivative = true;
+    e.rdDays = Math.max(90, Math.round(e.rdDays * DERIV_DAYS));
+    e.rdCost *= DERIV_COST;
+  }
+  return e;
+}
+
+/**
+ * 0.0.2b: a design may target a process that is still being researched (co-development, as Intel did with
+ * P5 on 0.8 µm); the project then waits for the process before it can ship.
+ */
+export function nodeAvailable(S: GameState, id: string): boolean {
+  return !!S.researched.node[id] || S.researching.some((r) => r.cat === 'node' && r.id === id);
+}
+
 export function startDesign(S: GameState, spec: DesignSpec): { ok: boolean; reason?: string; project?: Project } {
-  const yf = gameYf(S);
-  if (!S.researched.node[spec.node] || !S.researched.trans[spec.trans] || !S.researched.pkg[spec.pkg]) return { ok: false, reason: 'tech' };
-  spec.arch = archList(S);
-  if (!S.researched.arch.smt) spec.smt = false;
-  const e = evalDesign(spec, yf, waferSize(S));
+  if (!nodeAvailable(S, spec.node) || !S.researched.trans[spec.trans] || !S.researched.pkg[spec.pkg]) return { ok: false, reason: 'tech' };
+  const e = planDesign(S, spec);
   if (e.errors.length) return { ok: false, reason: e.errors[0] };
-  if (S.projects.length >= 3) return { ok: false, reason: 'projSlots' };
+  if (S.projects.length >= PROJECT_SLOTS) return { ok: false, reason: 'projSlots' };
   if (S.company.cash < e.rdCost * 0.1) return { ok: false, reason: 'cash' };
   const name = (spec.name || '').trim() || ('CPU-' + (S.stats.cpusDeveloped + S.projects.length + 1));
   const p: Project = {
@@ -29,7 +67,7 @@ export function startDesign(S: GameState, spec: DesignSpec): { ok: boolean; reas
 }
 
 export function setInvest(S: GameState, pid: number, v: number): void {
-  S.projects.forEach((p) => { if (p.id === pid) p.invest = clamp(+v, 0.25, 3); });
+  S.projects.forEach((p) => { if (p.id === pid) p.invest = clamp(+v || 1, 0.25, 3); });
 }
 
 export function cancelProject(S: GameState, pid: number): void {
@@ -42,6 +80,7 @@ export function cancelProject(S: GameState, pid: number): void {
 export function releaseProduct(S: GameState, p: Project): void {
   const yf = gameYf(S);
   const e = evalDesign(p.spec, yf, waferSize(S));
+  if (p.est && p.est.derivative) e.derivative = true;
   const prod: Product = {
     id: p.id, name: p.name, brand: p.brand, spec: p.spec, perf: e.perf, power: e.power, temp: e.temp, ipc: e.ipc,
     transistors: e.transistors, yield: e.yield, unitCost: e.unitCost, dpw: e.dpw, waferCost: e.waferCost, atp: e.atp,

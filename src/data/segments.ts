@@ -1,12 +1,16 @@
 import type { SegmentDef } from './types';
 
 export const SEGMENTS: SegmentDef[] = [
-  {"id":"high","name":"High-end","nameRu":"Флагманы","share":0.06,"anchor":[[1971,1],[2030,1]],"elast":0.9,"perfRel":1,"powHalf":400,"perfExp":1.6},
-  {"id":"mid","name":"Mid-range","nameRu":"Средний класс","share":0.24,"anchor":[[1971,0.3],[1995,0.32],[2022,0.5],[2030,0.5]],"elast":1.4,"perfRel":0.55,"powHalf":150,"perfExp":1.15},
-  {"id":"low","name":"Budget","nameRu":"Бюджетный","share":0.4,"anchor":[[1971,0.08],[1995,0.1],[2022,0.22],[2030,0.22]],"elast":2.1,"perfRel":0.25,"powHalf":60,"perfExp":0.8},
-  {"id":"emb","name":"Industrial/Embedded","nameRu":"Промышленный/встраиваемый","share":0.3,"anchor":[[1971,0.03],[1995,0.03],[2022,0.05],[2030,0.05]],"elast":1.8,"perfRel":0.08,"powHalf":4,"perfExp":0.6}
+  {"id":"high","name":"High-end","nameRu":"Флагманы","share":0.06,"anchor":[[1971,1],[2030,1]],"elast":0.9,"perfRel":1,"powHalf":400,"perfExp":1.6,"overK":1},
+  {"id":"mid","name":"Mid-range","nameRu":"Средний класс","share":0.24,"anchor":[[1971,0.3],[1995,0.32],[2022,0.5],[2030,0.5]],"elast":1.3,"perfRel":0.55,"powHalf":150,"perfExp":1.15,"overK":0.8},
+  {"id":"low","name":"Budget","nameRu":"Бюджетный","share":0.4,"anchor":[[1971,0.08],[1995,0.1],[2022,0.22],[2030,0.22]],"elast":1.3,"perfRel":0.25,"powHalf":60,"perfExp":0.8,"overK":0.4},
+  {"id":"emb","name":"Industrial/Embedded","nameRu":"Промышленный/встраиваемый","share":0.3,"anchor":[[1971,0.03],[1995,0.03],[2022,0.05],[2030,0.05]],"elast":1.2,"perfRel":0.08,"powHalf":4,"perfExp":0.6,"overK":0.25}
 ];
 
-export const PRICE_REF: [number, number][] = [[1971,500],[1978,1400],[1985,1700],[1993,2200],[2000,1700],[2007,1600],[2015,1100],[2022,800],[2030,800]];
+// 0.0.2b: ценовая война (аудит 0.0.1b, п. 3) — эластичность бюджетного 2,1 → 1,3, встраиваемого 1,8 → 1,2, среднего 1,4 → 1,3;
+// overK — какую часть бонуса за «сверхбыстрый» чип сегмент готов оплатить (бюджетному не нужен флагман).
+// Ориентир цены флагмана ($ 2026, CPI): 286 $360 (1982) ≈ $1 200; 386 $299 (1985) ≈ $940; 486 $950 (1989) ≈ $2 500;
+// Pentium 60 $878 (1993) ≈ $2 050. Было 1985 → $1 700.
+export const PRICE_REF: [number, number][] = [[1971,500],[1978,1400],[1982,1200],[1985,1100],[1989,1900],[1993,2200],[2000,1700],[2007,1600],[2015,1100],[2022,800],[2030,800]];
 
 export { FRONTIER } from './frontier';

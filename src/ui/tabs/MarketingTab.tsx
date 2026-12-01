@@ -1,7 +1,7 @@
 import { MARKETING } from '../../data/marketing';
 import { mktName } from '../../i18n/names';
 import { t } from '../../i18n/t';
-import { campaignCost, fmtMoney, gameYear, startCampaign } from '../../sim';
+import { dispatch, campaignCost, fmtMoney, gameYear } from '../../sim';
 import { Bar, Card } from '../chrome/Kit';
 import { fail, useShell } from '../game/store';
 
@@ -46,7 +46,7 @@ export function MarketingTab() {
                   {t('duration')} {m.days} {t('days')} · {t('demandBoost')} +{Math.round(m.boost * 100)}% · {t('brandGain')} +{m.brand}
                 </span>
               </div>
-              <button className={'btn ' + (can ? 'primary' : '')} disabled={!can} onClick={() => fail(sh, startCampaign(S, m.id), bump)}>
+              <button className={'btn ' + (can ? 'primary' : '')} disabled={!can} onClick={() => fail(sh, dispatch(S, { t: 'campaign', id: m.id }), bump)}>
                 {t('launch')} {fmtMoney(cost)}
               </button>
             </div>

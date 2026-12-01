@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { t } from '../../i18n/t';
 import { companyName } from '../../i18n/names';
-import { fmtMoney, fmtNum, interestRate, loanLimit, repayLoan, rivalActive, score, takeLoan, valuation, yearFrac } from '../../sim';
+import { dispatch, fmtMoney, fmtNum, interestRate, loanLimit, rivalActive, score, valuation, yearFrac } from '../../sim';
 import type { GameState } from '../../types/state';
 import { DonutChart, LineChart } from '../charts/Charts';
 import { Card, Kpi, Kpis } from '../chrome/Kit';
@@ -46,10 +46,10 @@ export function FinanceTab() {
         <div className="flex gap-2 items-center flex-wrap">
           <span className="text-muted">{t('amount')}</span>
           <input type="number" min={0} step={100000} className="field w-[140px]" value={amt} onChange={(e) => setAmt(+e.target.value)} />
-          <button className="btn primary" onClick={() => fail(sh, takeLoan(S, amt), bump)}>
+          <button className="btn primary" onClick={() => fail(sh, dispatch(S, { t: 'loan', v: amt }), bump)}>
             {t('takeLoan')}
           </button>
-          <button className="btn" onClick={() => fail(sh, repayLoan(S, amt), bump)}>
+          <button className="btn" onClick={() => fail(sh, dispatch(S, { t: 'repay', v: amt }), bump)}>
             {t('repay')}
           </button>
           <span className="text-muted text-[11px]">

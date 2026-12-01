@@ -1,6 +1,6 @@
 import { t } from '../../i18n/t';
 import { techName } from '../../i18n/names';
-import { cancelProject, fmtFreq, fmtMoney, fmtPct, fmtPerf, labRef, setInvest } from '../../sim';
+import { designSpeed, dispatch, fmtFreq, fmtMoney, fmtPct, fmtPerf } from '../../sim';
 import { Bar, Card, Kpi, Kpis } from '../chrome/Kit';
 import { ask, useShell } from '../game/store';
 
@@ -13,11 +13,10 @@ export function ProgressTab() {
         <p className="text-muted">{t('noProjects')}</p>
       </Card>
     );
-  const bonus = 1 + 0.25 * Math.min(1, S.company.rdBudget / labRef());
   return (
     <>
       {S.projects.map((p) => {
-        const speed = Math.pow(p.invest, 0.75) * bonus;
+        const speed = designSpeed(S, p.invest, p.started);
         const e = p.est;
         return (
           <Card
@@ -31,7 +30,9 @@ export function ProgressTab() {
             <p className="text-muted text-[11px]">
               {techName('node', p.spec.node)} · {techName('trans', p.spec.trans)} · {p.spec.pkg} · {fmtFreq(p.spec.freq)} · {p.spec.area} mm² ·{' '}
               {p.spec.cores} {t('cores').toLowerCase()}
+              {p.est.derivative ? <span className="text-good"> · {t('derivBadge')}</span> : null}
             </p>
+            {p.waiting ? <p className="text-warn text-[11px]">⏳ {t('waitingNode', { n: techName('node', p.spec.node) })}</p> : null}
             <div className="flex gap-2 items-center flex-wrap">
               {t('progress')}: <Bar frac={p.progress / p.days} /> <b>{Math.floor((p.progress / p.days) * 100)}%</b> ·{' '}
               {t('eta', { d: Math.ceil((p.days - p.progress) / speed) })} · {t('spent')}: {fmtMoney(p.spent)}
@@ -52,7 +53,7 @@ export function ProgressTab() {
                 step={0.05}
                 value={p.invest}
                 onChange={(ev) => {
-                  setInvest(S, p.id, +ev.target.value);
+                  dispatch(S, { t: 'invest', pid: p.id, v: +ev.target.value });
                   bump();
                 }}
               />
@@ -68,7 +69,7 @@ export function ProgressTab() {
                     sh,
                     t('confirmCancel', { name: p.name }),
                     () => {
-                      cancelProject(S, p.id);
+                      dispatch(S, { t: 'cancel', pid: p.id });
                       bump();
                     },
                     bump,

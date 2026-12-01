@@ -2,6 +2,7 @@ import type { GameState, Product, Rival, RivalProduct } from '../../types/state'
 import { gameYf } from '../calendar';
 import { histNonX86, x86Mult, x86Share } from '../x86/bonus';
 import { rivalEco, rivalEmb } from '../rivals/init';
+import { appealVec } from '../design/features';
 
 export interface Offer {
   owner: string;
@@ -22,6 +23,7 @@ export interface Offer {
   want?: number;
   segWant?: Record<string, number>;
   share?: Record<string, number>;
+  fx?: Record<string, number>;
 }
 
 export function offers(S: GameState, yf = gameYf(S)): Offer[] {
@@ -33,7 +35,8 @@ export function offers(S: GameState, yf = gameYf(S)): Offer[] {
     if (p.status === 'disc' && p.stock < 1) return;
     list.push({
       owner: 'you', p, perf: p.perf, price: p.price, power: p.power, temp: p.temp, brand: S.company.brand,
-      age: S.day - p.launch, pop: p.pop, rep: p.rep, boost, x86: myX86,
+      age: S.day - p.launch, pop: p.pop, rep: p.rep, boost, x86: p.spec.isa === 'risc' ? 1 : myX86,
+      fx: appealVec(p.spec, yf),
     });
   });
   S.rivals.forEach((r) => {

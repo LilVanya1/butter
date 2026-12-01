@@ -1,4 +1,5 @@
 import type { DesignEval, DesignSpec } from './design';
+import type { Command } from './commands';
 import type { NewsItem, SimEvent } from './events';
 import type { DifficultyId, ProductStatus, SegmentId, TechCat } from './ids';
 
@@ -28,6 +29,8 @@ export interface Project {
   spent: number;
   baseDaily: number;
   started: number;
+  /** 0.0.2b: finished, waiting for its process node to come out of research */
+  waiting?: boolean;
 }
 
 export interface Product {
@@ -218,4 +221,28 @@ export interface GameState {
   inventoryValue?: number;
   _events: SimEvent[];
   _legacy?: string;
+  /** 0.0.2b: day from which realistic design schedules apply (0 for new games, load day for migrated saves). */
+  realtimeFrom?: number;
+  /** 0.0.2b: how the game was created — with `log` this replays the whole game (see sim/commands.ts). */
+  setup?: GameSetup;
+  /** 0.0.2b: every player action, in order (event sourcing). */
+  log?: LogEntry[];
+  /** 0.0.2b: day the log starts (> 0 for saves migrated from 0.0.1b — not replayable from the start). */
+  logFrom?: number;
+}
+
+export interface GameSetup {
+  seed: number;
+  difficulty: DifficultyId;
+  histRivals: boolean;
+  name: string;
+  founder: string;
+  logo: Logo;
+  version: string;
+}
+
+export interface LogEntry {
+  /** game day when the command was issued (before that day's step) */
+  d: number;
+  c: Command;
 }

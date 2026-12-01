@@ -49,30 +49,33 @@ export function maxFreq(node: ProcessNode, trans: { fm: number; maxNm?: number }
 }
 
 export function yieldAndCost(
-  spec: { node: string; trans: string; pkg: string; freq: number; area: number },
+  spec: { node: string; trans: string; pkg: string; freq: number; area: number; fmult?: number; d0mult?: number },
   yf: number,
   waferMM?: number,
 ): YieldCost {
   const node = nodeById(spec.node);
   const trans = transById(spec.trans);
   const pkg = pkgById(spec.pkg);
-  const r = spec.freq / maxFreq(node, trans);
+  // 0.0.2b: fmult — clock headroom from copper/low-k/RISC/deep pipeline; d0mult — EUV; trans.waferMult — SOI wafers.
+  const r = spec.freq / (maxFreq(node, trans) * (spec.fmult || 1));
+  const d0 = defectDensity(node, yf) * (spec.d0mult || 1);
   const chiplets = pkg.chiplet ? 4 : 1;
   const effArea = spec.area / chiplets;
-  let y = murphyYield(effArea, defectDensity(node, yf));
+  let y = murphyYield(effArea, d0);
   if (r > 0.9) y *= Math.max(0.2, 1 - 0.105 * (Math.min(r, 1) - 0.9) * 10);
   if (r > 1) y *= Math.exp(-(r - 1) * 3.2);
   y = clamp(y, 0.01, 0.99);
   const wmm = waferMM || node.wafer;
   const dies = diesPerWafer(wmm, effArea);
   const dpw = Math.max(1, Math.floor(dies / chiplets));
-  const wc = waferCost(node, yf);
+  const wm = trans.waferMult || 1;
+  const wc = waferCost(node, yf) * wm;
   const die = wc / (dpw * y);
   const pkgC = packageCost(pkg, yf);
   const testC = TEST_SHARE * die + (pkg.chiplet ? 0.1 * die : 0);
   const atp = pkgC + testC;
   return {
-    yield: y, dpw, waferCost: wc, dieCost: die, atp, unitCost: die + atp, goodPerWafer: dpw * y, d0: defectDensity(node, yf),
-    waferPrice: waferPrice(node, yf), pkgCost: pkgC, testCost: testC,
+    yield: y, dpw, waferCost: wc, dieCost: die, atp, unitCost: die + atp, goodPerWafer: dpw * y, d0,
+    waferPrice: waferPrice(node, yf) * wm, pkgCost: pkgC, testCost: testC,
   };
 }

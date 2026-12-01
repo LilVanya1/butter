@@ -26,7 +26,7 @@ function histTech(c: HistChip) {
   const node = nearestNode(c.nm);
   let tr = TRANSISTORS[0];
   let pk: typeof PACKAGES[number] | undefined;
-  TRANSISTORS.forEach((t) => { if (t.year <= c.y && t.minNode <= node.idx) tr = t; });
+  TRANSISTORS.forEach((t) => { if (t.year <= c.y && t.minNode <= node.idx && !t.alt) tr = t; });
   const T = c.T || (c.die * node.density);
   const die = c.die || (T / node.density);
   const avail = PACKAGES.filter((p) => p.year <= c.y);
@@ -49,7 +49,7 @@ export function histModelPerf(c: HistChip): number {
   let ipcBase = 0.12 * Math.pow(Math.min(pc, 3e6) / 2300, 0.12);
   if (pc > 3e6) ipcBase *= Math.pow(pc / 3e6, 0.12);
   let mult = 1;
-  ARCH.forEach((a) => { if (a.year <= c.y && a.ipc) mult *= Math.pow(1 + a.ipc, Math.min(1, pc / (a.reqT || 1))); });
+  ARCH.forEach((a) => { if ((a.ship ?? a.year) <= c.y && a.ipc) mult *= Math.pow(1 + a.ipc, Math.min(1, pc / (a.reqT || 1))); });
   const cacheBoost = 1 + 0.22 * (1 - Math.exp(-c.l1 / 8)) + 0.18 * (1 - Math.exp(-l2c / 256)) + 0.14 * (1 - Math.exp(-c.l3 / 4096));
   const memCap = memCapMHz(c.yf, c.l1, l2c, c.l3);
   const memPen = c.mhz > memCap ? 1 / (1 + 0.5 * (c.mhz - memCap) / memCap) : 1;

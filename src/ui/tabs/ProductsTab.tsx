@@ -4,21 +4,7 @@ import { SEGMENTS } from '../../data/segments';
 import { segName } from '../../i18n/names';
 import { techName } from '../../i18n/names';
 import { t } from '../../i18n/t';
-import {
-  bestPrice,
-  dateOf,
-  deleteProduct,
-  discontinue,
-  fmtFreq,
-  fmtMoney,
-  fmtNum,
-  fmtPct,
-  fmtPerf,
-  gameYear,
-  resume,
-  setLines,
-  setPrice,
-} from '../../sim';
+import { dispatch, bestPrice, dateOf, fmtFreq, fmtMoney, fmtNum, fmtPct, fmtPerf, gameYear } from '../../sim';
 import type { GameState, Product } from '../../types/state';
 import { Bar, Card } from '../chrome/Kit';
 import { Badges } from './OverviewTab';
@@ -90,7 +76,7 @@ function ProductCard({
             className="btn"
             disabled={p.status === 'recalled'}
             onClick={() => {
-              setPrice(S, p.id, +price);
+              dispatch(S, { t: 'price', pid: p.id, v: +price });
               onChange();
             }}
           >
@@ -101,7 +87,7 @@ function ProductCard({
               className="btn"
               title={t('optPrice')}
               onClick={() => {
-                setPrice(S, p.id, bestPrice(S, p, p.price));
+                dispatch(S, { t: 'price', pid: p.id, v: bestPrice(S, p, p.price) });
                 onChange();
               }}
             >
@@ -112,7 +98,7 @@ function ProductCard({
             <button
               className="btn"
               onClick={() => {
-                discontinue(S, p.id);
+                dispatch(S, { t: 'disc', pid: p.id });
                 onChange();
               }}
             >
@@ -122,7 +108,7 @@ function ProductCard({
             <button
               className="btn"
               onClick={() => {
-                resume(S, p.id);
+                dispatch(S, { t: 'resume', pid: p.id });
                 onChange();
               }}
             >
@@ -134,7 +120,7 @@ function ProductCard({
               className="btn danger"
               onClick={() =>
                 askFn(t('confirmDelete', { name: p.name }), () => {
-                  deleteProduct(S, p.id);
+                  dispatch(S, { t: 'delete', pid: p.id });
                   onChange();
                 })
               }
@@ -175,7 +161,7 @@ function ProductCard({
             className="field w-16"
             value={p.lines}
             onChange={(e) => {
-              setLines(S, p.id, +e.target.value);
+              dispatch(S, { t: 'lines', pid: p.id, v: +e.target.value });
               onChange();
             }}
           />{' '}

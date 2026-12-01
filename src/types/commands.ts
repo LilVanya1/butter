@@ -1,0 +1,28 @@
+import type { DesignSpec } from './design';
+import type { TechCat } from './ids';
+
+/**
+ * 0.0.2b: every player action as a serialisable command. The UI and the test bot go through
+ * `dispatch(S, cmd)` (sim/commands.ts), which applies it and appends it to `S.log`.
+ * Replaying `S.setup` + `S.log` reproduces the game bit for bit.
+ */
+export type Command =
+  | { t: 'research'; cat: TechCat; id: string }
+  | { t: 'rdBudget'; v: number }
+  | { t: 'design'; spec: DesignSpec }
+  | { t: 'invest'; pid: number; v: number }
+  | { t: 'cancel'; pid: number }
+  | { t: 'price'; pid: number; v: number }
+  | { t: 'lines'; pid: number; v: number }
+  | { t: 'disc'; pid: number }
+  | { t: 'resume'; pid: number }
+  | { t: 'delete'; pid: number }
+  | { t: 'campaign'; id: string }
+  | { t: 'expand'; n: number }
+  | { t: 'sell'; n: number }
+  | { t: 'loan'; v: number }
+  | { t: 'repay'; v: number }
+  | { t: 'x86' }
+  | { t: 'endless' };
+
+export type CommandType = Command['t'];

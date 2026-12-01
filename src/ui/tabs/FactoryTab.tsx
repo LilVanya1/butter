@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { t } from '../../i18n/t';
-import { capacity, expandFab, fmtMoney, fmtNum, fmtPct, lineCost, lineOpex, sellFab, waferSize } from '../../sim';
+import { dispatch, capacity, fmtMoney, fmtNum, fmtPct, lineCost, lineOpex, waferSize } from '../../sim';
 import { Card, Kpi, Kpis } from '../chrome/Kit';
 import { fail, useShell } from '../game/store';
 
@@ -29,7 +29,7 @@ export function FactoryTab() {
           <span className="text-muted">
             {t('costLbl')}: {fmtMoney(lc * Math.max(0, add | 0))}
           </span>{' '}
-          <button className="btn primary" onClick={() => fail(sh, expandFab(S, add), bump)}>
+          <button className="btn primary" onClick={() => fail(sh, dispatch(S, { t: 'expand', n: add }), bump)}>
             {t('expand')}
           </button>
         </div>
@@ -40,7 +40,7 @@ export function FactoryTab() {
           <span className="text-muted">
             {t('recoup')}: {fmtMoney(lc * 0.35 * Math.max(0, sell | 0))}
           </span>{' '}
-          <button className="btn" onClick={() => fail(sh, sellFab(S, sell), bump)}>
+          <button className="btn" onClick={() => fail(sh, dispatch(S, { t: 'sell', n: sell }), bump)}>
             {t('sell')}
           </button>
         </div>

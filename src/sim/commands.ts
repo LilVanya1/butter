@@ -1,0 +1,81 @@
+// 0.0.2b: command log (event sourcing). Every player action goes through dispatch(): the command is applied
+// with the existing action functions and appended to S.log. replay() rebuilds a game from S.setup + S.log.
+import type { Command } from '../types/commands';
+import type { GameState, GameSetup, LogEntry } from '../types/state';
+import { startResearch, setRdBudget } from './research/actions';
+import { startDesign, setInvest, cancelProject } from './projects/actions';
+import { setPrice, setLines, discontinue, resume, deleteProduct } from './products/actions';
+import { startCampaign } from './marketing/actions';
+import { expandFab, sellFab } from './factory/actions';
+import { takeLoan, repayLoan } from './finance/actions';
+import { licenseX86 } from './x86/player';
+import { newGame } from './tick/new-game';
+import { step } from './tick/day';
+
+export type CmdResult = { ok: boolean; reason?: string; [k: string]: unknown };
+
+function apply(S: GameState, c: Command): CmdResult {
+  switch (c.t) {
+    case 'research': return startResearch(S, c.cat, c.id);
+    case 'rdBudget': setRdBudget(S, c.v); return { ok: true };
+    case 'design': return startDesign(S, c.spec);
+    case 'invest': setInvest(S, c.pid, c.v); return { ok: true };
+    case 'cancel': cancelProject(S, c.pid); return { ok: true };
+    case 'price': setPrice(S, c.pid, c.v); return { ok: true };
+    case 'lines': setLines(S, c.pid, c.v); return { ok: true };
+    case 'disc': discontinue(S, c.pid); return { ok: true };
+    case 'resume': resume(S, c.pid); return { ok: true };
+    case 'delete': deleteProduct(S, c.pid); return { ok: true };
+    case 'campaign': return startCampaign(S, c.id);
+    case 'expand': return expandFab(S, c.n);
+    case 'sell': return sellFab(S, c.n);
+    case 'loan': return takeLoan(S, c.v);
+    case 'repay': return repayLoan(S, c.v);
+    case 'x86': return licenseX86(S);
+    case 'endless': S.endless = true; return { ok: true };
+  }
+}
+
+const SETTERS: Partial<Record<Command['t'], true>> = { rdBudget: true, invest: true, price: true, lines: true };
+function sameTarget(a: Command, b: Command): boolean {
+  return (a as { pid?: number }).pid === (b as { pid?: number }).pid;
+}
+
+/** Apply a player command and record it. Failed commands are recorded too (they may still have side effects on news). */
+export function dispatch(S: GameState, c: Command): CmdResult {
+  const copy = JSON.parse(JSON.stringify(c)) as Command;
+  const r = apply(S, c);
+  if (!S.log) S.log = [];
+  if (r.ok) {
+    // Slider drags send many commands on the same day; for idempotent setters only the last value matters.
+    const last = S.log[S.log.length - 1];
+    if (last && last.d === S.day && SETTERS[c.t] && last.c.t === c.t && sameTarget(last.c, copy)) S.log[S.log.length - 1] = { d: S.day, c: copy };
+    else S.log.push({ d: S.day, c: copy });
+  }
+  return r;
+}
+
+export function canReplay(S: GameState): boolean {
+  return !!S.setup && !!S.log && !S.logFrom;
+}
+
+/** Rebuild a game from its setup and command log, stepping day by day up to `untilDay` (default: last command). */
+export function replay(setup: GameSetup, log: LogEntry[], untilDay?: number): GameState {
+  const S = newGame({ difficulty: setup.difficulty, seed: setup.seed, histRivals: setup.histRivals, name: setup.name, founder: setup.founder, logo: setup.logo });
+  for (const e of log) {
+    if (e.d > S.day) step(S, e.d - S.day);
+    if (S.gameOver && !S.endless && e.c.t !== 'endless') break;
+    dispatch(S, JSON.parse(JSON.stringify(e.c)) as Command);
+  }
+  if (untilDay !== undefined && untilDay > S.day) step(S, untilDay - S.day);
+  return S;
+}
+
+const NAMES: Record<Command['t'], string> = {
+  research: 'cmd_research', rdBudget: 'cmd_rdBudget', design: 'cmd_design', invest: 'cmd_invest', cancel: 'cmd_cancel',
+  price: 'cmd_price', lines: 'cmd_lines', disc: 'cmd_disc', resume: 'cmd_resume', delete: 'cmd_delete', campaign: 'cmd_campaign',
+  expand: 'cmd_expand', sell: 'cmd_sell', loan: 'cmd_loan', repay: 'cmd_repay', x86: 'cmd_x86', endless: 'cmd_endless',
+};
+export function commandKey(c: Command): string {
+  return NAMES[c.t];
+}

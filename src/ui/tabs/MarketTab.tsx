@@ -1,23 +1,7 @@
 import { SEGMENTS } from '../../data/segments';
 import { companyName, segName } from '../../i18n/names';
 import { t } from '../../i18n/t';
-import {
-  attract,
-  fmtMoney,
-  fmtNum,
-  fmtPct,
-  fmtPerf,
-  frontier,
-  gameYf,
-  licenseX86,
-  offers,
-  rivalActive,
-  rivalValuation,
-  rivalVisible,
-  segAnchor,
-  segDemand,
-  valuation,
-} from '../../sim';
+import { dispatch, attract, fmtMoney, fmtNum, fmtPct, fmtPerf, frontier, gameYf, offers, rivalActive, rivalValuation, rivalVisible, segAnchor, segDemand, valuation } from '../../sim';
 import type { GameState } from '../../types/state';
 import { LineChart } from '../charts/Charts';
 import { Logo } from '../chrome/Logo';
@@ -28,6 +12,7 @@ import { yearFrac } from '../../sim/calendar';
 
 import { X86Card } from './MarketX86';
 import { Lineups } from './MarketLineups';
+import { WhyShare } from './WhyShare';
 const SHARP = 2.2;
 
 export function MarketTab() {
@@ -72,12 +57,13 @@ export function MarketTab() {
                   ))}
                 </tbody>
               </table>
+              <WhyShare seg={seg} rows={rows} yf={yf} />
             </Card>
           );
         })}
       </div>
       <Rivals S={S} />
-      {S.x86 ? <X86Card S={S} onLicense={() => fail(sh, licenseX86(S), bump)} /> : null}
+      {S.x86 ? <X86Card S={S} onLicense={() => fail(sh, dispatch(S, { t: 'x86' }), bump)} /> : null}
       {S.histRivals ? <Lineups S={S} /> : null}
       <Card title={t('shareHistory')}>
         <div className="flex gap-1 flex-wrap mb-2">

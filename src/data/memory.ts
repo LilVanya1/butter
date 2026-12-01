@@ -30,6 +30,8 @@ export function memBaseMHz(year: number): number {
 }
 
 // Сколько МГц «добавляет» кэш (КБ): L1 ×3, L2 ×1.2 (на ядро), L3 ×0.12.
-export function memCapMHz(year: number, l1: number, l2: number, l3: number): number {
-  return memBaseMHz(year) + 3 * l1 + 1.2 * l2 + 0.12 * l3;
+// 0.0.2b: `upto` — последний год кривой, до которого дотягивается интерфейс памяти игрока (data/memgen.ts);
+// `mult` — контроллер памяти на кристалле (×1,3). Соперники и старые сейвы — без ограничений.
+export function memCapMHz(year: number, l1: number, l2: number, l3: number, upto = 9999, mult = 1): number {
+  return memBaseMHz(Math.min(year, upto)) * mult + 3 * l1 + 1.2 * l2 + 0.12 * l3;
 }
