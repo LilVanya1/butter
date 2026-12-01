@@ -18,6 +18,8 @@ import { lineOpexNode } from '../src/sim/economy/fab.ts';
 import { nodeById } from '../src/data/lookup.ts';
 import type { GameState } from '../src/types/state.ts';
 import { readFileSync } from 'node:fs';
+import { fh, funMonthly } from '../src/sim/fun/index.ts';
+import { GAGS } from '../src/data/fun.ts';
 
 const quick = process.argv.includes('--quick');
 let failed = 0;
@@ -151,10 +153,33 @@ console.log('Research 0.0.3b: soft years, engineers, licences');
   check('a process run ahead of history yields worse', yEarly < yNow * 0.9, `${(yEarly * 100).toFixed(0)}% vs ${(yNow * 100).toFixed(0)}%`);
 }
 
+console.log('Fun (0.0.3b)');
+{
+  const S: any = CT.newGame({ difficulty: 'normal', seed: 4242, histRivals: true } as any);
+  const rng0 = S.rng;
+  check('new game has fun state seeded from the setup', !!S.fun && S.fun.seed === ((4242 ^ 0x5eed) >>> 0));
+  funMonthly(S);
+  check('fun never touches the main RNG', S.rng === rng0);
+  S.company.cash = 645e3;
+  funMonthly(S);
+  check('«640 тысяч хватит всем» unlocks at $640–650k', S.fun.ach.k640 !== undefined);
+  S._events = [];
+  S.fun.inc = { id: 'fdiv', pid: -1, name: 'TEST-1', day: S.day, until: S.day + 60, cost: 1e6 };
+  const b0 = S.company.brand;
+  check('a wrong incident choice is refused', !CT.dispatch(S, { t: 'incident', c: 'viral' }).ok);
+  check('keychain choice costs 15% and −2 brand', CT.dispatch(S, { t: 'incident', c: 'keychain' }).ok && Math.abs(S.company.brand - Math.max(0, b0 - 2)) < 1e-9 && S.fun.ach.keychain !== undefined && !S.fun.inc);
+  S.fun.inc = { id: 'leak', pid: -1, name: 'TEST-2', day: S.day, until: S.day + 60, cost: 0 };
+  CT.step(S, 120);
+  check('an unanswered incident resolves by itself (ignore)', !S.fun.inc && S.fun.ach.bar !== undefined);
+  check('every gag window lies in 1971–2030', GAGS.every((g) => g[0] >= 1971 && g[1] <= 2030 && g[0] <= g[1]));
+  const fh1 = fh(S.fun, 'x'), fh2 = fh(S.fun, 'x');
+  check('fun hash is deterministic and in [0, 1)', fh1 === fh2 && fh1 >= 0 && fh1 < 1);
+}
+
 console.log('Full games to 2030 (expected 0.0.3b scores)');
 const games: [Diff, number, BotMode, string, number][] = quick
-  ? [['normal', 12345, 'bot', 'end', 4330740]]
-  : [['normal', 12345, 'bot', 'end', 4330740], ['easy', 7, 'bot', 'end', 6070662], ['hard', 2026, 'bot', 'end', 3722770], ['normal', 7, 'naive', 'bankrupt', 2565]];
+  ? [['normal', 12345, 'bot', 'end', 5004584]]
+  : [['normal', 12345, 'bot', 'end', 5004584], ['easy', 7, 'bot', 'end', 5856815], ['hard', 2026, 'bot', 'end', 4167540], ['normal', 7, 'naive', 'bankrupt', 2565]];
 let normalGame: GameState | null = null;
 for (const [d, seed, mode, reason, score] of games) {
   const r = play(d, seed, mode);
@@ -214,7 +239,7 @@ console.log('Saves');
     const y0 = CT.gameYear(O);
     const act = makeBot(O, 'bot');
     while (!O.gameOver && CT.gameYear(O) < y0 + 5) { if (O.day % 30 === 1) act(); CT.step(O, 1); }
-    check(`old save ${f} migrates and plays 5 more years`, !O._legacy && !!O.researched.mem.async && O.realtimeFrom !== undefined && !!O.rnd && O.rnd.staff >= 10 && Number.isFinite(O.company.cash) && !O.gameOver, CT.fmtDate(O.day) + ' cash ' + CT.fmtMoney(O.company.cash) + ' staff ' + Math.round(O.rnd?.staff));
+    check(`old save ${f} migrates and plays 5 more years`, !O._legacy && !!O.researched.mem.async && O.realtimeFrom !== undefined && !!O.rnd && !!O.fun && O.rnd.staff >= 10 && Number.isFinite(O.company.cash) && !O.gameOver, CT.fmtDate(O.day) + ' cash ' + CT.fmtMoney(O.company.cash) + ' staff ' + Math.round(O.rnd?.staff));
   }
 }
 

@@ -11,7 +11,7 @@ import { TECH_CATS, TECH_LISTS } from '../src/sim/research/actions.ts';
 import type { GameState } from '../src/types/state.ts';
 import type { Command } from '../src/types/commands.ts';
 
-export type BotMode = 'bot' | 'rusher' | 'follower' | 'naive' | 'default' | 'passive';
+export type BotMode = 'bot' | 'oracle' | 'rusher' | 'follower' | 'naive' | 'default' | 'passive';
 const C = CT as any;
 
 export function makeBot(S: GameState, mode: BotMode): () => void {
@@ -60,7 +60,8 @@ export function makeBot(S: GameState, mode: BotMode): () => void {
   }
 
   // 0.0.3b: no year lock any more — each strategy decides how far from the historical date it starts.
-  const lead = mode === 'rusher' ? 1 : mode === 'follower' ? -0.75 : mode === 'naive' ? 99 : 0;
+  // 0.0.3b oracle: the strong bot that knows history — starts every topic 0.3 years before its date.
+  const lead = mode === 'rusher' ? 1 : mode === 'oracle' ? 0.3 : mode === 'follower' ? -0.75 : mode === 'naive' ? 99 : 0;
   function researchCands(minCash: (cost: number) => number) {
     const out: [string, string, number][] = [];
     const yf = CT.yearFrac(S.day);
@@ -111,8 +112,13 @@ export function makeBot(S: GameState, mode: BotMode): () => void {
     // 0.0.2b: a new core takes 3–4 years, so a competent player keeps one core project in flight and fills the
     // gaps with derivatives (shrinks / clock bumps / budget cuts of a shipped core, ~1–1.5 years).
     const cores = s.projects.filter((p: any) => !p.est.derivative).length;
+    const yfNow = CT.yearFrac(S.day);
+    // 0.0.3b: flagship cadence by era (start to start): ≈3.3 years in the 80s (286 → 386 → 486), 2.5 in the 90s,
+    // 2.2 from 2000 (tick-tock). The rusher and the follower (cheap licensed tech, many small cores) start one every 1.5 years.
+    const G = (process.env.BOT_GAP || (mode === 'rusher' || mode === 'follower' ? '540,540,540' : '1200,900,800')).split(',').map(Number);
+    const coreGap = yfNow < 1990 ? G[0] : yfNow < 2000 ? G[1] : G[2];
     let plan: [string, boolean] | null = null;
-    if (cores < 2 && s.projects.length < PROJECT_SLOTS && s.day - lastCore > 540) plan = ['flag', false];
+    if (cores < 2 && s.projects.length < PROJECT_SLOTS && s.day - lastCore > coreGap) plan = ['flag', false];
     else if (s.projects.length < Math.min(3, PROJECT_SLOTS) && s.day - lastDesign > 365 && s.products.length) plan = [flip++ % 2 ? 'budget' : 'flag', true];
     const committed0 = s.projects.reduce((a: number, p: any) => a + Math.max(0, p.est.rdCost - p.spent), 0);
     if (plan && c.cash > committed0 * 0.3 && s.day % 90 < 30) {
@@ -134,7 +140,9 @@ export function makeBot(S: GameState, mode: BotMode): () => void {
     }
     // 0.0.1b: a design burns tens of millions a month; slow projects down (cheaper per day) and borrow enough when cash runs thin.
     const burn = s.projects.reduce((a: number, p: any) => a + p.baseDaily * p.invest * 30, 0);
-    s.projects.forEach((p: any) => { const v = c.cash < burn * 2 ? 0.5 : c.cash > burn * 36 ? 2 : 1; if (p.invest !== v) D({ t: 'invest', pid: p.id, v }); });
+    // 0.0.3b: crunch (×2 money for ≤ +15 % speed, Brooks's law) only pays for the rusher; the others keep the normal pace.
+    const hi = mode === 'rusher' ? 2 : +(process.env.BOT_INV || 1);
+    s.projects.forEach((p: any) => { const v = c.cash < burn * 2 ? 0.5 : c.cash > burn * 36 ? hi : 1; if (p.invest !== v) D({ t: 'invest', pid: p.id, v }); });
     if (c.cash < Math.max(1.6e6, burn)) D({ t: 'loan', v: Math.min(C.loanLimit(S) - c.debt, Math.max(8e6, burn * 2)) });
     if (c.debt > 0 && c.cash > c.debt * 3) D({ t: 'repay', v: c.debt });
   };

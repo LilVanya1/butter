@@ -1,5 +1,5 @@
 // 0.0.3b batch balance runner: seeds × difficulties × bot strategies → markdown + CSV (tests/balance-report.md / .csv).
-//   npm run balance                      20 seeds, easy/normal/hard, strong/rusher/follower/naive
+//   npm run balance                      20 seeds, easy/normal/hard, strong/oracle/rusher/follower/naive
 //   npm run balance -- --seeds 5 --modes bot,naive --diffs normal
 // Workers run in parallel child processes (--jobs, default 4); each game is fully deterministic.
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -64,7 +64,7 @@ if (process.argv.includes('--worker')) {
 
 const nSeeds = +arg('seeds', '20');
 const diffs = arg('diffs', 'easy,normal,hard').split(',');
-const modes = arg('modes', 'bot,rusher,follower,naive').split(',');
+const modes = arg('modes', 'bot,oracle,rusher,follower,naive').split(',');
 const jobs = +arg('jobs', '4');
 const seeds = Array.from({ length: nSeeds }, (_, i) => 1000 + i * 7919);
 const tasks: { diff: string; mode: string; seeds: number[] }[] = [];
