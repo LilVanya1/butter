@@ -1,3 +1,4 @@
+import { START_STAFF } from '../../data/research';
 import { HIST_COMPANIES } from '../../data/history/companies';
 import { VERSION } from '../../data/meta';
 import { RIVALS } from '../../data/rivals';
@@ -34,6 +35,7 @@ export function newGame(opt: NewGameOpt = {}): GameState {
     },
     researched: { node: { '10um': true }, trans: { PMOS: true }, pkg: { DIP: true }, arch: {}, mem: { async: true }, feat: {}, proc: {} },
     researching: [],
+    rnd: { staff: START_STAFF, target: START_STAFF, queue: [], done: {}, royalties: [], auto: true },
     fab: { lines: d.lines },
     projects: [],
     products: [],

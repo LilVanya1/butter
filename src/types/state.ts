@@ -15,7 +15,36 @@ export interface Company {
   rdBudget: number;
 }
 
-export interface ResearchJob { cat: TechCat; id: string; progress: number; days: number }
+export interface ResearchJob {
+  cat: TechCat;
+  id: string;
+  /** progress in nominal staffed days */
+  progress: number;
+  /** planned duration (ahead/late multipliers applied) */
+  days: number;
+  /** 0.0.3b: nominal team (engineers) for full speed; labour = nominal × days/365 engineer-years */
+  nominal?: number;
+  /** 0.0.3b: equipment / masks / pilot line, paid with progress (2026 $), and what has been paid so far */
+  mat?: number;
+  matSpent?: number;
+  /** 0.0.3b: years ahead of history at start (penalties applied) and the hidden schedule-risk factor */
+  ahead?: number;
+  risk?: number;
+  started?: number;
+  delayed?: boolean;
+}
+
+/** 0.0.3b: R&D organisation — engineers, the research queue, completion dates and licence royalties. */
+export interface RndState {
+  staff: number;
+  target: number;
+  queue: { cat: TechCat; id: string }[];
+  /** 'cat:id' → day the tech was completed (or licensed) */
+  done: Record<string, number>;
+  royalties: { key: string; pct: number; until: number; from: string }[];
+  /** auto staffing (hire for nominal teams) */
+  auto?: boolean;
+}
 
 export interface Project {
   id: number;
@@ -196,6 +225,7 @@ export interface GameState {
   company: Company;
   researched: Record<TechCat, Record<string, boolean>>;
   researching: ResearchJob[];
+  rnd?: RndState;
   fab: { lines: number; used?: number };
   projects: Project[];
   products: Product[];

@@ -4,6 +4,7 @@ import { gameYf } from '../calendar';
 import { spend } from '../economy/spend';
 import { attract, segDemand } from './demand';
 import { offers } from './offers';
+import { royaltyRate } from '../research/actions';
 
 const SHARP = 2.2;
 const OUTSIDE = 0.6;
@@ -14,6 +15,7 @@ function addSeg(S: GameState, seg: string, who: string, u: number): void {
 }
 
 export function marketDay(S: GameState, yf = gameYf(S)): void {
+  const rl = royaltyRate(S);
   const list = offers(S, yf);
   const rivalWant: Record<string, number> = {};
   SEGMENTS.forEach((seg) => {
@@ -46,6 +48,7 @@ export function marketDay(S: GameState, yf = gameYf(S)): void {
       S.company.cash += rev;
       S.month.income.sales += rev;
       if (S.x86 && S.x86.licensed && S.x86.royalty && rev > 0) spend(S, 'royalty', rev * S.x86.royalty);
+      if (rl > 0 && rev > 0) spend(S, 'royalty', rev * rl);
       S.stats.cpusSold += units;
       S.stats.totalRevenue += rev;
       p.seg = o.share || {};

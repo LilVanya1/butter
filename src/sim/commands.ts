@@ -2,7 +2,7 @@
 // with the existing action functions and appended to S.log. replay() rebuilds a game from S.setup + S.log.
 import type { Command } from '../types/commands';
 import type { GameState, GameSetup, LogEntry } from '../types/state';
-import { startResearch, setRdBudget } from './research/actions';
+import { cancelResearch, licenseTech, moveResearch, queueResearch, setRdBudget, setStaff, startResearch, unqueueResearch } from './research/actions';
 import { startDesign, setInvest, cancelProject } from './projects/actions';
 import { setPrice, setLines, discontinue, resume, deleteProduct } from './products/actions';
 import { startCampaign } from './marketing/actions';
@@ -18,6 +18,12 @@ function apply(S: GameState, c: Command): CmdResult {
   switch (c.t) {
     case 'research': return startResearch(S, c.cat, c.id);
     case 'rdBudget': setRdBudget(S, c.v); return { ok: true };
+    case 'rqueue': return { ok: queueResearch(S, c.cat, c.id) };
+    case 'runqueue': unqueueResearch(S, c.cat, c.id); return { ok: true };
+    case 'rmove': moveResearch(S, c.cat, c.id, c.d); return { ok: true };
+    case 'rcancel': return { ok: cancelResearch(S, c.cat, c.id) };
+    case 'staff': setStaff(S, c.v, c.auto); return { ok: true };
+    case 'license': return licenseTech(S, c.cat, c.id);
     case 'design': return startDesign(S, c.spec);
     case 'invest': setInvest(S, c.pid, c.v); return { ok: true };
     case 'cancel': cancelProject(S, c.pid); return { ok: true };
@@ -72,7 +78,7 @@ export function replay(setup: GameSetup, log: LogEntry[], untilDay?: number): Ga
 }
 
 const NAMES: Record<Command['t'], string> = {
-  research: 'cmd_research', rdBudget: 'cmd_rdBudget', design: 'cmd_design', invest: 'cmd_invest', cancel: 'cmd_cancel',
+  research: 'cmd_research', rdBudget: 'cmd_rdBudget', rqueue: 'cmd_rqueue', runqueue: 'cmd_runqueue', rmove: 'cmd_rmove', rcancel: 'cmd_rcancel', staff: 'cmd_staff', license: 'cmd_license', design: 'cmd_design', invest: 'cmd_invest', cancel: 'cmd_cancel',
   price: 'cmd_price', lines: 'cmd_lines', disc: 'cmd_disc', resume: 'cmd_resume', delete: 'cmd_delete', campaign: 'cmd_campaign',
   expand: 'cmd_expand', sell: 'cmd_sell', loan: 'cmd_loan', repay: 'cmd_repay', x86: 'cmd_x86', endless: 'cmd_endless',
 };

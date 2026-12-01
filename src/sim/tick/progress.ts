@@ -1,10 +1,11 @@
 import { MARKETING } from '../../data/marketing';
 import type { GameState } from '../../types/state';
-import { labMult, labRef } from '../economy/books';
 import { spend } from '../economy/spend';
 import { brandGain } from '../marketing/brand';
 import { releaseProduct } from '../projects/actions';
 import { news } from './news';
+import { researchDay } from '../research/actions';
+import { equipShare } from '../research/model';
 import { CRUNCH_MAX } from '../../data/economy';
 
 /**
@@ -14,7 +15,7 @@ import { CRUNCH_MAX } from '../../data/economy';
  * Projects started in a 0.0.1b save (before `realtimeFrom`) keep the old, faster rule.
  */
 export function designSpeed(S: GameState, invest: number, started?: number): number {
-  const lab = Math.min(1, S.company.rdBudget / labRef());
+  const lab = equipShare(S);
   if (S.realtimeFrom === undefined || (started !== undefined && started < S.realtimeFrom)) {
     return Math.pow(invest, 0.75) * (1 + 0.25 * lab);
   }
@@ -24,17 +25,8 @@ export function designSpeed(S: GameState, invest: number, started?: number): num
 
 export function progressDay(S: GameState): void {
   const c = S.company;
-  const lm = labMult(S);
   spend(S, 'lab', c.rdBudget / 30);
-  S.researching.slice().forEach((r) => {
-    r.progress += lm;
-    if (r.progress >= r.days) {
-      S.researched[r.cat][r.id] = true;
-      S.researching.splice(S.researching.indexOf(r), 1);
-      news(S, 'research_done', { cat: r.cat, id: r.id }, 'good');
-      S._events.push({ type: 'toast', k: 'toast_research', p: { cat: r.cat, id: r.id } });
-    }
-  });
+  researchDay(S);
   S.projects.slice().forEach((p) => {
     const cost = p.baseDaily * (p.waiting ? 0.2 : p.invest);
     spend(S, 'design', cost);

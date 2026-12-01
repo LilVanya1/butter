@@ -9,6 +9,12 @@ import type { TechCat } from './ids';
 export type Command =
   | { t: 'research'; cat: TechCat; id: string }
   | { t: 'rdBudget'; v: number }
+  | { t: 'rqueue'; cat: TechCat; id: string }
+  | { t: 'runqueue'; cat: TechCat; id: string }
+  | { t: 'rmove'; cat: TechCat; id: string; d: number }
+  | { t: 'rcancel'; cat: TechCat; id: string }
+  | { t: 'staff'; v?: number; auto?: boolean }
+  | { t: 'license'; cat: TechCat; id: string }
   | { t: 'design'; spec: DesignSpec }
   | { t: 'invest'; pid: number; v: number }
   | { t: 'cancel'; pid: number }

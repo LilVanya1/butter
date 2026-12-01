@@ -3,7 +3,7 @@ import { getLang } from '../../i18n/lang';
 import { techName } from '../../i18n/names';
 import { t } from '../../i18n/t';
 import type { TechCat } from '../../types/ids';
-import { dispatch, TECH_CATS, TECH_LISTS, techPrereq, archList, bestTech, fmtFreq, fmtMoney, fmtNum, labMult, researchInfo, waferSize } from '../../sim';
+import { dispatch, TECH_CATS, TECH_LISTS, techPrereq, archList, bestTech, fmtFreq, fmtMoney, fmtNum, equipMult, jobSpeed, allocate, researchInfo, waferSize } from '../../sim';
 import { Bar, Card } from '../chrome/Kit';
 import { fail, useShell } from '../game/store';
 
@@ -13,7 +13,8 @@ const CATS: [TechCat, Item[]][] = TECH_CATS.map((c) => [c, TECH_LISTS[c] as unkn
 export function ResearchTab() {
   const { sh, bump } = useShell();
   const S = sh.S!;
-  const lm = labMult(S);
+  const lm = equipMult(S);
+  const al = allocate(S);
   const b = bestTech(S);
   return (
     <>
@@ -42,15 +43,15 @@ export function ResearchTab() {
         </div>
         {S.researching.length ? (
           <h3 className="mt-3">
-            {t('activeResearch')} · {t('slots', { n: S.researching.length })}
+            {t('activeResearch')} · {t('rw_staff')}: {Math.round(S.rnd?.staff || 0)}
           </h3>
         ) : null}
-        {S.researching.map((r) => (
+        {S.researching.map((r, i) => (
           <div key={r.cat + r.id} className="flex items-center gap-2 my-1">
             <b>{techName(r.cat, r.id)}</b>
             <Bar frac={r.progress / r.days} tone="violet" />
             <span>
-              {Math.ceil((r.days - r.progress) / lm)} {t('days')}
+              {Math.ceil(Math.max(0, r.days - r.progress) / Math.max(0.01, jobSpeed(S, r, al[i])))} {t('days')}
             </span>
           </div>
         ))}
@@ -89,7 +90,7 @@ export function ResearchTab() {
                       ? archInfo(raw)
                       : getLang() === 'en' ? String(raw.descEn || '') : String(raw.desc || '');
             let reason = '';
-            if (!inf.done && !inf.active && inf.reason && inf.reason !== 'year') {
+            if (!inf.done && !inf.active && inf.reason && inf.reason !== 'done' && inf.reason !== 'active') {
               const idx = list.indexOf(it);
               reason =
                 inf.reason === 'node'
@@ -127,7 +128,7 @@ export function ResearchTab() {
                     disabled={!inf.can}
                     onClick={() => fail(sh, dispatch(S, { t: 'research', cat, id: it.id }), bump)}
                   >
-                    {t('research')} {fmtMoney(inf.cost)} · {Math.ceil(inf.days / lm)} {t('days')}
+                    {t('research')} {fmtMoney(inf.cost)} · {inf.days} {t('days')}
                   </button>
                 )}
               </div>

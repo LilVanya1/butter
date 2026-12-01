@@ -52,8 +52,8 @@ const sc = (S: GameState) => Math.round((S as any).gameOver?.score || 0);
 const pct = (x: number) => (x * 100).toFixed(1) + '%';
 
 console.log('Data');
-check('VERSION 0.0.2b', VERSION === '0.0.2b', VERSION);
-check('save format 4', SAVE_FORMAT === 4);
+check('VERSION 0.0.3b', VERSION.startsWith('0.0.3b'), VERSION);
+check('save format 5', SAVE_FORMAT === 5);
 check('21 historical companies', HIST_COMPANIES.length === 21, String(HIST_COMPANIES.length));
 check('206 historical chips', HIST_CHIPS.length === 206, String(HIST_CHIPS.length));
 check('every chip has a game name and a real ref', HIST_CHIPS.every((c: any) => !!c.name && !!c.ref));
@@ -105,10 +105,56 @@ console.log('Frontier and world events');
   check('legacy world-event index still maps', LEGACY_WORLD_INDEX.length === 11 && worldEventById(LEGACY_WORLD_INDEX[0])?.id === 'oil73' && worldEventById(LEGACY_WORLD_INDEX[10])?.id === 'ai23');
 }
 
-console.log('Full games to 2030 (expected 0.0.2b scores)');
+console.log('Research 0.0.3b: soft years, engineers, licences');
+{
+  const near = (a: number, b: number) => Math.abs(a - b) < 1e-6 * Math.max(1, Math.abs(b));
+  // the curve: 1 year ahead = ×1.75 time, ×5 cost; 2 years = ×3 / ×14.06
+  const q0 = CT.techQuote('node', '1um', 1984), q1 = CT.techQuote('node', '1um', 1983), q2 = CT.techQuote('node', '1um', 1982);
+  check('on time: base price and time', near(q0.costMult, 1) && q0.days === 200, `×${q0.costMult} ${q0.days} d`);
+  check('1 year ahead: time ×1.75, cost ×5', near(q1.timeMult, 1.75) && near(q1.costMult, 5), `×${q1.timeMult} / ×${q1.costMult}`);
+  check('2 years ahead: time ×3, cost ×14', near(q2.timeMult, 3) && near(q2.costMult, 14.0625), `×${q2.timeMult} / ×${q2.costMult.toFixed(2)}`);
+  const ql = CT.techQuote('node', '1um', 1989);
+  check('5 years late: cost ×0.4, time ×0.6', near(ql.costMult, 0.4) && near(ql.timeMult, 0.6), `×${ql.costMult} / ×${ql.timeMult}`);
+  const qk = CT.techQuote('arch', 'bp', 1986.5);
+  check('the industry already ships it: −15%', qk.known && near(qk.costMult, (1 - 0.12 * 3.5) * 0.85), qk.costMult.toFixed(3));
+  // no year lock
+  const S = CT.newGame({ difficulty: 'easy', seed: 3, histRivals: true, name: 'T', founder: 'B' } as any);
+  const inf = CT.researchInfo(S, 'node', '6um');
+  check('no year lock: 6 µm can be started in 1971 (3 years early)', inf.can && inf.quote.ahead === 3, `reason ${inf.reason}, ×${inf.quote.costMult.toFixed(1)} cost`);
+  const r = CT.dispatch(S, { t: 'research', cat: 'node', id: '6um' });
+  const job = S.researching[0] as any;
+  check('start creates a staffed job with materials paid over time', r.ok && job.nominal > 1 && job.mat > 0 && job.matSpent === 0 && S.rnd!.target >= Math.ceil(job.nominal));
+  const cash0 = S.company.cash; CT.step(S, 30);
+  check('salaries and materials are paid daily', S.company.cash < cash0 && job.matSpent > 0, CT.fmtMoney(cash0 - S.company.cash) + ' / 30 d');
+  check('queue + cancel + priority commands', CT.dispatch(S, { t: 'rqueue', cat: 'trans', id: 'NMOS' }).ok && S.rnd!.queue.length === 1 && CT.dispatch(S, { t: 'rcancel', cat: 'node', id: '6um' }).ok && !S.researching.length);
+  CT.step(S, 1);
+  check('queued topic auto-starts', S.researching.some((j) => j.id === 'NMOS') && !S.rnd!.queue.length);
+  // licence: a late follower buys a shipping technology
+  const L = CT.newGame({ difficulty: 'easy', seed: 4, histRivals: true, name: 'T', founder: 'B' } as any);
+  L.day += 365 * 12; // 1983: PLCC (1982) is licensable from mid-1982
+  L.company.cash = 1e9;
+  const li = CT.researchInfo(L, 'pkg', 'PLCC');
+  const lr = CT.dispatch(L, { t: 'license', cat: 'pkg', id: 'PLCC' });
+  check('licence: instant, fee 60% of the quote, royalty for 6 years', lr.ok && !!L.researched.pkg.PLCC && L.rnd!.royalties.length === 1 && CT.royaltyRate(L) === 0.015, CT.fmtMoney(li.licFee));
+  check('licensed tech arrives at pilot stage', CT.maturity(L, 'pkg', 'PLCC') === 'pilot');
+  check('no licence for process nodes', !CT.researchInfo(L, 'node', '2um').licensable);
+  // replay with the new commands
+  const P = CT.newGame({ difficulty: 'normal', seed: 11, histRivals: true, name: 'T', founder: 'B' } as any);
+  CT.dispatch(P, { t: 'staff', v: 40 }); CT.dispatch(P, { t: 'rdBudget', v: 120000 });
+  CT.dispatch(P, { t: 'rqueue', cat: 'node', id: '6um' }); CT.step(P, 200);
+  CT.dispatch(P, { t: 'rmove', cat: 'node', id: '6um', d: 1 }); CT.dispatch(P, { t: 'staff', auto: true }); CT.step(P, 400);
+  const RP = CT.replay((P as any).setup, (P as any).log, P.day);
+  check('replay reproduces staff / queue / research', JSON.stringify(JSON.parse(CT.serialize(RP)).state) === JSON.stringify(JSON.parse(CT.serialize(P)).state), `${P.log!.length} commands, staff ${Math.round(P.rnd!.staff)}`);
+  // pioneer yields
+  const yNow = yieldAndCost({ node: '1um', trans: 'NMOS', pkg: 'DIP', freq: 1, area: 15 }, 1984).yield;
+  const yEarly = yieldAndCost({ node: '1um', trans: 'NMOS', pkg: 'DIP', freq: 1, area: 15 }, 1982).yield;
+  check('a process run ahead of history yields worse', yEarly < yNow * 0.9, `${(yEarly * 100).toFixed(0)}% vs ${(yNow * 100).toFixed(0)}%`);
+}
+
+console.log('Full games to 2030 (expected 0.0.3b scores)');
 const games: [Diff, number, BotMode, string, number][] = quick
-  ? [['normal', 12345, 'bot', 'end', 4668957]]
-  : [['normal', 12345, 'bot', 'end', 4668957], ['easy', 7, 'bot', 'end', 6058818], ['hard', 2026, 'bot', 'end', 3972190], ['normal', 7, 'naive', 'bankrupt', 29883]];
+  ? [['normal', 12345, 'bot', 'end', 4443420]]
+  : [['normal', 12345, 'bot', 'end', 4443420], ['easy', 7, 'bot', 'end', 5862965], ['hard', 2026, 'bot', 'end', 3787853], ['normal', 7, 'naive', 'bankrupt', 2684]];
 let normalGame: GameState | null = null;
 for (const [d, seed, mode, reason, score] of games) {
   const r = play(d, seed, mode);
@@ -144,12 +190,12 @@ console.log('Saves');
   const R = CT.replay((mid as any).setup, (mid as any).log, mid.day);
   check('replay(setup, log) reproduces the game bit for bit', JSON.stringify(JSON.parse(CT.serialize(R)).state) === JSON.stringify(JSON.parse(j).state), (mid as any).log.length + ' commands');
   // 0.0.2b: real 0.0.1b saves (generated by the 0.0.1b code) still load and keep playing.
-  for (const f of ['save-0.0.1b-normal-1990.json', 'save-0.0.1b-easy-2004.json']) {
+  for (const f of ['save-0.0.1b-normal-1990.json', 'save-0.0.1b-easy-2004.json', 'save-0.0.2b-normal-1993.json', 'save-0.0.2b-hard-2006.json']) {
     const O = CT.deserialize(readFileSync(new URL('./fixtures/' + f, import.meta.url), 'utf8')) as any;
     const y0 = CT.gameYear(O);
     const act = makeBot(O, 'bot');
     while (!O.gameOver && CT.gameYear(O) < y0 + 5) { if (O.day % 30 === 1) act(); CT.step(O, 1); }
-    check(`0.0.1b save ${f} migrates and plays 5 more years`, !O._legacy && !!O.researched.mem.async && O.realtimeFrom !== undefined && Number.isFinite(O.company.cash) && !O.gameOver, CT.fmtDate(O.day) + ' cash ' + CT.fmtMoney(O.company.cash));
+    check(`old save ${f} migrates and plays 5 more years`, !O._legacy && !!O.researched.mem.async && O.realtimeFrom !== undefined && !!O.rnd && O.rnd.staff >= 10 && Number.isFinite(O.company.cash) && !O.gameOver, CT.fmtDate(O.day) + ' cash ' + CT.fmtMoney(O.company.cash) + ' staff ' + Math.round(O.rnd?.staff));
   }
 }
 

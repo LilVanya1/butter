@@ -1,3 +1,6 @@
+import { FIRST_USE_SLIP } from '../../data/research';
+import type { TechCat } from '../../types/ids';
+import { maturity } from '../research/model';
 import { DERIV_COST, DERIV_DAYS, PROJECT_SLOTS } from '../../data/economy';
 import type { DesignEval, DesignSpec } from '../../types/design';
 import type { GameState, Product, Project } from '../../types/state';
@@ -29,6 +32,14 @@ export function isDerivative(S: GameState, spec: DesignSpec, T: number): boolean
   return !!parent && logicPerCore(spec, T) <= derivLimit(parent);
 }
 
+/** Techs used by a design that are still in prototype or pilot stage. */
+export function freshTechs(S: GameState, spec: DesignSpec): string[] {
+  const used: [TechCat, string][] = [['node', spec.node], ['trans', spec.trans], ['pkg', spec.pkg]];
+  if (spec.mem) used.push(['mem', spec.mem]);
+  (spec.arch || []).forEach((a) => used.push(['arch', a]));
+  return used.filter(([c, id]) => maturity(S, c, id) !== 'volume').map(([c, id]) => c + ':' + id);
+}
+
 /** evalDesign + company context: research stamped into the spec, derivative discount on time and cost. */
 export function planDesign(S: GameState, spec: DesignSpec): DesignEval {
   stampSpec(S, spec);
@@ -39,6 +50,9 @@ export function planDesign(S: GameState, spec: DesignSpec): DesignEval {
     e.rdDays = Math.max(90, Math.round(e.rdDays * DERIV_DAYS));
     e.rdCost *= DERIV_COST;
   }
+  // 0.0.3b: first products on a fresh (prototype / pilot) technology take longer — bring-up, errata, respins.
+  const fresh = freshTechs(S, spec);
+  if (fresh.length) { e.rdDays = Math.round(e.rdDays * (1 + FIRST_USE_SLIP * Math.min(3, fresh.length))); e.fresh = fresh; }
   return e;
 }
 

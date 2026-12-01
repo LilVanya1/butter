@@ -1,5 +1,6 @@
 // Scripted test player (TypeScript port of the legacy tests/bot.js; same decisions, same RNG use).
-// Modes: 'bot' (strong), 'naive', 'default' (one launch), 'passive' (does nothing).
+// Modes: 'bot' (strong: researches on the historical date), 'rusher' (a year ahead of history), 'follower'
+// (two years late, licenses what it can), 'naive', 'default' (one launch), 'passive' (does nothing).
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import * as CT from '../src/sim/index.ts';
 import { NODES } from '../src/data/nodes.ts';
@@ -10,7 +11,7 @@ import { TECH_CATS, TECH_LISTS } from '../src/sim/research/actions.ts';
 import type { GameState } from '../src/types/state.ts';
 import type { Command } from '../src/types/commands.ts';
 
-export type BotMode = 'bot' | 'naive' | 'default' | 'passive';
+export type BotMode = 'bot' | 'rusher' | 'follower' | 'naive' | 'default' | 'passive';
 const C = CT as any;
 
 export function makeBot(S: GameState, mode: BotMode): () => void {
@@ -58,10 +59,15 @@ export function makeBot(S: GameState, mode: BotMode): () => void {
     return best;
   }
 
+  // 0.0.3b: no year lock any more — each strategy decides how far from the historical date it starts.
+  const lead = mode === 'rusher' ? 1 : mode === 'follower' ? -2 : mode === 'naive' ? 99 : 0;
   function researchCands(minCash: (cost: number) => number) {
     const out: [string, string, number][] = [];
+    const yf = CT.yearFrac(S.day);
     for (const cat of TECH_CATS) for (const it of TECH_LISTS[cat]) {
       if (it.id === 'SOI' || it.id === 'risc' || it.id === 'deeppipe') continue; // the bot stays on the Intel-style path
+      const l = mode === 'rusher' && cat !== 'node' && cat !== 'arch' ? 0 : lead;
+      if (yf < it.year - l) continue;
       const inf = C.researchInfo(S, cat, it.id);
       if (inf.can && s.company.cash > minCash(inf.cost)) out.push([cat, it.id, inf.cost]);
     }
@@ -72,16 +78,26 @@ export function makeBot(S: GameState, mode: BotMode): () => void {
     const c = s.company;
     if (mode === 'passive') return;
     if (mode === 'naive') {
+      if (s.rnd?.auto !== false) D({ t: 'staff', v: s.rnd.staff, auto: false }); // never hires
       const cn = researchCands((cost) => cost * 2);
       if (cn.length) D({ t: 'research', cat: cn[0][0], id: cn[0][1] });
       if (s.day - lastDesign > 730) { const r0 = D({ t: 'design', spec: { ...C.defaultSpec(S), name: 'N-' + s.day } }); if (r0.ok) lastDesign = s.day; }
       return;
     }
     if (mode === 'default') { if (s.day === 1) D({ t: 'design', spec: { ...C.defaultSpec(S), name: 'NOVA-1' } }); return; }
+    // 0.0.3b: equip the engineers (≈ $3k per engineer-month) — +29% productivity for +16% cost.
+    const eq = Math.round((s.rnd?.staff || 0) * 3000 / 1e5) * 1e5;
+    if (Math.abs(c.rdBudget - eq) > Math.max(1e5, eq * 0.15)) D({ t: 'rdBudget', v: eq });
+    if (mode === 'follower') { // buy a licence instead of researching what the industry already ships
+      for (const cat of TECH_CATS) for (const it of TECH_LISTS[cat]) {
+        const inf = C.researchInfo(S, cat, it.id);
+        if (inf.canLicense && c.cash > inf.licFee * 3 + 5e6 && it.id !== 'SOI' && it.id !== 'risc' && it.id !== 'deeppipe') D({ t: 'license', cat, id: it.id });
+      }
+    }
     const cands = researchCands((cost) => cost * 1.2 + 2.5e6);
     if (cands.length) D({ t: 'research', cat: cands[0][0], id: cands[0][1] });
     // 0.0.1b: process R&D costs billions, so a competent player saves up for the next node instead of over-expanding.
-    const nextNode = NODES.find((n) => !s.researched.node[n.id] && C.researchInfo(S, 'node', n.id).reason !== 'year' && CT.gameYear(S) >= n.year);
+    const nextNode = NODES.find((n) => !s.researched.node[n.id] && !s.researching.some((r: any) => r.id === n.id) && CT.yearFrac(S.day) >= n.year - lead);
     const saving = !!nextNode && !s.researching.length && c.cash < nextNode.cost * 1.2 + 2.5e6;
     if (saving && C.loanLimit(S) - c.debt > nextNode!.cost) { // borrow for the next node rather than fall a generation behind
       D({ t: 'loan', v: nextNode!.cost * 1.2 + 2.5e6 - c.cash });

@@ -1,3 +1,5 @@
+import { ENGINEER_SALARY, LABOR_SHARE, START_STAFF } from '../../data/research';
+import { baseCost, findTech } from '../research/catalog';
 import { HIST_COMPANIES } from '../../data/history/companies';
 import { histChipsOf } from '../../data/history/chips';
 import { MIN_SAVE_FORMAT, SAVE_FORMAT, VERSION } from '../../data/meta';
@@ -30,6 +32,22 @@ function migrate3to4(S: GameState): void {
   S.realtimeFrom = S.day;
   S.logFrom = S.day;
   S.log = [];
+}
+
+/**
+ * 0.0.3b (format 5): research is done by engineers. Running jobs were paid up front in 0.0.2b, so they keep
+ * no material cost; the company gets enough engineers for them, at least the starting team.
+ */
+function migrate4to5(S: GameState): void {
+  S.researching = (S.researching || []).map((j) => {
+    const { item } = findTech(j.cat, j.id);
+    const labor = baseCost(j.cat, item) * LABOR_SHARE;
+    const nominal = Math.max(1, labor / ENGINEER_SALARY / (Math.max(30, j.days) / 365));
+    return { cat: j.cat, id: j.id, progress: j.progress, days: j.days, nominal, mat: 0, matSpent: 0, ahead: 0, risk: 1, started: S.day };
+  });
+  const need = Math.ceil(S.researching.reduce((a, j) => a + (j.nominal || 1), 0));
+  const staff = Math.max(START_STAFF, need);
+  S.rnd = { staff, target: staff, queue: [], done: {}, royalties: [], auto: true };
 }
 
 export class SaveError extends Error {
@@ -73,6 +91,7 @@ export function deserialize(json: string | { app?: string; format?: number; vers
   // 0.0.1b: многоядерность стала отдельным исследованием — старым сейвам после 2001 года выдаём её сразу.
   if (S.researched && S.researched.arch && !S.researched.arch.mc && (S.researched.arch.smt || yearFrac(S.day) >= 2001)) S.researched.arch.mc = true;
   if ((o.format || 1) < 4) migrate3to4(S);
+  if ((o.format || 1) < 5 || !S.rnd) migrate4to5(S);
   S.events = S.events || [];
   S.news = S.news || [];
   // 0.0.1b: world events now have stable ids; old saves only stored an array index.

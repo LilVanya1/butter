@@ -3,6 +3,7 @@ import { nodeById, pkgById, transById } from '../../data/lookup';
 import type { PackageTech, ProcessNode } from '../../data/types';
 import type { YieldCost } from '../../types/design';
 import { clamp } from '../math';
+import { PIONEER_D0 } from '../../data/research';
 
 export function defectDensity(node: ProcessNode, yf: number): number {
   const age = Math.max(0, yf - node.year);
@@ -58,7 +59,9 @@ export function yieldAndCost(
   const pkg = pkgById(spec.pkg);
   // 0.0.2b: fmult — clock headroom from copper/low-k/RISC/deep pipeline; d0mult — EUV; trans.waferMult — SOI wafers.
   const r = spec.freq / (maxFreq(node, trans) * (spec.fmult || 1));
-  const d0 = defectDensity(node, yf) * (spec.d0mult || 1);
+  // 0.0.3b: a process run before its historical year is a pioneer line — far more defects until the industry catches up.
+  const pioneer = yf < node.year ? 1 + PIONEER_D0 * (node.year - yf) : 1;
+  const d0 = defectDensity(node, yf) * (spec.d0mult || 1) * pioneer;
   const chiplets = pkg.chiplet ? 4 : 1;
   const effArea = spec.area / chiplets;
   let y = murphyYield(effArea, d0);

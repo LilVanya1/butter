@@ -96,7 +96,7 @@ export function OverviewTab() {
             <div key={r.cat + r.id} className="flex items-center gap-2 my-1">
               <b className="min-w-[110px]">{techName(r.cat, r.id)}</b>
               <Bar frac={r.progress / r.days} tone="violet" />
-              <span>{Math.floor((r.progress / r.days) * 100)}%</span>
+              <span>{Math.min(99, Math.floor((r.progress / r.days) * 100))}%</span>
             </div>
           ))}
           {!S.projects.length && !S.researching.length ? <p className="text-muted">{t('none')}</p> : null}

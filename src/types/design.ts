@@ -43,6 +43,8 @@ export interface YieldCost {
 }
 
 export interface DesignEval extends YieldCost {
+  /** 0.0.3b: fresh (prototype/pilot) techs that slow the project */
+  fresh?: string[];
   transistors: number;
   perf: number;
   ipc: number;
