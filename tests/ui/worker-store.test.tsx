@@ -1,0 +1,182 @@
+// @vitest-environment jsdom
+import { act, render } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { GameState } from '../../src/types/state';
+import { newGame, serialize } from '../../src/sim';
+
+class MockWorker {
+  static instances: MockWorker[] = [];
+  onmessage: ((e: MessageEvent) => void) | null = null;
+  onerror: ((e: Event) => void) | null = null;
+  posted: unknown[] = [];
+  terminated = false;
+
+  constructor() {
+    MockWorker.instances.push(this);
+  }
+  postMessage(msg: unknown) {
+    this.posted.push(msg);
+  }
+  terminate() {
+    this.terminated = true;
+  }
+  emitSnap(S: GameState, events: unknown[], seq: number) {
+    this.onmessage?.({ data: { type: 'snap', S, events, seq } } as MessageEvent);
+  }
+}
+
+vi.mock('../../src/sim/worker?worker&inline', () => ({
+  default: MockWorker,
+}));
+
+const engine = await import('../../src/ui/game/engine');
+const store = await import('../../src/ui/game/store');
+
+function ShellProbe({ onReady }: { onReady: (sh: ReturnType<typeof store.useShell>['sh'], bump: () => void) => void }) {
+  const u = store.useShell('ui');
+  onReady(u.sh, u.bump);
+  return null;
+}
+
+function TickCounter({ counts }: { counts: { tick: number } }) {
+  store.useShell('tick');
+  counts.tick++;
+  return null;
+}
+
+function MonthCounter({ counts }: { counts: { month: number; tick: number } }) {
+  store.useShell('month');
+  counts.month++;
+  return <TickCounter counts={counts} />;
+}
+
+function Counters({ counts, onReady }: { counts: { ui: number; month: number; tick: number }; onReady: (sh: ReturnType<typeof store.useShell>['sh'], bump: () => void) => void }) {
+  const u = store.useShell('ui');
+  onReady(u.sh, u.bump);
+  counts.ui++;
+  return <MonthCounter counts={counts} />;
+}
+
+describe('worker-engine bridge and Zustand store', () => {
+  beforeEach(() => {
+    MockWorker.instances = [];
+    (globalThis as unknown as { Worker?: unknown }).Worker = MockWorker;
+    engine.resetEngine();
+    store.resetShell();
+  });
+
+  it('handles load, command seq race guard, step promise, and error fallback', async () => {
+    const S = newGame({ difficulty: 'normal', seed: 101, histRivals: false, name: 'WCo', founder: 'F' });
+    const received: { S: GameState | null; evLen: number }[] = [];
+    engine.engineListen((snapS, ev) => received.push({ S: snapS, evLen: ev.length }));
+
+    engine.engineLoad(S);
+    expect(engine.engineMode()).toBe('worker');
+    expect(MockWorker.instances.length).toBe(1);
+    const w = MockWorker.instances[0];
+    expect((w.posted[0] as { type: string; seq: number }).type).toBe('load');
+
+    // Dispatch command: sentSeq increments to 2
+    const res = engine.dispatch(S, { t: 'rdBudget', v: 50000 });
+    expect(res.ok).toBe(true);
+    expect(S.company.rdBudget).toBe(50000);
+    expect((w.posted[1] as { type: string; seq: number }).seq).toBe(2);
+
+    // Stale snapshot (seq 1 < sentSeq 2) must NOT overwrite the mirror (passes null)
+    const stale = newGame({ difficulty: 'normal', seed: 101, histRivals: false, name: 'Stale', founder: 'F' });
+    w.emitSnap(stale, [{ type: 'toast', k: 'toast_launch' }], 1);
+    expect(received[0].S).toBeNull();
+    expect(received[0].evLen).toBe(1);
+
+    // Current snapshot (seq 2 >= sentSeq 2) updates mirror
+    w.emitSnap(S, [], 2);
+    expect(received[1].S).toBe(S);
+
+    // engineRun sends only when state changes
+    expect(engine.engineRun(false, 3)).toBe(true);
+    expect(engine.engineRun(false, 3)).toBe(true);
+    expect(w.posted.filter((m) => (m as { type: string }).type === 'run').length).toBe(1);
+
+    // engineStep resolves only when matching seq snapshot returns
+    let resolved = false;
+    const p = engine.engineStep(30).then((ok) => { resolved = true; return ok; });
+    expect(resolved).toBe(false);
+    w.emitSnap(S, [], 3);
+    expect(await p).toBe(true);
+    expect(resolved).toBe(true);
+
+    // worker.onerror falls back cleanly to local mode
+    w.onerror?.(new Event('error'));
+    expect(w.terminated).toBe(true);
+    expect(engine.engineMode()).toBe('local');
+    expect(await engine.engineStep(1)).toBe(false);
+  });
+
+  it('applyEvents handles incident pause, annual autosave, and gameOver', () => {
+    const S = newGame({ difficulty: 'normal', seed: 102, histRivals: false, name: 'EvCo', founder: 'F' });
+    let capturedShell!: ReturnType<typeof store.useShell>['sh'];
+    let bumpFn!: () => void;
+    render(<ShellProbe onReady={(sh, bump) => { capturedShell = sh; bumpFn = bump; }} />);
+
+    store.bootGame(capturedShell, S, bumpFn);
+    expect(capturedShell.screen).toBe('game');
+    expect(capturedShell.paused).toBe(false);
+
+    store.applyEvents(capturedShell, [{ type: 'incident', id: 'fdiv' }], bumpFn);
+    expect(capturedShell.paused).toBe(true);
+
+    capturedShell.settings.autosave = true;
+    capturedShell.settings.slot = 2;
+    store.applyEvents(capturedShell, [{ type: 'newYear', y: 1972 }], bumpFn);
+    expect(localStorage.getItem('chipTycoon.slot.2')).toBeTruthy();
+
+    store.applyEvents(capturedShell, [{ type: 'gameOver' }], bumpFn);
+    expect(capturedShell.modal).toBe('over');
+    expect(capturedShell.block).toBe(true);
+    expect(capturedShell.paused).toBe(true);
+
+    const json = serialize(S);
+    expect(json).toContain('EvCo');
+  });
+
+  it('useShell granularities (ui vs month vs tick) re-render selectively', () => {
+    const counts = { ui: 0, month: 0, tick: 0 };
+    let capturedSh!: ReturnType<typeof store.useShell>['sh'];
+    let capturedBump!: () => void;
+
+    render(
+      <store.GameProvider>
+        <Counters counts={counts} onReady={(sh, bump) => { capturedSh = sh; capturedBump = bump; }} />
+      </store.GameProvider>,
+    );
+    const S = newGame({ difficulty: 'normal', seed: 103, histRivals: false, name: 'Gran', founder: 'F' });
+    act(() => {
+      store.bootGame(capturedSh, S, capturedBump);
+    });
+
+    const w = MockWorker.instances[0];
+    // First snapshot sets month from -1 -> 0
+    act(() => {
+      S.day = 5;
+      w.emitSnap(S, [], 1);
+    });
+    const afterFirst = { ...counts };
+
+    // Second snapshot in same month (day 6, month 0): only tick re-renders, not month or ui
+    act(() => {
+      S.day = 6;
+      w.emitSnap(S, [], 1);
+    });
+    expect(counts.tick).toBeGreaterThan(afterFirst.tick);
+    expect(counts.month).toBe(afterFirst.month);
+    expect(counts.ui).toBe(afterFirst.ui);
+
+    // Snapshot crossing month boundary (day 35, month 1): tick and month re-render, ui stays unchanged
+    act(() => {
+      S.day = 35;
+      w.emitSnap(S, [], 1);
+    });
+    expect(counts.month).toBeGreaterThan(afterFirst.month);
+    expect(counts.ui).toBe(afterFirst.ui);
+  });
+});

@@ -28,19 +28,20 @@ export function TopBar() {
         <Stat k={t('capacity')} v={capacity(S).toLocaleString() + ' ' + t('wafersMo')} />
       </div>
       <div className="flex gap-1 flex-wrap">
-        <button className={'btn ' + (sh.paused ? 'primary' : '')} onClick={() => { sh.paused = !sh.paused; bump(); }}>⏸</button>
+        <button className={'btn ' + (sh.paused ? 'primary' : '')} data-testid="btn-pause" onClick={() => { sh.paused = !sh.paused; bump(); }}>⏸</button>
         {SPEEDS.map((s, i) => (
-          <button key={s} className={'btn ' + (!sh.paused && sh.speedIdx === i ? 'primary' : '')} onClick={() => { sh.speedIdx = i; sh.paused = false; bump(); }}>
+          <button key={s} data-testid={'btn-speed-' + s} className={'btn ' + (!sh.paused && sh.speedIdx === i ? 'primary' : '')} onClick={() => { sh.speedIdx = i; sh.paused = false; bump(); }}>
             {s}x
           </button>
         ))}
-        <button className="btn" onClick={() => { if (saveSlot(S, sh.settings.slot)) { pushToast(sh, t('saved', { n: sh.settings.slot }), 'good'); bump(); } }}>
+        <button className="btn" data-testid="btn-save" onClick={() => { if (saveSlot(S, sh.settings.slot)) { pushToast(sh, t('saved', { n: sh.settings.slot }), 'good'); bump(); } }}>
           💾 {t('save')}
         </button>
-        <button className="btn" onClick={() => { sh.modal = 'saves'; bump(); }}>📂</button>
-        <button className="btn" onClick={() => { sh.modal = 'settings'; bump(); }}>⚙</button>
+        <button className="btn" data-testid="btn-saves" onClick={() => { sh.modal = 'saves'; bump(); }}>📂</button>
+        <button className="btn" data-testid="btn-settings" onClick={() => { sh.modal = 'settings'; bump(); }}>⚙</button>
         <button
           className="btn danger"
+          data-testid="btn-menu"
           onClick={() => {
             sh.confirmText = t('confirmMenu');
             sh.confirmYes = () => { sh.S = null; sh.screen = 'menu'; sh.modal = null; sh.block = false; bump(); };

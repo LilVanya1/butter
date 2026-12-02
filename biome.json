@@ -1,63 +1,64 @@
 {
-  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
-  "vcs": {
-    "enabled": true,
-    "clientKind": "git",
-    "useIgnoreFile": true
-  },
-  "files": {
-    "includes": [
-      "src/**/*.ts",
-      "src/**/*.tsx",
-      "tests/**/*.ts",
-      "!tests/fixtures/**",
-      "!src/data/history/**"
-    ]
-  },
-  "formatter": {
-    "enabled": false
-  },
-  "assist": {
-    "enabled": false
-  },
-  "linter": {
-    "enabled": true,
-    "rules": {
-      "recommended": true,
-      "suspicious": {
-        "noExplicitAny": "off",
-        "noAssignInExpressions": "off",
-        "noArrayIndexKey": "off",
-        "noApproximativeNumericConstant": "off",
-        "useIterableCallbackReturn": "off",
-        "noConfusingVoidType": "off",
-        "noImplicitAnyLet": "warn",
-        "noRedeclare": "warn"
-      },
-      "style": {
-        "noNonNullAssertion": "off",
-        "useTemplate": "off",
-        "noParameterAssign": "off",
-        "useExponentiationOperator": "off",
-        "useNodejsImportProtocol": "off",
-        "useConst": "warn"
-      },
-      "complexity": {
-        "useLiteralKeys": "off",
-        "noForEach": "off",
-        "useOptionalChain": "off",
-        "useMathMinMax": "off"
-      },
-      "a11y": {
-        "recommended": false
-      },
-      "correctness": {
-        "useExhaustiveDependencies": "off",
-        "noComponentHookFactories": "warn"
-      },
-      "security": {
-        "noDangerouslySetInnerHtml": "warn"
-      }
-    }
-  }
+	"$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+	"vcs": {
+		"enabled": true,
+		"clientKind": "git",
+		"useIgnoreFile": true
+	},
+	"files": {
+		"includes": [
+			"src/**/*.ts",
+			"src/**/*.tsx",
+			"tests/**/*.ts",
+			"tests/**/*.tsx",
+			"!tests/fixtures",
+			"!src/data/history"
+		]
+	},
+	"formatter": {
+		"enabled": false
+	},
+	"assist": {
+		"enabled": false
+	},
+	"linter": {
+		"enabled": true,
+		"rules": {
+			"preset": "recommended",
+			"suspicious": {
+				"noExplicitAny": "off",
+				"noAssignInExpressions": "off",
+				"noArrayIndexKey": "off",
+				"noApproximativeNumericConstant": "off",
+				"useIterableCallbackReturn": "off",
+				"noConfusingVoidType": "off",
+				"noImplicitAnyLet": "warn",
+				"noRedeclare": "warn"
+			},
+			"style": {
+				"noNonNullAssertion": "off",
+				"useTemplate": "off",
+				"noParameterAssign": "off",
+				"useExponentiationOperator": "off",
+				"useNodejsImportProtocol": "off",
+				"useConst": "warn"
+			},
+			"complexity": {
+				"useLiteralKeys": "off",
+				"noForEach": "off",
+				"useOptionalChain": "off",
+				"useMathMinMax": "off"
+			},
+			"a11y": {
+				"preset": "none"
+			},
+			"correctness": {
+				"useExhaustiveDependencies": "off",
+				"noComponentHookFactories": "warn"
+			},
+			"security": {
+				"noDangerouslySetInnerHtml": "warn"
+			}
+		}
+	}
 }

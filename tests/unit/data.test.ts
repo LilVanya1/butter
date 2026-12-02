@@ -1,4 +1,4 @@
-// 0.0.2b: Zod schemas for every data table in src/data (the source of truth). Catches typos, broken
+// 0.0.2b + 0.0.3b: Zod schemas for every data table in src/data (the source of truth). Catches typos, broken
 // prerequisite chains, out-of-range multipliers and research years that do not line up with shipping years.
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
@@ -9,45 +9,104 @@ import { ARCH } from '../../src/data/arch';
 import { MEMGENS } from '../../src/data/memgen';
 import { FEATS } from '../../src/data/features';
 import { PROCS } from '../../src/data/process';
-import { SEGMENTS } from '../../src/data/segments';
+import { SEGMENTS, PRICE_REF } from '../../src/data/segments';
+import { DEMAND, CAPEX_WSPM } from '../../src/data/demand';
 import { DESIGN_DAYS, SRAM_KB_COST } from '../../src/data/economy';
+import { CPI } from '../../src/data/cpi';
+import { DIFFICULTY } from '../../src/data/difficulty';
+import { RIVALS } from '../../src/data/rivals';
+import { MARKETING } from '../../src/data/marketing';
+import { FRONTIER, FRONTIER_CHIPS, frontierChipAt } from '../../src/data/frontier';
+import { FLAVOUR, LEGACY_WORLD_INDEX, WORLD_EVENTS, worldEventById } from '../../src/data/world';
+import { HIST_COMPANIES } from '../../src/data/history/companies';
+import { HIST_CHIPS, histChipsOf } from '../../src/data/history/chips';
+import { X86_CLOSED, X86_EVENTS, X86_ROUTES } from '../../src/data/x86/events';
+import { ACHIEVEMENTS, ENGINEERS, GAGS, OC_COOL, OC_TAIL, QUIRKS, SLOGANS } from '../../src/data/fun';
+import { END_YEAR, LOGO_SHAPES, START_YEAR } from '../../src/data/meta';
 
 const year = z.number().int().min(1960).max(2035);
 const money = z.number().nonnegative().finite();
 const days = z.number().int().nonnegative().max(3000);
 const mult = z.number().positive().max(3);
+const segId = z.enum(['high', 'mid', 'low', 'emb']);
+const nonEmpty = z.string().min(1);
 
 const Node = z.object({
-  id: z.string().min(1), idx: z.number().int().nonnegative(), nm: z.number().positive(), year,
-  fmax: z.number().positive(), wafer: z.number().min(50).max(450), label: z.string(), labelEn: z.string(),
+  id: nonEmpty, idx: z.number().int().nonnegative(), nm: z.number().positive(), year,
+  fmax: z.number().positive(), wafer: z.number().min(50).max(450), label: nonEmpty, labelEn: nonEmpty,
   density: z.number().positive(), waferPrice: money, d0New: z.number().positive(), d0Mature: z.number().positive(),
   kPow: z.number().positive(), vdd: z.number().positive().max(15), cost: money, days, designRef: money, reqProc: z.string().optional(),
 });
 const Trans = z.object({
-  id: z.string(), name: z.string(), year, fm: mult, pm: mult, leak: z.number().min(0).max(1), cost: money, days,
+  id: nonEmpty, name: nonEmpty, year, fm: mult, pm: mult, leak: z.number().min(0).max(1), cost: money, days,
   minNode: z.number().int().nonnegative(), maxNm: z.number().positive().optional(), alt: z.boolean().optional(),
   reqAny: z.array(z.string()).optional(), waferMult: mult.optional(),
 });
 const Pkg = z.object({
-  id: z.string(), name: z.string(), year, maxArea: z.number().positive(), maxPow: z.number().positive(), rth: z.number().positive(),
+  id: nonEmpty, name: nonEmpty, year, maxArea: z.number().positive(), maxPow: z.number().positive(), rth: z.number().positive(),
   cost: money, maxCores: z.number().int().positive(), cost0: money, days, chiplet: z.boolean().optional(), stackL3: z.boolean().optional(),
 });
 const Arch = z.object({
-  id: z.string(), year, ship: year.optional(), ipc: z.number().min(0).max(3), reqT: z.number().nonnegative(), cost: money, days,
-  name: z.string(), nameRu: z.string(), desc: z.string(), descEn: z.string(), req: z.string().optional(),
+  id: nonEmpty, year, ship: year.optional(), ipc: z.number().min(0).max(3), reqT: z.number().nonnegative(), cost: money, days,
+  name: nonEmpty, nameRu: nonEmpty, desc: nonEmpty, descEn: nonEmpty, req: z.string().optional(),
 });
 const Mem = z.object({
-  id: z.string(), name: z.string(), year, ship: year, cores: z.number().int().positive(), upto: year,
-  bw: z.number().positive(), cost: money, days: z.number().int().nonnegative(), desc: z.string(), descEn: z.string(),
+  id: nonEmpty, name: nonEmpty, year, ship: year, cores: z.number().int().positive(), upto: year,
+  bw: z.number().positive(), cost: money, days: z.number().int().nonnegative(), desc: nonEmpty, descEn: nonEmpty,
 });
 const Feat = z.object({
-  id: z.string(), name: z.string(), nameRu: z.string(), year, ship: year, cost: money, days, req: z.string().optional(),
-  toggle: z.boolean().optional(), desc: z.string(), descEn: z.string(), src: z.string().min(3),
+  id: nonEmpty, name: nonEmpty, nameRu: nonEmpty, year, ship: year, cost: money, days, req: z.string().optional(),
+  toggle: z.boolean().optional(), desc: nonEmpty, descEn: nonEmpty, src: z.string().min(3),
 });
 const Proc = z.object({
-  id: z.string(), name: z.string(), nameRu: z.string(), year, cost: money, days, req: z.string().optional(),
+  id: nonEmpty, name: nonEmpty, nameRu: nonEmpty, year, cost: money, days, req: z.string().optional(),
   minNode: z.number().int().nonnegative(), maxNm: z.number().nonnegative(), minNm: z.number().nonnegative(),
-  fm: mult.optional(), pm: mult.optional(), wafer: mult.optional(), desc: z.string(),
+  fm: mult.optional(), pm: mult.optional(), wafer: mult.optional(), desc: nonEmpty,
+});
+const HistCo = z.object({
+  id: nonEmpty, name: nonEmpty, full: nonEmpty, ref: nonEmpty, color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+  logo: z.object({ shape: z.enum(LOGO_SHAPES), h: z.number().min(0).max(360), s: z.number().min(0).max(100), l: z.number().min(0).max(100) }),
+  enter: z.number().min(START_YEAR).max(2035), exit: z.number().min(START_YEAR),
+  focus: segId, style: z.enum(['perf', 'balanced', 'value']), cash: z.number().positive(), brand: z.number().min(0).max(100),
+  capShare: z.number().positive().max(1), backed: z.boolean().optional(), x86: z.number().positive().optional(), emb: z.number().positive().optional(),
+  eco: z.array(z.tuple([z.number().min(START_YEAR), z.number().positive()])).optional(),
+  why: z.string().optional(), by: z.string().optional(), next: z.string().optional(),
+});
+const HistChip = z.object({
+  idx: z.number().int().nonnegative(), co: nonEmpty, y: year, m: z.number().int().min(1).max(12), yf: z.number().min(1960).max(2035),
+  name: nonEmpty, ref: nonEmpty, nm: z.number().positive(), T: z.number().nonnegative(), die: z.number().nonnegative(),
+  mhz: z.number().positive(), cores: z.number().int().positive(), thr: z.number().int().positive(),
+  l1: z.number().nonnegative(), l2: z.number().nonnegative(), l3: z.number().nonnegative(),
+  tdp: z.number().positive(), price: z.number().positive(), seg: segId, flags: z.string(), src: nonEmpty,
+});
+const WorldEv = z.object({
+  id: nonEmpty, y: z.number().int().min(START_YEAR).max(END_YEAR), m: z.number().int().min(1).max(12),
+  days: z.number().int().nonnegative(), mult: z.partialRecord(z.enum(['all', 'high', 'mid', 'low', 'emb']), z.number().positive()),
+  ru: nonEmpty, en: nonEmpty, x86Replaces: z.boolean().optional(), src: nonEmpty,
+});
+const X86Ev = z.object({
+  id: nonEmpty, y: z.number().int().min(START_YEAR).max(X86_CLOSED), m: z.number().int().min(1).max(12),
+  d: z.number().int().min(1).max(31).optional(), lvl: z.number().positive(),
+  dem: z.partialRecord(segId, z.number().positive()).optional(), days: z.number().int().positive().optional(),
+  replaces: z.number().int().optional(), joins: z.string().optional(),
+});
+const X86Rt = z.object({
+  id: z.enum(['second', 'clone', 'buy']), from: z.number().min(START_YEAR), to: z.number().max(X86_CLOSED),
+  fee: money, royalty: z.number().min(0).max(1), share: z.number().positive().max(1),
+  needs: z.string().optional(), legalM: money.optional(),
+});
+const RivalSchema = z.object({
+  id: nonEmpty, name: nonEmpty, color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+  focus: segId, style: z.enum(['perf', 'balanced', 'value']),
+  lag: z.number().positive(), cash: z.number().positive(), brand: z.number().min(0).max(100), prefix: z.string(),
+});
+const MarketingSchema = z.object({
+  id: nonEmpty, year, cost: z.number().positive(), days: z.number().int().positive(),
+  boost: z.number().positive(), brand: z.number().positive(), name: nonEmpty, nameRu: nonEmpty,
+});
+const DiffSchema = z.object({
+  cash: z.number().positive(), lines: z.number().int().positive(), demand: z.number().positive(),
+  rival: z.number().positive(), rate: z.number().positive(), brand: z.number().positive(), loanBase: z.number().positive(),
 });
 
 function table<T extends { id: string }>(name: string, list: readonly T[], schema: z.ZodType) {
@@ -71,6 +130,12 @@ table('ARCH', ARCH, Arch);
 table('MEMGENS', MEMGENS, Mem);
 table('FEATS', FEATS, Feat);
 table('PROCS', PROCS, Proc);
+table('HIST_COMPANIES', HIST_COMPANIES, HistCo);
+table('WORLD_EVENTS', WORLD_EVENTS, WorldEv);
+table('X86_EVENTS', X86_EVENTS, X86Ev);
+table('X86_ROUTES', X86_ROUTES, X86Rt);
+table('RIVALS', RIVALS, RivalSchema);
+table('MARKETING', MARKETING, MarketingSchema);
 
 describe('chains and cross-references', () => {
   it('nodes: idx is the position, years and density grow, nm shrinks', () => {
@@ -113,11 +178,82 @@ describe('chains and cross-references', () => {
       expect(m.cores).toBeGreaterThanOrEqual(MEMGENS[i - 1].cores);
     });
   });
-  it('segments: shares sum to 1, perfRel falls, elasticities sane', () => {
+  it('segments: shares sum to 1, elasticities sane', () => {
     expect(SEGMENTS.reduce((a, s) => a + s.share, 0)).toBeCloseTo(1, 6);
     for (const s of SEGMENTS) { expect(s.elast).toBeGreaterThan(0.3); expect(s.elast).toBeLessThan(3); expect(s.overK ?? 1).toBeLessThanOrEqual(1); }
   });
-  it('interpolation tables are sorted by year', () => {
-    for (const t of [DESIGN_DAYS, SRAM_KB_COST]) t.forEach((p, i) => { if (i) expect(p[0]).toBeGreaterThan(t[i - 1][0]); });
+  it('interpolation tables are strictly sorted by year and positive', () => {
+    for (const t of [DESIGN_DAYS, SRAM_KB_COST, CPI, DEMAND, CAPEX_WSPM, PRICE_REF]) {
+      t.forEach((p, i) => {
+        expect(p[1]).toBeGreaterThan(0);
+        if (i) expect(p[0]).toBeGreaterThan(t[i - 1][0]);
+      });
+    }
+  });
+  it('historical companies and chips validate and link cleanly', () => {
+    const cos = new Set(HIST_COMPANIES.map((c) => c.id));
+    for (const c of HIST_COMPANIES) {
+      expect(c.enter, c.id).toBeLessThanOrEqual(c.exit);
+      if (c.by) expect(cos.has(c.by), c.id + '→' + c.by).toBe(true);
+      c.eco?.forEach((p, i) => { if (i) expect(p[0], c.id).toBeGreaterThan(c.eco![i - 1][0]); });
+    }
+    HIST_CHIPS.forEach((ch, idx) => {
+      const r = HistChip.safeParse(ch);
+      expect(r.success, ch.name + ': ' + (r.success ? '' : JSON.stringify(r.error.issues))).toBe(true);
+      expect(ch.T > 0 || ch.die > 0, ch.name).toBe(true);
+      expect(ch.idx).toBe(idx);
+      expect(cos.has(ch.co), ch.name).toBe(true);
+      expect(ch.thr, ch.name).toBeGreaterThanOrEqual(ch.cores);
+      expect(ch.yf, ch.name).toBeCloseTo(ch.y + (ch.m - 1) / 12, 6);
+    });
+    for (const c of HIST_COMPANIES) {
+      const line = histChipsOf(c.id);
+      line.forEach((ch, i) => { if (i) expect(ch.yf, `${c.id}:${ch.name}`).toBeGreaterThanOrEqual(line[i - 1].yf); });
+    }
+  });
+  it('frontier, world events, x86, difficulty and fun tables are valid', () => {
+    FRONTIER_CHIPS.forEach((c, i) => {
+      expect(c.mips).toBeGreaterThan(0);
+      expect(FRONTIER[i][0]).toBe(c.yf);
+      expect(FRONTIER[i][1]).toBe(c.mips);
+      if (i) {
+        expect(c.yf).toBeGreaterThan(FRONTIER_CHIPS[i - 1].yf);
+        expect(c.mips).toBeGreaterThan(FRONTIER_CHIPS[i - 1].mips);
+      }
+      expect(frontierChipAt(c.yf).mips).toBe(c.mips);
+    });
+    for (const id of LEGACY_WORLD_INDEX) expect(worldEventById(id)?.id).toBe(id);
+    expect(FLAVOUR.ru.length).toBe(FLAVOUR.en.length);
+    expect(FLAVOUR.ru.every((s) => s.length > 0) && FLAVOUR.en.every((s) => s.length > 0)).toBe(true);
+
+    const xev = new Set(X86_EVENTS.map((e) => e.id));
+    for (const e of X86_EVENTS) if (e.joins) expect(HIST_COMPANIES.some((c) => c.id === e.joins)).toBe(true);
+    for (const r of X86_ROUTES) {
+      expect(r.from).toBeLessThan(r.to);
+      if (r.needs) expect(xev.has(r.needs)).toBe(true);
+    }
+
+    for (const k of ['easy', 'normal', 'hard'] as const) expect(DiffSchema.safeParse(DIFFICULTY[k]).success).toBe(true);
+    expect(DIFFICULTY.easy.cash).toBeGreaterThan(DIFFICULTY.normal.cash);
+    expect(DIFFICULTY.normal.cash).toBeGreaterThan(DIFFICULTY.hard.cash);
+    expect(DIFFICULTY.easy.rate).toBeLessThan(DIFFICULTY.normal.rate);
+    expect(DIFFICULTY.normal.rate).toBeLessThan(DIFFICULTY.hard.rate);
+
+    for (const [from, to, ru, en] of GAGS) {
+      expect(from).toBeGreaterThanOrEqual(START_YEAR);
+      expect(to).toBeLessThanOrEqual(END_YEAR);
+      expect(from).toBeLessThanOrEqual(to);
+      expect(ru.length > 0 && en.length > 0).toBe(true);
+    }
+    for (const [ru, en] of QUIRKS) {
+      expect(ru).toContain('{n}');
+      expect(en).toContain('{n}');
+    }
+    for (const pair of [...ENGINEERS, ...SLOGANS, ...OC_COOL, ...OC_TAIL]) {
+      expect(pair[0].length > 0 && pair[1].length > 0).toBe(true);
+    }
+    for (const [id, row] of Object.entries(ACHIEVEMENTS)) {
+      expect(row.every((s) => s.length > 0), id).toBe(true);
+    }
   });
 });

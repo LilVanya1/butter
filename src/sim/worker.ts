@@ -9,7 +9,8 @@ import type { GameState } from '../types/state';
 type In =
   | { type: 'load'; S: GameState; seq: number }
   | { type: 'run'; paused: boolean; speed: number }
-  | { type: 'cmd'; cmd: Command; seq: number };
+  | { type: 'cmd'; cmd: Command; seq: number }
+  | { type: 'step'; days: number; seq: number };
 
 let S: GameState | null = null;
 let paused = true;
@@ -33,6 +34,12 @@ self.onmessage = (e: MessageEvent<In>) => {
   if (m.type === 'load') { S = m.S; S._events = []; seq = m.seq; acc = 0; post(now); }
   else if (m.type === 'run') { paused = m.paused; speed = m.speed; }
   else if (m.type === 'cmd' && S) { dispatch(S, m.cmd); seq = m.seq; post(now); }
+  else if (m.type === 'step' && S) {
+    const ev = step(S, m.days);
+    if (ev.length) pending.push(...ev);
+    seq = m.seq;
+    post(now);
+  }
 };
 
 setInterval(() => {

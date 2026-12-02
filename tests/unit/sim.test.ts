@@ -20,7 +20,7 @@ const specArb = fc.record({
   freq: fc.double({ min: 0.1, max: 8000, noNaN: true }), area: fc.integer({ min: 2, max: 900 }), cores: fc.integer({ min: 1, max: 64 }),
   l1: pick(L1_STEPS), l2: pick(L2_STEPS), l3: pick(L3_STEPS), smt: fc.boolean(),
   arch: fc.subarray(ARCH.map((a) => a.id)), feat: fc.subarray(FEATS.map((f) => f.id)), mem: pick(MEMGENS.map((m) => m.id)),
-  isa: fc.constantFrom(undefined, 'risc' as const), pipe: fc.constantFrom(undefined, 'deep' as const), fpu: fc.boolean(), igpu: fc.boolean(),
+  isa: fc.constantFrom(undefined, 'cisc32' as const, 'risc' as const), pipe: fc.constantFrom(undefined, 'deep' as const), fpu: fc.boolean(), igpu: fc.boolean(),
   proc: fc.constant([] as string[]),
 });
 

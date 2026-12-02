@@ -35,18 +35,18 @@ export function drawLine(canvas: HTMLCanvasElement, series: LineSeries[], opts: 
   series.forEach((s) => s.data.forEach((p) => { xs.push(p[0]); ys.push(p[1]); }));
   ctx.font = '10px system-ui, sans-serif';
   if (xs.length < 2) { ctx.fillStyle = '#6b7a90'; ctx.textAlign = 'center'; ctx.fillText(opts.empty || '—', w / 2, h / 2); return; }
-  let x0 = Math.min(...xs), x1 = Math.max(...xs);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs);
   let y0 = Math.min(...ys), y1 = Math.max(...ys);
   if (opts.yMin !== undefined) y0 = Math.min(y0, opts.yMin);
   if (opts.yMax !== undefined) y1 = Math.max(y1, opts.yMax);
   if (y0 === y1) y1 = y0 + 1;
   const ticks = niceTicks(y0, y1, 4);
   y0 = Math.min(y0, ticks[0]); y1 = Math.max(y1, ticks[ticks.length - 1]);
-  const X = (x: number) => padL + (x - x0) / (x1 - x0 || 1) * (w - padL - padR);
-  const Y = (y: number) => h - padB - (y - y0) / (y1 - y0) * (h - padT - padB);
+  const toX = (x: number) => padL + (x - x0) / (x1 - x0 || 1) * (w - padL - padR);
+  const toY = (y: number) => h - padB - (y - y0) / (y1 - y0) * (h - padT - padB);
   ctx.strokeStyle = 'rgba(140,160,190,0.15)'; ctx.fillStyle = '#7d8aa0'; ctx.lineWidth = 1; ctx.textAlign = 'right';
   ticks.forEach((t) => {
-    const yy = Math.round(Y(t)) + 0.5;
+    const yy = Math.round(toY(t)) + 0.5;
     ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(w - padR, yy); ctx.stroke();
     ctx.fillText(opts.fmtY ? opts.fmtY(t) : String(t), padL - 5, yy + 3);
   });
@@ -54,22 +54,22 @@ export function drawLine(canvas: HTMLCanvasElement, series: LineSeries[], opts: 
   const nx = Math.max(2, Math.floor((w - padL) / 70));
   for (let i = 0; i <= nx; i++) {
     const xv = x0 + (x1 - x0) * i / nx;
-    ctx.fillText(opts.fmtX ? opts.fmtX(xv) : xv.toFixed(0), X(xv), h - 6);
+    ctx.fillText(opts.fmtX ? opts.fmtX(xv) : xv.toFixed(0), toX(xv), h - 6);
   }
   series.forEach((s) => {
     if (!s.data.length) return;
     ctx.beginPath();
-    s.data.forEach((p, i) => { if (i) ctx.lineTo(X(p[0]), Y(p[1])); else ctx.moveTo(X(p[0]), Y(p[1])); });
+    s.data.forEach((p, i) => { if (i) ctx.lineTo(toX(p[0]), toY(p[1])); else ctx.moveTo(toX(p[0]), toY(p[1])); });
     ctx.strokeStyle = s.color; ctx.lineWidth = 1.6; ctx.stroke();
     if (s.fill) {
-      const base = Y(Math.max(y0, Math.min(0, y1)));
-      ctx.lineTo(X(s.data[s.data.length - 1][0]), base); ctx.lineTo(X(s.data[0][0]), base); ctx.closePath();
+      const base = toY(Math.max(y0, Math.min(0, y1)));
+      ctx.lineTo(toX(s.data[s.data.length - 1][0]), base); ctx.lineTo(toX(s.data[0][0]), base); ctx.closePath();
       const g = ctx.createLinearGradient(0, padT, 0, h - padB);
       g.addColorStop(0, s.color + '66'); g.addColorStop(1, s.color + '05');
       ctx.fillStyle = g; ctx.fill();
     }
     const last = s.data[s.data.length - 1];
-    ctx.fillStyle = s.color; ctx.beginPath(); ctx.arc(X(last[0]), Y(last[1]), 2.5, 0, 7); ctx.fill();
+    ctx.fillStyle = s.color; ctx.beginPath(); ctx.arc(toX(last[0]), toY(last[1]), 2.5, 0, 7); ctx.fill();
   });
   if (series.length > 1) {
     let lx = padL; ctx.textAlign = 'left';

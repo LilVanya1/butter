@@ -61,7 +61,8 @@ export function makeBot(S: GameState, mode: BotMode): () => void {
 
   // 0.0.3b: no year lock any more — each strategy decides how far from the historical date it starts.
   // 0.0.3b oracle: the strong bot that knows history — starts every topic 0.3 years before its date.
-  const lead = mode === 'rusher' ? 1 : mode === 'oracle' ? 0.3 : mode === 'follower' ? -0.75 : mode === 'naive' ? 99 : 0;
+  // 0.0.4b follower: fast-follower (-0.25y) that selectively licenses key upgrades without drowning in royalties.
+  const lead = mode === 'rusher' ? 1 : mode === 'oracle' ? 0.3 : mode === 'follower' ? -0.25 : mode === 'naive' ? 99 : 0;
   function researchCands(minCash: (cost: number) => number) {
     const out: [string, string, number][] = [];
     const yf = CT.yearFrac(S.day);
@@ -92,10 +93,12 @@ export function makeBot(S: GameState, mode: BotMode): () => void {
     // 0.0.3b: equip the engineers (≈ $3k per engineer-month) — +29% productivity for +16% cost.
     const eq = Math.round((s.rnd?.staff || 0) * 3000 / 1e5) * 1e5;
     if (Math.abs(c.rdBudget - eq) > Math.max(1e5, eq * 0.15)) D({ t: 'rdBudget', v: eq });
-    if (mode === 'follower') { // buy a licence instead of researching what the industry already ships
+    if (mode === 'follower') { // selectively license newer tech/nodes while keeping royalties under 3%
+      const bestNodeIdx = C.bestTech(S).node.idx;
       for (const cat of TECH_CATS) for (const it of TECH_LISTS[cat]) {
         const inf = C.researchInfo(S, cat, it.id);
-        if (inf.licensable && s.company.cash > inf.licFee * (cat === 'node' ? 2 : 3) + 5e6 && it.id !== 'SOI' && it.id !== 'risc' && it.id !== 'deeppipe') D({ t: 'license', cat, id: it.id });
+        if (cat === 'node' && (it as any).idx <= bestNodeIdx) continue;
+        if (inf.licensable && C.royaltyRate(S) < 0.03 && s.company.cash > inf.licFee * 3 + 8e6 && it.id !== 'SOI' && it.id !== 'risc' && it.id !== 'deeppipe') D({ t: 'license', cat, id: it.id });
       }
     }
     const cands = researchCands((cost) => cost * 1.2 + 2.5e6);
@@ -113,9 +116,9 @@ export function makeBot(S: GameState, mode: BotMode): () => void {
     // gaps with derivatives (shrinks / clock bumps / budget cuts of a shipped core, ~1–1.5 years).
     const cores = s.projects.filter((p: any) => !p.est.derivative).length;
     const yfNow = CT.yearFrac(S.day);
-    // 0.0.3b: flagship cadence by era (start to start): ≈3.3 years in the 80s (286 → 386 → 486), 2.5 in the 90s,
-    // 2.2 from 2000 (tick-tock). The rusher and the follower (cheap licensed tech, many small cores) start one every 1.5 years.
-    const G = (process.env.BOT_GAP || (mode === 'rusher' || mode === 'follower' ? '540,540,540' : '1200,900,800')).split(',').map(Number);
+    // 0.0.3b/0.0.4b: flagship cadence by era (start to start): ~3.3 years in the 80s, 2.5 in the 90s,
+    // 2.2 from 2000 (tick-tock). Only rusher pushes every 1.5 years; follower matches historical cadence.
+    const G = (process.env.BOT_GAP || (mode === 'rusher' ? '540,540,540' : '1200,900,800')).split(',').map(Number);
     const coreGap = yfNow < 1990 ? G[0] : yfNow < 2000 ? G[1] : G[2];
     let plan: [string, boolean] | null = null;
     if (cores < 2 && s.projects.length < PROJECT_SLOTS && s.day - lastCore > coreGap) plan = ['flag', false];
@@ -129,8 +132,9 @@ export function makeBot(S: GameState, mode: BotMode): () => void {
       else if (sp) { sp.name = 'NOVA-' + (s.stats.cpusDeveloped + s.projects.length + 1); const r = D({ t: 'design', spec: sp }); if (r.ok) { lastDesign = s.day; if (!plan[1]) lastCore = s.day; } }
     }
     const util = (s.fab.used || 0) / s.fab.lines;
+    const minSellUtil = mode === 'follower' ? 0.2 : 0.45;
     if (util > 0.9 && c.cash > C.lineCost(S) * 3 + 8e6 + (saving ? nextNode!.cost * 1.2 : 0)) D({ t: 'expand', n: Math.max(1, Math.min(Math.round(s.fab.lines * 0.25), Math.floor((c.cash * 0.4) / C.lineCost(S)))) }); // 0.0.3b: never sink more than 40% of cash into one expansion
-    else if (util < 0.45 && s.fab.lines > 6 && s.day > 2000) D({ t: 'sell', n: Math.floor(s.fab.lines * 0.15) });
+    else if (util < minSellUtil && s.fab.lines > 6 && s.day > 2000) D({ t: 'sell', n: Math.floor(s.fab.lines * 0.15) });
     if (s.day % 90 < 30) s.products.forEach((p: any) => { if (p.status === 'sale') D({ t: 'price', pid: p.id, v: C.bestPrice(S, p, p.price) }); });
     const sale = s.products.filter((p: any) => p.status === 'sale');
     if (sale.length > 4) D({ t: 'disc', pid: sale[0].id });

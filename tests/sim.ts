@@ -76,9 +76,11 @@ console.log('0.0.2b realism anchors (player design model, Wikipedia «Instructio
     check(`${name}: ${lo}–${hi} MIPS`, e.perf >= lo && e.perf <= hi, e.perf.toFixed(2));
   };
   mips('8086 5 MHz (real 0.33)', { node: '3um', trans: 'HMOS', pkg: 'DIP', freq: 5, area: 33 }, 1978.4, 0.3, 0.7);
+  mips('68000 8 MHz clean 32-bit CISC (real 1.4)', { node: '2um', trans: 'HMOS', pkg: 'DIP', freq: 8, area: 44, isa: 'cisc32' }, 1979.8, 1.25, 1.55);
   mips('80286 12 MHz (real 1.28)', { node: '1.5um', trans: 'HMOS', pkg: 'PGA', freq: 12, area: 49 }, 1982.1, 1.1, 2.0);
   mips('386DX 16 MHz (real 2.15)', { node: '1.5um', trans: 'CMOS', pkg: 'PGA', freq: 16, area: 104 }, 1985.8, 1.9, 2.8);
   mips('R2000 8 MHz RISC (real 5)', { node: '2um', trans: 'CMOS', pkg: 'PGA', freq: 8, area: 80, arch: ['bp'], isa: 'risc', feat: ['risc'] }, 1986, 3.5, 6);
+  mips('486DX 25 MHz + 8 KB L1 (real 8.7–20)', { node: '1um', trans: 'CMOS', pkg: 'PGA', freq: 25, area: 163, l1: 8, arch: ['bp'], fpu: true, feat: ['cache', 'fpu'] }, 1989.3, 11, 18);
   mips('Pentium 100 + 256 KB L2 (real 188)', { node: '600nm', trans: 'BiCMOS', pkg: 'PGA', freq: 100, area: 148, l1: 16, l2: 256, arch: ['bp', 'ss'], fpu: true, feat: ['cache', 'cachectl', 'fpu'], mem: 'fpm' }, 1994.2, 110, 220);
   const d386 = ev({ node: '1.5um', trans: 'CMOS', pkg: 'PGA', freq: 16, area: 104 }, 1982).rdDays;
   check('386-class design takes 3–4 years (1982 → Oct 1985)', d386 >= 1095 && d386 <= 1460, d386 + ' days');
@@ -176,10 +178,10 @@ console.log('Fun (0.0.3b)');
   check('fun hash is deterministic and in [0, 1)', fh1 === fh2 && fh1 >= 0 && fh1 < 1);
 }
 
-console.log('Full games to 2030 (expected 0.0.3b scores)');
+console.log('Full games to 2030 (expected 0.0.4b Phase 0 scores)');
 const games: [Diff, number, BotMode, string, number][] = quick
-  ? [['normal', 12345, 'bot', 'end', 5004584]]
-  : [['normal', 12345, 'bot', 'end', 5004584], ['easy', 7, 'bot', 'end', 5856815], ['hard', 2026, 'bot', 'end', 4167540], ['normal', 7, 'naive', 'bankrupt', 2565]];
+  ? [['normal', 12345, 'bot', 'end', 4192068]]
+  : [['normal', 12345, 'bot', 'end', 4192068], ['easy', 7, 'bot', 'end', 5000876], ['hard', 2026, 'bot', 'end', 3483884], ['normal', 7, 'naive', 'bankrupt', 2565]];
 let normalGame: GameState | null = null;
 for (const [d, seed, mode, reason, score] of games) {
   const r = play(d, seed, mode);

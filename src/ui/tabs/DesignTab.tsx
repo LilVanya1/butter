@@ -18,7 +18,7 @@ export function DesignTab() {
       <Card>
         <div className="flex justify-end gap-2 items-center">
           <span className="text-muted text-[11px]">{t('designTip')}</span>
-          <button className="btn primary big" disabled={e.errors.length > 0} onClick={() => launch(sh, S, d, bump)}>
+          <button className="btn primary big" data-testid="design-start" disabled={e.errors.length > 0} onClick={() => launch(sh, S, d, bump)}>
             {t('startDesign')}
           </button>
         </div>

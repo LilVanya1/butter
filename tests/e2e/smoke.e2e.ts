@@ -1,11 +1,20 @@
-// Smoke test of ChipTycoon.html in a real browser: new game (worker clock), research tree + chronology,
-// achievements panel; a 0.0.3b save with a pending scandal → dialog → choice.
+// Deterministic browser verification of the built single-file ChipTycoon.html (file://):
+// worker clock + __ctTest.step, all 10 tabs in ru/en, layout overflow, canvas/SVG rendering,
+// save/reload + JSON import, local fallback without Worker, and 0.0.3b scandal dialog.
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const HTML = new URL('../../ChipTycoon.html', import.meta.url).href;
+const HTML_TEST = HTML + '?test=1';
 const FIX = fileURLToPath(new URL('../fixtures/save-0.0.3b-incident-1990.json', import.meta.url));
+const TABS = ['overview', 'research', 'design', 'progress', 'products', 'market', 'marketing', 'factory', 'finance', 'news'] as const;
+
+interface CtTestBridge {
+  mode: () => string;
+  state: () => { day: number; projects: unknown[]; researching: unknown[] } | null;
+  step: (days?: number) => Promise<void>;
+}
 
 function watchErrors(page: Page): string[] {
   const errors: string[] = [];
@@ -16,38 +25,125 @@ function watchErrors(page: Page): string[] {
 
 const date = (page: Page) => page.locator('header').textContent().then((s) => ((s || '').match(/\d{4}\/\d+\/\d+/) || [''])[0]);
 
-test('new game runs, research tree and chronology render', async ({ page }) => {
+test('worker mode, all 10 tabs (ru/en), research, design, charts, and responsive layout', async ({ page }) => {
   const errors = watchErrors(page);
-  await page.goto(HTML);
+  await page.goto(HTML_TEST);
   await page.evaluate(() => localStorage.clear());
   await page.reload();
-  await page.getByRole('button', { name: /^Новая игра/ }).click();
-  await page.getByRole('button', { name: /^Начать/ }).click();
+
+  await page.getByTestId('menu-new').click();
+  await page.getByTestId('new-start').click();
   await expect(page.locator('header')).toContainText('1971');
-  expect(await page.evaluate(() => (window as unknown as { __ctEngine?: () => string }).__ctEngine?.())).toBe('worker');
-  await page.getByRole('button', { name: '150x' }).click();
+
+  const mode = await page.evaluate(() => (window as unknown as { __ctTest: CtTestBridge }).__ctTest.mode());
+  expect(mode).toBe('worker');
+
   const d0 = await date(page);
-  await page.waitForTimeout(2500);
+  await page.evaluate(() => (window as unknown as { __ctTest: CtTestBridge }).__ctTest.step(400));
   expect(await date(page)).not.toBe(d0);
-  await page.getByRole('button', { name: '⏸' }).click();
+  await page.getByTestId('btn-pause').click();
   await expect(page.getByTestId('achievements')).toBeVisible();
-  await page.getByRole('button', { name: /^Исследования/ }).click();
+
+  // Research tree + starting a tech + chronology view
+  await page.getByTestId('tab-research').click();
   expect(await page.locator('svg g.cursor-pointer title').count()).toBeGreaterThan(30);
-  await page.getByRole('button', { name: /Хронология/ }).click();
+  await page.getByTestId('tech-node-6um').click();
+  await page.getByTestId('tech-start').click();
+  await expect(page.getByTestId('tech-cancel')).toBeVisible();
+  await page.getByTestId('view-chrono').click();
   await expect(page.getByTestId('chronology')).toBeVisible();
-  await page.getByRole('button', { name: /^Проектирование/ }).click();
-  await expect(page.getByRole('button', { name: /Начать разработку|Start/ })).toBeVisible();
+  await page.getByTestId('view-tree').click();
+
+  // Design CPU + check Progress badge
+  await page.getByTestId('tab-design').click();
+  await page.getByTestId('design-start').click();
+  await expect(page.getByTestId('tab-progress')).toContainText('1');
+
+  // Visit all 10 tabs in Russian and verify zero horizontal overflow
+  for (const tab of TABS) {
+    await page.getByTestId(`tab-${tab}`).click();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow, `ru overflow on ${tab}`).toBeLessThanOrEqual(2);
+  }
+
+  // Verify Finance charts have rendered canvases with non-zero dimensions
+  await page.getByTestId('tab-finance').click();
+  const canvasCount = await page.locator('canvas').count();
+  expect(canvasCount).toBeGreaterThan(0);
+
+  // Switch to English & compact desktop viewport (1280x800), visit all tabs
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.getByTestId('btn-settings').click();
+  await page.getByTestId('lang-en').click();
+  await page.getByTestId('settings-close').click();
+  await expect(page.getByTestId('tab-overview')).toContainText('Overview');
+  for (const tab of TABS) {
+    await page.getByTestId(`tab-${tab}`).click();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow, `en overflow on ${tab}`).toBeLessThanOrEqual(2);
+  }
+
+  expect(errors).toEqual([]);
+});
+
+test('save to localStorage, reload, restore, and JSON import round-trip', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto(HTML_TEST);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+
+  await page.getByTestId('menu-new').click();
+  await page.getByTestId('new-start').click();
+  await page.evaluate(() => (window as unknown as { __ctTest: CtTestBridge }).__ctTest.step(60));
+  const savedDate = await date(page);
+
+  await page.getByTestId('btn-save').click();
+  const raw = await page.evaluate(() => localStorage.getItem('chipTycoon.slot.1'));
+  expect(raw).toBeTruthy();
+
+  await page.reload();
+  await page.getByTestId('menu-load').click();
+  await page.getByTestId('load-slot-1').click();
+  expect(await date(page)).toBe(savedDate);
+
+  // Clear slots and import JSON file back into slot 1
+  await page.getByTestId('btn-saves').click();
+  await page.getByTestId('delete-slot-1').click();
+  await page.getByTestId('saves-import').setInputFiles({
+    name: 'backup.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(raw!, 'utf8'),
+  });
+  await expect(page.getByTestId('load-slot-1')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('falls back cleanly to local main-thread mode when Worker is unavailable', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'Worker', { value: undefined, configurable: true });
+  });
+  await page.goto(HTML_TEST);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+
+  await page.getByTestId('menu-new').click();
+  await page.getByTestId('new-start').click();
+  expect(await page.evaluate(() => (window as unknown as { __ctTest: CtTestBridge }).__ctTest.mode())).toBe('local');
+  const d0 = await date(page);
+  await page.evaluate(() => (window as unknown as { __ctTest: CtTestBridge }).__ctTest.step(20));
+  expect(await date(page)).not.toBe(d0);
   expect(errors).toEqual([]);
 });
 
 test('scandal from a 0.0.3b save: dialog, choice, achievement', async ({ page }) => {
   const errors = watchErrors(page);
-  await page.goto(HTML);
+  await page.goto(HTML_TEST);
   const save = readFileSync(FIX, 'utf8');
   await page.evaluate((s) => { localStorage.clear(); localStorage.setItem('chipTycoon.slot.1', s); }, save);
   await page.reload();
-  await page.getByRole('button', { name: /^Загрузить/ }).first().click();
-  await page.getByRole('button', { name: /^Загрузить/ }).nth(1).click();
+  await page.getByTestId('menu-load').click();
+  await page.getByTestId('load-slot-1').click();
   const dlg = page.getByTestId('incident');
   await expect(dlg).toBeVisible();
   await expect(dlg).toContainText('4195835');

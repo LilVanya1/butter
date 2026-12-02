@@ -48,7 +48,7 @@ export function TechTree({ S, L, sel, onSelect, onToggleLane, onAct }: {
   };
 
   return (
-    <div ref={ref} className="tree-scroll relative overflow-auto rounded-[10px] border border-line bg-[#0d131e]" style={{ maxHeight: 'calc(100vh - 260px)', minHeight: 420 }} onScroll={(e) => setSx((e.target as HTMLDivElement).scrollLeft)}>
+    <div ref={ref} data-testid="tech-tree" className="tree-scroll relative overflow-auto rounded-[10px] border border-line bg-[#0d131e]" style={{ maxHeight: 'calc(100vh - 260px)', minHeight: 420 }} onScroll={(e) => setSx((e.target as HTMLDivElement).scrollLeft)}>
       <svg width={L.width} height={L.height} className="block select-none" role="img" aria-label={t('rw_tree')}>
         <defs>
           <linearGradient id="aheadZone" x1="0" x2="1" y1="0" y2="0">
@@ -118,7 +118,7 @@ export function TechTree({ S, L, sel, onSelect, onToggleLane, onAct }: {
           else if (v.state === 'fresh') sub += ' · ' + t('rw_stage_' + v.stage);
           else if (v.state === 'queued') sub += ` · #${v.queuePos + 1}`;
           return (
-            <g key={n.key} transform={`translate(${n.x},${n.y})`} opacity={dim ? 0.35 : v.state === 'locked' ? 0.7 : 1}
+            <g key={n.key} data-testid={'tech-' + n.cat + '-' + n.id} transform={`translate(${n.x},${n.y})`} opacity={dim ? 0.35 : v.state === 'locked' ? 0.7 : 1}
               className="cursor-pointer" onClick={() => onSelect(n.key)} onDoubleClick={() => onAct(n.key)}
               onMouseEnter={() => setHover(n.key)} onMouseLeave={() => setHover(null)}>
               <title>{name + ' — ' + n.H}</title>

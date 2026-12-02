@@ -10,7 +10,7 @@ export function TabNav() {
   return (
     <nav className="flex gap-0.5 px-3 border-b border-line overflow-x-auto bg-[#0d121b]/95">
       {TABS.map((k) => (
-        <button key={k} className={'tab ' + (sh.tab === k ? 'active' : '')} onClick={() => { sh.tab = k; bump(); }}>
+        <button key={k} data-testid={'tab-' + k} className={'tab ' + (sh.tab === k ? 'active' : '')} onClick={() => { sh.tab = k; bump(); }}>
           {t('tab_' + k)}
           {k === 'progress' ? badge(S.projects.length) : null}
           {k === 'research' ? badge(S.researching.length) : null}

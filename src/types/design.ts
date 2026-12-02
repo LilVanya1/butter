@@ -14,8 +14,8 @@ export interface DesignSpec {
   l3: number;
   smt: boolean;
   arch?: string[];
-  /** 0.0.2b design choices (absent = CISC, normal pipeline, no FPU/iGPU) */
-  isa?: 'cisc' | 'risc';
+  /** 0.0.2b/0.0.4b design choices (absent = CISC, normal pipeline, no FPU/iGPU) */
+  isa?: 'cisc' | 'cisc32' | 'risc';
   pipe?: 'normal' | 'deep';
   fpu?: boolean;
   igpu?: boolean;
@@ -40,6 +40,8 @@ export interface YieldCost {
   waferPrice?: number;
   pkgCost?: number;
   testCost?: number;
+  /** 0.0.4b amortized EUV / multi-patterning mask surcharge on < 22 nm, 2026 $ */
+  maskCost?: number;
 }
 
 export interface DesignEval extends YieldCost {
@@ -71,4 +73,7 @@ export interface DesignEval extends YieldCost {
   derivative?: boolean;
   extCacheCost?: number;
   l2Ext?: boolean;
+  /** 0.0.4b chiplet interconnect IPC multiplier & static I/O die power */
+  chipletPenalty?: number;
+  iodPower?: number;
 }

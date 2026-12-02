@@ -43,8 +43,8 @@ export function ResearchTab() {
       <StaffBar S={S} onSelect={setSel} />
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2 text-[11px]">
         <span className="flex gap-0.5">
-          <button className={'btn text-xs py-0.5 ' + (view === 'tree' ? 'primary' : '')} onClick={() => setView('tree')}>🌳 {t('rw_tree')}</button>
-          <button className={'btn text-xs py-0.5 ' + (view === 'chrono' ? 'primary' : '')} onClick={() => setView('chrono')}>📅 {t('rw_chrono')}</button>
+          <button data-testid="view-tree" className={'btn text-xs py-0.5 ' + (view === 'tree' ? 'primary' : '')} onClick={() => setView('tree')}>🌳 {t('rw_tree')}</button>
+          <button data-testid="view-chrono" className={'btn text-xs py-0.5 ' + (view === 'chrono' ? 'primary' : '')} onClick={() => setView('chrono')}>📅 {t('rw_chrono')}</button>
         </span>
         {LEGEND.map(([k, s]) => (
           <span key={k} className="flex items-center gap-1 text-muted">

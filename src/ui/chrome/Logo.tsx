@@ -1,13 +1,14 @@
-import type { Logo } from '../../types/state';
+import type { ReactNode } from 'react';
+import type { Logo as LogoData } from '../../types/state';
 
-export function logoColor(logo: Logo): string {
+export function logoColor(logo: LogoData): string {
   return 'hsl(' + logo.h + ',' + logo.s + '%,' + logo.l + '%)';
 }
 
-export function Logo({ logo, size = 40, letter }: { logo: Logo; size?: number; letter?: string }) {
+export function Logo({ logo, size = 40, letter }: { logo: LogoData; size?: number; letter?: string }) {
   const c = logoColor(logo);
   const ink = logo.l > 62 ? '#111' : '#fff';
-  let shape;
+  let shape: ReactNode;
   if (logo.shape === 'circle') shape = <circle cx="50" cy="50" r="44" fill={c} />;
   else if (logo.shape === 'square') shape = <rect x="8" y="8" width="84" height="84" rx="14" fill={c} />;
   else if (logo.shape === 'diamond') shape = <polygon points="50,4 96,50 50,96 4,50" fill={c} />;

@@ -25,6 +25,7 @@ export function DesignSpecForm({ c }: { c: DesignCtx }) {
           <span className="text-muted">{t('processNode')}</span>
           <select
             className="field"
+            data-testid="design-node"
             value={d.node}
             onChange={(ev) => {
               retune(d, 'node', ev.target.value);
@@ -41,6 +42,7 @@ export function DesignSpecForm({ c }: { c: DesignCtx }) {
           <span className="text-muted">{t('transistor')}</span>
           <select
             className="field"
+            data-testid="design-trans"
             value={d.trans}
             onChange={(ev) => {
               retune(d, 'trans', ev.target.value);
@@ -56,6 +58,7 @@ export function DesignSpecForm({ c }: { c: DesignCtx }) {
           <span className="text-muted">{t('package')}</span>
           <select
             className="field"
+            data-testid="design-pkg"
             value={d.pkg}
             onChange={(ev) => {
               retune(d, 'pkg', ev.target.value);
@@ -91,12 +94,22 @@ export function DesignSpecForm({ c }: { c: DesignCtx }) {
               </option>
             ))}
           </select>
-          {F.risc ? (
+          {F.risc || (!!d.feat && node.idx >= 2) ? (
             <>
               <span className="text-muted">{t('isa')}</span>
-              <select className="field" disabled={!!parent} value={spec.isa || 'cisc'} onChange={(ev) => set({ isa: ev.target.value === 'risc' ? 'risc' : undefined })}>
-                <option value="cisc">CISC (x86)</option>
-                <option value="risc">RISC</option>
+              <select
+                className="field"
+                data-testid="design-isa"
+                disabled={!!parent}
+                value={spec.isa || 'cisc'}
+                onChange={(ev) => {
+                  const v = ev.target.value;
+                  set({ isa: v === 'risc' || v === 'cisc32' ? v : undefined });
+                }}
+              >
+                <option value="cisc">{t('isaCisc')}</option>
+                <option value="cisc32">{t('isaCisc32')}</option>
+                {F.risc ? <option value="risc">RISC</option> : null}
               </select>
             </>
           ) : null}

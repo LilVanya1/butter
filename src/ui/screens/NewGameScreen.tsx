@@ -76,6 +76,7 @@ export function NewGameScreen() {
           {(['easy', 'normal', 'hard'] as const).map((d) => (
             <button
               key={d}
+              data-testid={'new-diff-' + d}
               className={'text-left rounded-[10px] border p-3 ' + (sh.difficulty === d ? 'border-accent bg-accent/10' : 'border-line bg-bg2')}
               onClick={() => {
                 sh.difficulty = d;
@@ -94,6 +95,7 @@ export function NewGameScreen() {
         <div className="flex justify-end gap-2 mt-3">
           <button
             className="btn big"
+            data-testid="new-back"
             onClick={() => {
               sh.screen = 'menu';
               bump();
@@ -101,7 +103,7 @@ export function NewGameScreen() {
           >
             {t('back')}
           </button>
-          <button className="btn primary big" onClick={() => start(sh, bump)}>
+          <button className="btn primary big" data-testid="new-start" onClick={() => start(sh, bump)}>
             {t('startGame')}
           </button>
         </div>

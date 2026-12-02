@@ -38,7 +38,7 @@ export function GameOverDialog() {
     [t('grade'), grade],
   ];
   return (
-    <div className="fixed inset-0 bg-black/70 z-40 flex items-center justify-center p-5">
+    <div className="fixed inset-0 bg-black/70 z-40 flex items-center justify-center p-5" data-testid="gameover-dialog">
       <div className="card w-full max-w-[720px] max-h-[90vh] overflow-y-auto mb-0">
         <h2 className={go.reason === 'bankrupt' ? 'text-bad' : 'text-accent'}>{go.reason === 'bankrupt' ? t('bankrupt') : t('gameOver')}</h2>
         <p>{go.reason === 'bankrupt' ? t('bankruptText', { name: S.company.name }) : t('endText', { name: S.company.name })}</p>

@@ -16,6 +16,7 @@ export function MenuScreen() {
         <div className="flex flex-col gap-2.5 w-[260px] mx-auto mb-6">
           <button
             className="btn primary big"
+            data-testid="menu-new"
             onClick={() => {
               sh.screen = 'new';
               bump();
@@ -26,6 +27,7 @@ export function MenuScreen() {
           {latest ? (
             <button
               className="btn big"
+              data-testid="menu-continue"
               onClick={() => {
                 const S = safeLoad(latest, sh);
                 if (S) bootGame(sh, S, bump);
@@ -37,6 +39,7 @@ export function MenuScreen() {
           ) : null}
           <button
             className="btn big"
+            data-testid="menu-load"
             onClick={() => {
               sh.modal = 'saves';
               bump();
@@ -46,6 +49,7 @@ export function MenuScreen() {
           </button>
           <button
             className="btn big"
+            data-testid="menu-settings"
             onClick={() => {
               sh.modal = 'settings';
               bump();
@@ -55,6 +59,7 @@ export function MenuScreen() {
           </button>
           <button
             className="btn big"
+            data-testid="menu-about"
             onClick={() => {
               sh.modal = 'about';
               bump();

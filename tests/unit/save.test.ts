@@ -1,0 +1,94 @@
+import { readFileSync } from 'node:fs';
+import { afterEach, describe, expect, it } from 'vitest';
+import { SAVE_FORMAT } from '../../src/data/meta';
+import { SaveError, deserialize, serialize } from '../../src/sim/save/codec';
+import {
+  clearAllSlots, deleteSlot, exportSlot, importToSlot, loadSettings, loadSlot, saveSettings, saveSlot, slotInfo,
+} from '../../src/sim/save/storage';
+import { step } from '../../src/sim/tick/day';
+import { newGame } from '../../src/sim/tick/new-game';
+
+function mockStorage(): Storage {
+  const map = new Map<string, string>();
+  return {
+    get length() { return map.size; },
+    clear() { map.clear(); },
+    getItem(k: string) { return map.has(k) ? map.get(k)! : null; },
+    key(i: number) { return [...map.keys()][i] ?? null; },
+    removeItem(k: string) { map.delete(k); },
+    setItem(k: string, v: string) { map.set(k, v); },
+  };
+}
+
+describe('save codec and localStorage storage', () => {
+  const origLs = (globalThis as { localStorage?: Storage }).localStorage;
+
+  afterEach(() => {
+    if (origLs === undefined) delete (globalThis as { localStorage?: Storage }).localStorage;
+    else (globalThis as { localStorage?: Storage }).localStorage = origLs;
+  });
+
+  it('serialize strips underscore keys and rejects invalid/old formats', () => {
+    const S = newGame({ difficulty: 'normal', seed: 50, histRivals: true, name: 'SaveCo', founder: 'F' });
+    S._events = [{ type: 'toast', k: 'x' }];
+    S._legacy = 'test';
+    const raw = serialize(S);
+    const parsed = JSON.parse(raw);
+    expect(parsed.format).toBe(SAVE_FORMAT);
+    expect(parsed.state._events).toBeUndefined();
+    expect(parsed.state._legacy).toBeUndefined();
+
+    expect(() => deserialize('not-json')).toThrow();
+    expect(() => deserialize({ app: 'other', state: S })).toThrow(SaveError);
+    let code = '';
+    try { deserialize({ app: 'chip-tycoon', format: 1, version: '1.0', state: S }); } catch (e) { code = (e as SaveError).code || ''; }
+    expect(code).toBe('oldSave');
+  });
+
+  it('migrates real 0.0.1b, 0.0.2b, and 0.0.3b fixture saves cleanly', () => {
+    const fixtures = [
+      'save-0.0.1b-normal-1990.json',
+      'save-0.0.1b-easy-2004.json',
+      'save-0.0.2b-normal-1993.json',
+      'save-0.0.2b-hard-2006.json',
+      'save-0.0.3b-incident-1990.json',
+    ];
+    for (const f of fixtures) {
+      const json = readFileSync(new URL(`../fixtures/${f}`, import.meta.url), 'utf8');
+      const S = deserialize(json);
+      expect(S.rnd, f).toBeDefined();
+      expect(S.fun, f).toBeDefined();
+      step(S, 30);
+      expect(Number.isFinite(S.company.cash), f).toBe(true);
+    }
+  });
+
+  it('storage CRUD handles slots, corrupt JSON, settings, and missing storage', () => {
+    delete (globalThis as { localStorage?: Storage }).localStorage;
+    const S = newGame({ difficulty: 'easy', seed: 51, histRivals: false, name: 'LS', founder: 'F' });
+    expect(saveSlot(S, 1)).toBe(false);
+    expect(loadSlot(1)).toBeNull();
+    expect(loadSettings().lang).toBe('ru');
+
+    const ls = mockStorage();
+    (globalThis as { localStorage?: Storage }).localStorage = ls;
+    expect(saveSlot(S, 1)).toBe(true);
+    expect(slotInfo(1)?.name).toBe('LS');
+    expect(loadSlot(1)?.company.name).toBe('LS');
+    expect(exportSlot(1)).toBeTruthy();
+
+    ls.setItem('chipTycoon.slot.2', '{broken');
+    expect(slotInfo(2)?.corrupt).toBe(true);
+
+    const exported = exportSlot(1)!;
+    const imp = importToSlot(3, exported);
+    expect(imp.company.name).toBe('LS');
+    deleteSlot(1);
+    expect(slotInfo(1)).toBeNull();
+    clearAllSlots();
+    expect(slotInfo(3)).toBeNull();
+
+    saveSettings({ lang: 'en', autosave: false, slot: 4, histRivals: false, jokes: false });
+    expect(loadSettings()).toEqual({ lang: 'en', autosave: false, slot: 4, histRivals: false, jokes: false });
+  });
+});

@@ -43,7 +43,7 @@ export function TechPanel({ S, L, sel, onSelect }: { S: GameState; L: Layout; se
   const st = STATE_STYLE[v.state];
   const reasonTxt = inf.reason && inf.reason !== 'done' && inf.reason !== 'active' ? t('r_' + inf.reason) : '';
   return (
-    <div className="card text-[12.5px] leading-snug">
+    <div className="card text-[12.5px] leading-snug" data-testid="tech-panel">
       <div className="flex items-start justify-between gap-2">
         <div>
           <div className="text-[10px] uppercase tracking-wide text-muted">{t('cat_' + cat)}</div>
@@ -67,7 +67,7 @@ export function TechPanel({ S, L, sel, onSelect }: { S: GameState; L: Layout; se
           <div className="flex gap-1.5 mt-2">
             <button className="btn" onClick={() => run({ t: 'rmove', cat, id, d: -1 })}>↑ {t('rw_up')}</button>
             <button className="btn" onClick={() => run({ t: 'rmove', cat, id, d: 1 })}>↓</button>
-            <button className="btn danger ml-auto" onClick={() => run({ t: 'rcancel', cat, id })}>{t('rw_cancel')}</button>
+            <button className="btn danger ml-auto" data-testid="tech-cancel" onClick={() => run({ t: 'rcancel', cat, id })}>{t('rw_cancel')}</button>
           </div>
         </div>
       ) : null}
@@ -91,12 +91,12 @@ export function TechPanel({ S, L, sel, onSelect }: { S: GameState; L: Layout; se
           {cat === 'node' && q.ahead > 0.05 ? <div className="text-warn mt-1">{t('rw_pioneer', { k: f2(1 + PIONEER_D0 * q.ahead), y: q.H })}</div> : null}
           {reasonTxt ? <div className="text-bad mt-1">{reasonTxt}</div> : null}
           <div className="flex flex-wrap gap-1.5 mt-2">
-            <button className={'btn ' + (inf.can ? 'primary' : '')} disabled={!inf.can} onClick={() => run({ t: 'research', cat, id })}>{t('rw_start')}</button>
+            <button className={'btn ' + (inf.can ? 'primary' : '')} data-testid="tech-start" disabled={!inf.can} onClick={() => run({ t: 'research', cat, id })}>{t('rw_start')}</button>
             {inf.queued
-              ? <button className="btn" onClick={() => run({ t: 'runqueue', cat, id })}>{t('rw_unqueue')}</button>
-              : <button className="btn" onClick={() => run({ t: 'rqueue', cat, id })}>{t('rw_queueBtn')}</button>}
+              ? <button className="btn" data-testid="tech-unqueue" onClick={() => run({ t: 'runqueue', cat, id })}>{t('rw_unqueue')}</button>
+              : <button className="btn" data-testid="tech-queue" onClick={() => run({ t: 'rqueue', cat, id })}>{t('rw_queueBtn')}</button>}
             {(
-              <button className="btn" disabled={!inf.canLicense} title={t(cat === 'node' ? 'rw_licHintNode' : 'rw_licHint')} onClick={() => run({ t: 'license', cat, id })}>{t('rw_license', { c: fmtMoney(inf.licFee) })}</button>
+              <button className="btn" data-testid="tech-license" disabled={!inf.canLicense} title={t(cat === 'node' ? 'rw_licHintNode' : 'rw_licHint')} onClick={() => run({ t: 'license', cat, id })}>{t('rw_license', { c: fmtMoney(inf.licFee) })}</button>
             )}
           </div>
           <div className="text-muted text-[11px] mt-1">{inf.licensable ? t(cat === 'node' ? 'rw_licHintNode' : 'rw_licHint') : t('rw_licAt', { y: dec(inf.licAt.toFixed(1)) })}</div>

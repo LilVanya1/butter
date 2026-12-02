@@ -23,7 +23,11 @@ function About({ sh, bump }: { sh: Shell; bump: () => void }) {
       <h2 className="text-accent">{t('title')}</h2>
       <p>{t('aboutText')}</p>
       <h3 className="mt-3">{t('srcTitle')}</h3>
-      <div className="text-xs" dangerouslySetInnerHTML={{ __html: t('srcText') }} />
+      <ul className="text-xs list-disc pl-4 space-y-1 my-2">
+        {(t('srcText').match(/<li>(.*?)<\/li>/g) || []).map((li, i) => (
+          <li key={i}>{li.slice(4, -5)}</li>
+        ))}
+      </ul>
       <p className="text-muted text-[11px]">{t('hotkeys')}</p>
       <div className="flex justify-end">
         <button
@@ -49,11 +53,12 @@ function Settings({ sh, bump }: { sh: Shell; bump: () => void }) {
         bump();
       }}
     >
-      <h2 className="text-accent">{t('settings')}</h2>
+      <h2 className="text-accent" data-testid="settings-dialog">{t('settings')}</h2>
       <div className="flex gap-2 items-center my-2">
         <span className="text-muted">{t('language')}</span>
         <button
           className={'btn ' + (s.lang === 'ru' ? 'primary' : '')}
+          data-testid="lang-ru"
           onClick={() => {
             s.lang = 'ru';
             persistSettings(sh);
@@ -64,6 +69,7 @@ function Settings({ sh, bump }: { sh: Shell; bump: () => void }) {
         </button>
         <button
           className={'btn ' + (s.lang === 'en' ? 'primary' : '')}
+          data-testid="lang-en"
           onClick={() => {
             s.lang = 'en';
             persistSettings(sh);
@@ -129,6 +135,7 @@ function Settings({ sh, bump }: { sh: Shell; bump: () => void }) {
       <div className="flex justify-end">
         <button
           className="btn primary"
+          data-testid="settings-close"
           onClick={() => {
             sh.modal = null;
             bump();

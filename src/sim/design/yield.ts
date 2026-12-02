@@ -49,6 +49,13 @@ export function maxFreq(node: ProcessNode, trans: { fm: number; maxNm?: number }
   return node.fmax * fm;
 }
 
+/** 0.0.4b amortized EUV / multi-patterning mask & verification NRE surcharge below 22 nm (stops small-die cost collapse). */
+export function nodeMaskCost(node: ProcessNode, yf: number): number {
+  if (node.nm >= 22) return 0;
+  const age = Math.max(0, yf - node.year);
+  return Math.round(3 * Math.pow(22 / node.nm, 0.7) * (0.7 + 0.3 * Math.exp(-age / 5)) * 10) / 10;
+}
+
 export function yieldAndCost(
   spec: { node: string; trans: string; pkg: string; freq: number; area: number; fmult?: number; d0mult?: number },
   yf: number,
@@ -76,9 +83,10 @@ export function yieldAndCost(
   const die = wc / (dpw * y);
   const pkgC = packageCost(pkg, yf);
   const testC = TEST_SHARE * die + (pkg.chiplet ? 0.1 * die : 0);
-  const atp = pkgC + testC;
+  const maskC = nodeMaskCost(node, yf);
+  const atp = pkgC + testC + maskC;
   return {
     yield: y, dpw, waferCost: wc, dieCost: die, atp, unitCost: die + atp, goodPerWafer: dpw * y, d0,
-    waferPrice: waferPrice(node, yf) * wm, pkgCost: pkgC, testCost: testC,
+    waferPrice: waferPrice(node, yf) * wm, pkgCost: pkgC, testCost: testC, maskCost: maskC,
   };
 }

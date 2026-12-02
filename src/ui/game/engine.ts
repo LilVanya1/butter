@@ -15,9 +15,16 @@ let current: GameState | null = null;
 let sentSeq = 0;
 let runKey = '';
 let onSnap: ((S: GameState | null, events: SimEvent[]) => void) | null = null;
+const waiters = new Map<number, () => void>();
 
 export function engineMode(): 'worker' | 'local' {
   return worker && !failed ? 'worker' : 'local';
+}
+
+function flushWaiters(seq: number) {
+  for (const [k, done] of waiters) {
+    if (seq >= k) { waiters.delete(k); done(); }
+  }
 }
 
 function ensure(): Worker | null {
@@ -32,8 +39,14 @@ function ensure(): Worker | null {
       // a snapshot taken before our latest command would undo it on screen — keep the mirror, take only the events
       if (m.seq >= sentSeq) current = m.S;
       onSnap?.(m.seq >= sentSeq ? m.S : null, m.events);
+      flushWaiters(m.seq);
     };
-    worker.onerror = () => { failed = true; worker?.terminate(); worker = null; };
+    worker.onerror = () => {
+      failed = true;
+      worker?.terminate();
+      worker = null;
+      flushWaiters(Infinity);
+    };
   } catch {
     failed = true;
     worker = null;
@@ -61,6 +74,16 @@ export function engineRun(paused: boolean, speed: number): boolean {
   return true;
 }
 
+/** Advance N days in the worker and wait for the matching snapshot. Returns false in local mode. */
+export function engineStep(days: number): Promise<boolean> {
+  if (engineMode() !== 'worker' || !current) return Promise.resolve(false);
+  const seq = ++sentSeq;
+  return new Promise<boolean>((res) => {
+    waiters.set(seq, () => res(engineMode() === 'worker'));
+    worker!.postMessage({ type: 'step', days, seq });
+  });
+}
+
 /** Player command: applied to the on-screen mirror at once (instant feedback) and to the authoritative worker state. */
 export function dispatch(S: GameState, c: Command): CmdResult {
   if (engineMode() !== 'worker' || !current) return simDispatch(S, c);
@@ -69,5 +92,17 @@ export function dispatch(S: GameState, c: Command): CmdResult {
   const r = simDispatch(current, c);
   worker!.postMessage({ type: 'cmd', cmd: copy, seq: ++sentSeq });
   return r;
+}
+
+/** Reset module-level worker handles (for unit tests). */
+export function resetEngine() {
+  worker?.terminate();
+  worker = null;
+  failed = false;
+  current = null;
+  sentSeq = 0;
+  runKey = '';
+  onSnap = null;
+  flushWaiters(Infinity);
 }
 (globalThis as unknown as { __ctEngine?: () => string }).__ctEngine = engineMode;

@@ -29,6 +29,8 @@ export const V002_STRINGS = {
   "coDevHint": ["Совместная разработка: техпроцесс {n} ещё исследуется. Проект дождётся его перед выпуском (так P5 делали вместе с 0,8 мкм).","Co-development: the {n} process is still in research. The project will wait for it before release (P5 was co-developed with 0.8 µm)."],
   "waitingNode": ["Ждёт техпроцесс {n} — исследуйте его, чтобы выпустить чип.","Waiting for the {n} process — finish its research to ship."],
   "isa": ["Набор команд","ISA"],
+  "isaCisc": ["CISC (x86 / 16-бит)","CISC (x86 / 16-bit)"],
+  "isaCisc32": ["32-бит CISC (68k)","32-bit CISC (68k)"],
   "pipeline": ["Конвейер","Pipeline"],
   "pipeStd": ["обычный","standard"],
   "pipeDeep": ["сверхдлинный (×1,4 частоты)","hyper-pipelined (×1.4 clock)"],

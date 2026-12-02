@@ -16,15 +16,16 @@ export function Saves({ sh, bump }: { sh: Shell; bump: () => void }) {
         bump();
       }}
     >
-      <h2 className="text-accent">{t('saveLoad')}</h2>
+      <h2 className="text-accent" data-testid="saves-dialog">{t('saveLoad')}</h2>
       {rows}
       <div className="flex gap-2 mt-3 items-center">
         <label className="btn">
           {t('import')}
-          <input type="file" accept=".json,application/json" hidden onChange={(e) => onImport(e, sh, bump)} />
+          <input type="file" accept=".json,application/json" hidden data-testid="saves-import" onChange={(e) => onImport(e, sh, bump)} />
         </label>
         <button
           className="btn danger"
+          data-testid="saves-clear"
           onClick={() =>
             ask(
               sh,
@@ -43,6 +44,7 @@ export function Saves({ sh, bump }: { sh: Shell; bump: () => void }) {
         <span className="flex-1" />
         <button
           className="btn primary"
+          data-testid="saves-close"
           onClick={() => {
             sh.modal = null;
             bump();
@@ -84,6 +86,7 @@ function Slot({ n, sh, bump }: { n: number; sh: Shell; bump: () => void }) {
         {sh.S ? (
           <button
             className="btn primary"
+            data-testid={'save-here-' + n}
             onClick={() => {
               if (saveSlot(sh.S!, n)) pushToast(sh, t('saved', { n }), 'good');
               bump();
@@ -95,6 +98,7 @@ function Slot({ n, sh, bump }: { n: number; sh: Shell; bump: () => void }) {
         {s && !s.corrupt && !s.old ? (
           <button
             className="btn"
+            data-testid={'load-slot-' + n}
             onClick={() => {
               const S = safeLoad(n, sh);
               if (S) bootGame(sh, S, bump);
@@ -105,13 +109,14 @@ function Slot({ n, sh, bump }: { n: number; sh: Shell; bump: () => void }) {
           </button>
         ) : null}
         {s && !s.corrupt && !s.old ? (
-          <button className="btn" onClick={() => download(n)}>
+          <button className="btn" data-testid={'export-slot-' + n} onClick={() => download(n)}>
             {t('export')}
           </button>
         ) : null}
         {s ? (
           <button
             className="btn danger"
+            data-testid={'delete-slot-' + n}
             onClick={() => {
               deleteSlot(n);
               bump();
