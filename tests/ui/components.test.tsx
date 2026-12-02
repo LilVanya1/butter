@@ -87,6 +87,8 @@ describe('UI integration (App, tabs, research, design, saves, regulators, i18n)'
     expect(screen.getByTestId('biz-idm')).toBeInTheDocument();
     expect(screen.getByTestId('btn-spinoff-fabs')).toBeInTheDocument();
     expect(screen.getByTestId('toggle-ip-licensing')).toBeInTheDocument();
+    for (let i = 0; i < 4; i++) await user.click(screen.getByTestId('btn-sell-lines'));
+    expect(screen.getByTestId('foundry-partner')).toBeInTheDocument();
     for (const tab of TABS) {
       await user.click(screen.getByTestId(`tab-${tab}`));
       expect(document.body.textContent).not.toMatch(/\{[a-zA-Z_]+\}/);

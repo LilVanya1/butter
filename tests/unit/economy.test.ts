@@ -31,10 +31,16 @@ describe('economy, fab, loans, bankruptcy, and end-game', () => {
       pop: 1, rep: 1, avgSales: 10, noSaleDays: 0, seg: {}, peakShare: 0, heatLevel: 0, incidents: 0,
       rdCost: 1e5, monthSold: 0, invWarn: false,
     });
-    expect(dispatch(S, { t: 'sell', n: 100 }).ok).toBe(true);
+    expect(dispatch(S, { t: 'sell', n: lines0 }).ok).toBe(true);
     expect(S.fab.lines).toBe(1);
     expect(S.products[0].lines).toBe(1);
-    expect(dispatch(S, { t: 'sell', n: 1 }).ok).toBe(false);
+    expect(dispatch(S, { t: 'sell', n: 1 }).ok).toBe(true);
+    expect(S.fab.lines).toBe(0);
+    expect(S.products[0].lines).toBe(0);
+    expect(S.foundry?.bizModel).toBe('fabless');
+    const failZero = dispatch(S, { t: 'sell', n: 1 });
+    expect(failZero.ok).toBe(false);
+    expect(failZero.reason).toBe('noFabs');
   });
 
   it('loans respect loanLimit and repayLoan clamps to debt and cash', () => {

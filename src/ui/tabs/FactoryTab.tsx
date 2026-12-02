@@ -8,7 +8,7 @@ import {
 import type { BizModel, FoundryPartnerId } from '../../types/platform';
 import { Card, Kpi, Kpis } from '../chrome/Kit';
 import { dispatch } from '../game/engine';
-import { fail, useShell } from '../game/store';
+import { ask, fail, useShell } from '../game/store';
 
 export function FactoryTab() {
   const { sh, bump } = useShell();
@@ -24,7 +24,8 @@ export function FactoryTab() {
   const shortage = isFoundryShortage(S);
   const wsa = fd.wsaUntilDay !== undefined && S.day < fd.wsaUntilDay;
   const quotaDelta = Math.max(0, Math.round(quota) - fd.quotaLines);
-  const quotaDeposit = Math.round(lc * 0.08 * quotaDelta);
+  const quotaDeposit = Math.round(lc * 0.025 * quotaDelta);
+  const sellClamped = Math.min(Math.max(0, sell | 0), S.fab.lines);
 
   return (
     <>
@@ -36,7 +37,14 @@ export function FactoryTab() {
               type="button"
               data-testid={'biz-' + m}
               className={'btn text-xs ' + (fd.bizModel === m ? 'primary' : '')}
-              onClick={() => fail(sh, dispatch(S, { t: 'bizModel', mode: m }), bump)}
+              onClick={() => {
+                if (m === 'fabless' && S.fab.lines > 0) {
+                  const cash = fmtMoney(Math.round(lc * S.fab.lines * 0.65));
+                  ask(sh, t('confirmSpinoffToFabless', { n: S.fab.lines, cash }), () => fail(sh, dispatch(S, { t: 'sellAllFabs' }), bump), bump);
+                } else {
+                  fail(sh, dispatch(S, { t: 'bizModel', mode: m }), bump);
+                }
+              }}
             >
               {t('biz_' + m)}
             </button>
@@ -71,7 +79,7 @@ export function FactoryTab() {
               ))}
             </select>
             <span className="text-muted">{t('foundryQuota')}</span>
-            <input type="number" min={0} max={120} className="field w-16" value={quota} onChange={(e) => setQuota(+e.target.value)} />
+            <input type="number" min={0} max={400} className="field w-16" value={quota} onChange={(e) => setQuota(+e.target.value)} />
             <button
               type="button"
               className="btn primary text-xs"
@@ -124,9 +132,18 @@ export function FactoryTab() {
         <h3>{t('sellLines')}</h3>
         <div className="flex gap-2 items-center flex-wrap">
           <span className="text-muted">{t('sellLines')}</span>
-          <input type="number" min={1} className="field w-16" value={sell} onChange={(e) => setSell(+e.target.value)} />{' '}
-          <span className="text-muted">{t('recoup')}: {fmtMoney(lc * 0.35 * Math.max(0, sell | 0))}</span>{' '}
-          <button className="btn" onClick={() => fail(sh, dispatch(S, { t: 'sell', n: sell }), bump)}>{t('sell')}</button>
+          <input type="number" min={1} max={Math.max(1, S.fab.lines)} className="field w-16" value={sell} onChange={(e) => setSell(+e.target.value)} />{' '}
+          <span className="text-muted">{t('recoup')}: {fmtMoney(lc * 0.35 * sellClamped)}</span>{' '}
+          <button
+            type="button"
+            className="btn"
+            data-testid="btn-sell-lines"
+            disabled={S.fab.lines <= 0}
+            onClick={() => fail(sh, dispatch(S, { t: 'sell', n: sell }), bump)}
+          >
+            {t('sell')}
+          </button>
+          {S.fab.lines === 1 ? <span className="text-muted text-[11px]">{t('sellLastToFabless')}</span> : null}
         </div>
       </Card>
 

@@ -58,6 +58,25 @@ describe('Phase 3 business models (IDM / Fabless / Foundry), HBM, NPU, IP licens
     expect(JSON.parse(CT.serialize(R)).state).toEqual(JSON.parse(CT.serialize(S)).state);
   });
 
+  it('allows selling piecemeal down to the very last fab line (1 -> 0) and auto-switches to Fabless', () => {
+    const S = CT.newGame({ difficulty: 'normal', seed: 906, histRivals: false });
+    while (S.fab.lines > 1) expect(CT.dispatch(S, { t: 'sell', n: 1 }).ok).toBe(true);
+    expect(S.fab.lines).toBe(1);
+    expect(S.foundry!.bizModel).toBe('idm');
+
+    // Selling the very last line (1 -> 0) now succeeds and flips to fabless with a base quota
+    const last = CT.dispatch(S, { t: 'sell', n: 1 });
+    expect(last.ok).toBe(true);
+    expect(S.fab.lines).toBe(0);
+    expect(S.foundry!.bizModel).toBe('fabless');
+    expect(S.foundry!.quotaLines).toBeGreaterThanOrEqual(6);
+    expect(CT.dispatch(S, { t: 'sell', n: 1 }).reason).toBe('noFabs');
+
+    // Replay matches bit for bit
+    const R = CT.replay(S.setup!, S.log!, S.day);
+    expect(JSON.parse(CT.serialize(R)).state).toEqual(JSON.parse(CT.serialize(S)).state);
+  });
+
   it('earns Foundry contract revenue on leased lines and amplifies earnings during 2020-23 shortage', () => {
     const S = CT.newGame({ difficulty: 'normal', seed: 902, histRivals: false });
     // Expand to 6 lines and switch to pure Foundry leasing 4 lines

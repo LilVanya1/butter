@@ -20,7 +20,8 @@ export function expandFab(S: GameState, n: number): { ok: boolean; reason?: stri
 }
 
 export function sellFab(S: GameState, n: number): { ok: boolean; reason?: string } {
-  n = Math.min(n | 0, S.fab.lines - 1);
+  if (S.fab.lines <= 0) return { ok: false, reason: 'noFabs' };
+  n = Math.min(n | 0, S.fab.lines);
   if (n <= 0) return { ok: false };
   const r = lineCost(S) * n * 0.35;
   S.fab.lines -= n;
@@ -28,7 +29,14 @@ export function sellFab(S: GameState, n: number): { ok: boolean; reason?: string
   S.products.forEach((p) => { if (p.lines > S.fab.lines) p.lines = S.fab.lines; });
   const f = initFoundry(S);
   if (f.leasedOutLines >= S.fab.lines) f.leasedOutLines = Math.max(0, S.fab.lines - 1);
-  if (f.bizModel === 'foundry' && S.fab.lines < 2) f.bizModel = 'idm';
-  news(S, 'fab_sell', { n, cash: fmtMoney(r) });
+  if (S.fab.lines === 0) {
+    S.fab.used = 0;
+    f.bizModel = 'fabless';
+    f.quotaLines = Math.max(f.quotaLines, 6);
+    news(S, 'fab_sold_all', { n, cash: fmtMoney(r) }, 'info');
+  } else {
+    if (f.bizModel === 'foundry' && S.fab.lines < 2) f.bizModel = 'idm';
+    news(S, 'fab_sell', { n, cash: fmtMoney(r) });
+  }
   return { ok: true };
 }
