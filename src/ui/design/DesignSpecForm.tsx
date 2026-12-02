@@ -1,13 +1,16 @@
 // Design tab, part 1: the spec form (node, transistor, package, base core, sliders, toggles).
-import { L1_STEPS, L2_STEPS, L3_STEPS, } from '../../data/economy';
+import { L1_STEPS, L2_STEPS, L3_STEPS, DERIV_DAYS, L2_ONDIE_NODE } from '../../data/economy';
 import { NODES } from '../../data/nodes';
 import { PACKAGES } from '../../data/packages';
+import { COOLER_LIST } from '../../data/sockets';
 import { TRANSISTORS } from '../../data/transistors';
+import { getLang } from '../../i18n/lang';
 import { techName } from '../../i18n/names';
 import { t } from '../../i18n/t';
-import { DERIV_DAYS, L2_ONDIE_NODE } from '../../data/economy';
-import { derivLimit, nodeAvailable, clamp, fmtFreq, fmtKB, fmtMoney, fmtNum, } from '../../sim';
-import { Card, } from '../chrome/Kit';
+import { chipsetCost, derivLimit, gameYf, initPlatform, nodeAvailable, clamp, fmtFreq, fmtKB, fmtMoney, fmtNum } from '../../sim';
+import { dispatch } from '../game/engine';
+import type { CoolingId } from '../../types/platform';
+import { Card } from '../chrome/Kit';
 import { nearest, retune, Slide } from './draft';
 import type { DesignCtx } from './context';
 
@@ -195,6 +198,72 @@ export function DesignSpecForm({ c }: { c: DesignCtx }) {
         ) : (
           <p className="text-muted text-[11px]">🔒 {t('smtLocked')}</p>
         )}
+        <div className="flex gap-2 flex-wrap items-center my-2 text-xs">
+          <span className="text-muted">{t('coolingLabel')}</span>
+          <select
+            className="field"
+            data-testid="design-cooling"
+            value={d.cooling || 'box'}
+            onChange={(ev) => set({ cooling: ev.target.value as CoolingId })}
+          >
+            {COOLER_LIST.map((cl) => (
+              <option key={cl.id} value={cl.id}>{getLang() === 'ru' ? cl.nameRu : cl.nameEn}</option>
+            ))}
+          </select>
+          <span className="text-muted">{t('socketLabel')}</span>
+          <select
+            className="field"
+            data-testid="design-socket"
+            value={d.socketId || initPlatform(S).defaultSocketId}
+            onChange={(ev) => set({ socketId: +ev.target.value })}
+          >
+            {initPlatform(S).sockets.map((sk) => (
+              <option key={sk.id} value={sk.id}>
+                {sk.name} ({sk.bus.toUpperCase()}{sk.hasChipset ? ' · ★' : ''})
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            className="btn text-xs py-0.5"
+            data-testid="design-new-socket"
+            onClick={() => {
+              const r = dispatch(S, { t: 'newSocket' }) as { ok: boolean; socket?: { id: number } };
+              if (r.ok && r.socket) set({ socketId: r.socket.id });
+            }}
+          >
+            {t('newSocketBtn')}
+          </button>
+          {(() => {
+            const pf = initPlatform(S);
+            const cur = pf.sockets.find((x) => x.id === (d.socketId || pf.defaultSocketId));
+            if (!cur) return null;
+            return cur.hasChipset ? (
+              <span className="text-good text-[11px]">{t('chipsetReady')}</span>
+            ) : (
+              <button
+                type="button"
+                className="btn text-xs py-0.5"
+                onClick={() => {
+                  dispatch(S, { t: 'buildChipset', sid: cur.id });
+                  bump();
+                }}
+              >
+                {t('chipsetBuild', { cost: fmtMoney(chipsetCost(gameYf(S))) })}
+              </button>
+            );
+          })()}
+        </div>
+        <div className="flex gap-3 flex-wrap items-center my-1.5 text-xs">
+          {S.researched.arch.ss ? (
+            <label className="flex gap-1.5 items-center">
+              <input type="checkbox" checked={!!d.ocUnlocked} onChange={(ev) => set({ ocUnlocked: ev.target.checked || undefined })} /> {t('ocUnlocked')}
+            </label>
+          ) : null}
+          <label className="flex gap-1.5 items-center">
+            <input type="checkbox" checked={!!d.strictVal} onChange={(ev) => set({ strictVal: ev.target.checked || undefined })} /> {t('strictVal')}
+          </label>
+        </div>
         <p className="text-muted text-xs bg-bg2 rounded px-2.5 py-1.5">
           {t('archBonus', { list: arch.map((id) => techName('arch', id)).join(', ') || t('none'), m: am.toFixed(2) })}
           {mem ? ' · ' + t('memIface', { m: mem.name, c: mem.cores }) : ''}

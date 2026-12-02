@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { HEAT } from '../../data/economy';
-import { SEGMENTS } from '../../data/segments';
+import { activeSegments } from '../../data/segments';
 import { segName } from '../../i18n/names';
 import { techName } from '../../i18n/names';
 import { t } from '../../i18n/t';
-import { bestPrice, dateOf, fmtFreq, fmtMoney, fmtNum, fmtPct, fmtPerf, gameYear } from '../../sim';
+import { bestPrice, dateOf, fmtFreq, fmtMoney, fmtNum, fmtPct, fmtPerf, gameYear, gameYf } from '../../sim';
 import { dispatch } from '../game/engine';
 import type { GameState, Product } from '../../types/state';
 import { Bar, Card } from '../chrome/Kit';
@@ -143,8 +143,19 @@ function ProductCard({
       </p>
       <p className="text-xs">
         {t('totalSold')} {fmtNum(p.sold)} · {t('revenue')} {fmtMoney(p.revenue)} · {t('profit')} {fmtMoney(p.profit)} ·{' '}
-        {SEGMENTS.map((s) => segName(s.id) + ' ' + fmtPct((p.seg && p.seg[s.id]) || 0)).join(' · ')}
+        {activeSegments(gameYf(S)).map((s) => segName(s.id) + ' ' + fmtPct((p.seg && p.seg[s.id]) || 0)).join(' · ')}
       </p>
+      {p.status === 'sale' && ((S.platform?.secWaveFired && !S.platform.patchedIds.includes(p.id)) || S.platform?.patchedIds.includes(p.id)) ? (
+        <div className="flex gap-2 items-center text-xs my-1">
+          {S.platform?.patchedIds.includes(p.id) ? (
+            <span className="text-good text-[11px]">{t('patchedBadge')}</span>
+          ) : (
+            <button className="btn" onClick={() => { dispatch(S, { t: 'patchMicrocode', pid: p.id }); onChange(); }}>
+              {t('patchMicro')}
+            </button>
+          )}
+        </div>
+      ) : null}
       <div className="flex gap-2 items-center text-xs">
         {t('temp')} <b className={p.temp >= HEAT.l1 ? 'text-bad' : ''}>{p.temp.toFixed(0)}°C</b>{' '}
         <Bar frac={p.temp / HEAT.l3} tone={p.temp / HEAT.l3 > 0.85 ? 'red' : p.temp / HEAT.l3 > 0.7 ? 'orange' : 'green'} />{' '}

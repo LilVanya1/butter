@@ -55,8 +55,11 @@ describe('UI integration (App, tabs, research, design, saves, incidents, i18n)',
     await user.click(screen.getByTestId('view-tree'));
     expect(screen.getByTestId('tech-tree')).toBeInTheDocument();
 
-    // Design tab: co-development on 6um (actively researching), launch a CPU project and verify Progress tab shows it
+    // Design tab: co-development on 6um (actively researching), verify 6-axis SVG radar renders, launch a CPU project
     await user.click(screen.getByTestId('tab-design'));
+    expect(screen.getByTestId('design-radar')).toBeInTheDocument();
+    expect(screen.getByTestId('design-cooling')).toBeInTheDocument();
+    expect(screen.getByTestId('design-socket')).toBeInTheDocument();
     await user.selectOptions(screen.getByTestId('design-node'), '6um');
     expect((screen.getByTestId('design-node') as HTMLSelectElement).value).toBe('6um');
     await user.click(screen.getByTestId('design-start'));

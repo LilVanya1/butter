@@ -4,7 +4,7 @@ import { attractParts, type Offer } from '../../sim';
 
 // 0.0.2b: «why this share» — the attractiveness factors of your best chip against the segment leader
 // (or the runner-up when you lead). Share ∝ total^2.2, so a ×0.8 factor costs about 40% of the share.
-const KEYS = ['perf', 'price', 'power', 'heat', 'brand', 'novelty', 'x86', 'feat', 'rep', 'boost'] as const;
+const KEYS = ['perf', 'price', 'power', 'heat', 'brand', 'novelty', 'x86', 'feat', 'platform', 'ecosystem', 'reliability', 'rep', 'boost'] as const;
 
 export function WhyShare({ seg, rows, yf }: { seg: SegmentDef; rows: { o: Offer; w: number }[]; yf: number }) {
   const mine = rows.find((r) => r.o.owner === 'you');

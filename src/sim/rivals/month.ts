@@ -1,5 +1,5 @@
 import { DEMAND } from '../../data/demand';
-import { SEGMENTS } from '../../data/segments';
+import { activeSegments, segShare } from '../../data/segments';
 import type { GameState } from '../../types/state';
 import { diff } from '../economy/books';
 import { fmtMoney } from '../format';
@@ -27,7 +27,7 @@ export function rivalsMonthly(S: GameState, yf: number): void {
   S.rivals.forEach((r) => {
     if (r.hist) {
       let ysh = 0;
-      SEGMENTS.forEach((sg) => { ysh += ((shares[sg.id] || {}).you || 0) * sg.share; });
+      activeSegments(yf).forEach((sg) => { ysh += ((shares[sg.id] || {}).you || 0) * segShare(sg.id, yf); });
       if (!histMonthly(S, r, yf, ysh)) return;
     }
     if (r.dead) return;
@@ -102,8 +102,9 @@ export function rivalsMonthly(S: GameState, yf: number): void {
       r.capacity *= r.util < 0.35 ? 0.85 : 0.93;
     }
     let mine = 0;
-    SEGMENTS.forEach((seg) => { const sh = shares[seg.id] || {}; mine += sh[r.id] || 0; });
-    let target = 10 + 80 * Math.sqrt(mine / SEGMENTS.length);
+    const actSegs = activeSegments(yf);
+    actSegs.forEach((seg) => { const sh = shares[seg.id] || {}; mine += sh[r.id] || 0; });
+    let target = 10 + 80 * Math.sqrt(mine / Math.max(1, actSegs.length));
     if (r.hist) target = Math.max(target, r.brandBase || 0);
     if (r.hist && S.x86 && x86Share(S, r.id) >= 1) target = Math.max(target, (r.brandBase || 0) + 6 * S.x86.fired.length);
     r.brand = clamp(r.brand + (target - r.brand) * 0.03, 0, 100);

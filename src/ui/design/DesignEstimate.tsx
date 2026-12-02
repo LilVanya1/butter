@@ -7,6 +7,7 @@ import { frontierName } from '../../data/frontier';
 import { derivLimit, fmtFreq, fmtMoney, fmtNum, fmtPct, fmtPerf, gameYear, gameYf, toNominal } from '../../sim';
 import { Card, Kpi, Kpis } from '../chrome/Kit';
 import { CostBreakdown } from '../tabs/CostBreakdown';
+import { DesignRadarSvg } from './DesignRadarSvg';
 import type { DesignCtx } from './context';
 
 export function DesignEstimate({ c }: { c: DesignCtx }) {
@@ -57,6 +58,7 @@ export function DesignEstimate({ c }: { c: DesignCtx }) {
           />
         </Kpis>
         <CostBreakdown e={e} yf={gameYf(S)} year={gameYear(S)} />
+        <DesignRadarSvg c={c} />
         <p className="text-muted text-[11px]">{t('usd2026Note')}</p>
         <ul className="list-none p-0">
           {e.warns.map((k) => (

@@ -38,3 +38,5 @@ export { clamp } from './math';
 export { evaluateBid, specFitsReq, pkgMatchesClass, rivalBenchmark } from './contracts/eval';
 export { bidContract, abandonContract } from './contracts/actions';
 export { ensureClient, initContracts } from './contracts/init';
+export { chipRadarAxes, type RadarAxes } from './market/axes';
+export { initPlatform, socketById, chipsetCost, createSocket, buildChipset, setSdkBudget, setCoopMdf, patchMicrocode, toolchainMult } from './platform/actions';

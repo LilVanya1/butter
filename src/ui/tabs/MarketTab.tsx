@@ -1,4 +1,4 @@
-import { SEGMENTS } from '../../data/segments';
+import { activeSegments, SEGMENTS } from '../../data/segments';
 import { companyName, segName } from '../../i18n/names';
 import { t } from '../../i18n/t';
 import { attract, fmtMoney, fmtNum, fmtPct, fmtPerf, frontier, gameYf, offers, rivalActive, rivalValuation, rivalVisible, segAnchor, segDemand, valuation } from '../../sim';
@@ -21,10 +21,11 @@ export function MarketTab() {
   const S = sh.S!;
   const yf = gameYf(S);
   const list = offers(S, yf);
+  const segs = activeSegments(yf);
   return (
     <>
       <div className="grid lg:grid-cols-2 gap-3">
-        {SEGMENTS.map((seg) => {
+        {segs.map((seg) => {
           const rows = list.map((o) => ({ o, w: Math.pow(attract(seg, o, yf), SHARP) })).sort((a, b) => b.w - a.w);
           const W = rows.reduce((a, b) => a + b.w, 0);
           return (

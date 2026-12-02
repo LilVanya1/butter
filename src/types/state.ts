@@ -1,4 +1,5 @@
 import type { ContractsState } from './contracts';
+import type { PlatformState } from './platform';
 import type { DesignEval, DesignSpec } from './design';
 import type { Command } from './commands';
 import type { FunState, Incident, X86State, X86Suit } from './extras';
@@ -246,6 +247,7 @@ export interface GameState {
   x86?: X86State;
   fun?: FunState;
   contracts?: ContractsState;
+  platform?: PlatformState;
   taxLoss?: number;
   inventoryValue?: number;
   _events: SimEvent[];

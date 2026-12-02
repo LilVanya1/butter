@@ -1,5 +1,6 @@
 import { NODES } from '../../data/nodes';
-import { SEGMENTS } from '../../data/segments';
+import { activeSegments } from '../../data/segments';
+import { gameYf } from '../calendar';
 import type { SegmentId } from '../../types/ids';
 import type { GameState, Rival } from '../../types/state';
 import { segAnchor } from '../design/price';
@@ -52,7 +53,7 @@ export function rivalLaunch(S: GameState, r: Rival, yf: number, segId: SegmentId
 }
 
 export function pickSegment(S: GameState): SegmentId {
-  return pick(S, SEGMENTS).id;
+  return pick(S, activeSegments(gameYf(S))).id;
 }
 
 export { rivalCapexPerUnit };

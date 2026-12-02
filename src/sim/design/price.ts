@@ -1,4 +1,4 @@
-import { PRICE_REF, SEGMENTS } from '../../data/segments';
+import { activeSegments, PRICE_REF } from '../../data/segments';
 import { frontierChipAt, type FrontierChip } from '../../data/frontier';
 import { segById } from '../../data/lookup';
 import type { SegmentDef } from '../../data/types';
@@ -20,13 +20,14 @@ export function segAnchor(seg: SegmentDef, yf: number): number {
 
 export function bestSegment(perf: number, yf: number): SegmentId {
   const fr = frontier(yf);
+  const segs = activeSegments(yf);
   let best = 0;
   let bd = 1e9;
-  SEGMENTS.forEach((s, i) => {
+  segs.forEach((s, i) => {
     const d = Math.abs(Math.log(perf / (fr * s.perfRel)));
     if (d < bd) { bd = d; best = i; }
   });
-  return SEGMENTS[best].id;
+  return segs[best].id;
 }
 
 export function suggestPrice(perf: number, unitCost: number, yf: number): number {

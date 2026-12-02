@@ -1,4 +1,4 @@
-import { SEGMENTS } from '../../data/segments';
+import { segShare, SEGMENTS } from '../../data/segments';
 import { worldEventOf } from '../../data/world';
 import { HEAT } from '../../data/economy';
 import { t } from '../../i18n/t';
@@ -23,10 +23,12 @@ export function OverviewTab() {
   const alerts = alertList(S);
   const best = sale.slice().sort((a, b) => b.avgSales * b.price - a.avgSales * a.price)[0];
   const tot: Record<string, number> = {};
+  const yf = gameYf(S);
   SEGMENTS.forEach((seg) => {
     const s = S.lastShares[seg.id] || {};
+    const shW = segShare(seg.id, yf);
     Object.keys(s).forEach((k) => {
-      tot[k] = (tot[k] || 0) + s[k] * seg.share;
+      tot[k] = (tot[k] || 0) + s[k] * shW;
     });
   });
   const items = ['you', ...S.rivals.filter(rivalActive).map((r) => r.id)].map((id) => ({

@@ -8,7 +8,7 @@ import * as CT from '../src/sim/index.ts';
 import { VERSION, SAVE_FORMAT } from '../src/data/meta.ts';
 import { HIST_COMPANIES } from '../src/data/history/companies.ts';
 import { HIST_CHIPS } from '../src/data/history/chips.ts';
-import { SEGMENTS } from '../src/data/segments.ts';
+import { SEGMENTS, segShare } from '../src/data/segments.ts';
 import { FRONTIER_CHIPS, frontierChipAt } from '../src/data/frontier.ts';
 import { WORLD_EVENTS, LEGACY_WORLD_INDEX, worldEventById } from '../src/data/world.ts';
 import { frontier } from '../src/sim/design/price.ts';
@@ -44,7 +44,7 @@ function play(difficulty: Diff, seed: number, mode: BotMode, untilYear = 9999, h
       if (y - 1 >= 1990 && y - 1 <= 1998) {
         const sh = (S as any).lastShares || {};
         era.n++; era.emb += (sh.emb || {}).you || 0;
-        for (const sg of SEGMENTS) era.all += ((sh[sg.id] || {}).you || 0) * sg.share;
+        for (const sg of SEGMENTS) era.all += ((sh[sg.id] || {}).you || 0) * segShare(sg.id, y - 1);
       }
     }
   }
@@ -178,10 +178,10 @@ console.log('Fun (0.0.3b)');
   check('fun hash is deterministic and in [0, 1)', fh1 === fh2 && fh1 >= 0 && fh1 < 1);
 }
 
-console.log('Full games to 2030 (expected 0.0.4b Phase 0 scores)');
+console.log('Full games to 2030 (expected 0.0.4b Phase 2 scores)');
 const games: [Diff, number, BotMode, string, number][] = quick
-  ? [['normal', 12345, 'bot', 'end', 4192068]]
-  : [['normal', 12345, 'bot', 'end', 4192068], ['easy', 7, 'bot', 'end', 5000876], ['hard', 2026, 'bot', 'end', 3483884], ['normal', 7, 'naive', 'bankrupt', 2565]];
+  ? [['normal', 12345, 'bot', 'end', 2701744]]
+  : [['normal', 12345, 'bot', 'end', 2701744], ['easy', 7, 'bot', 'end', 3241351], ['hard', 2026, 'bot', 'end', 2059438], ['normal', 7, 'naive', 'bankrupt', 2525]];
 let normalGame: GameState | null = null;
 for (const [d, seed, mode, reason, score] of games) {
   const r = play(d, seed, mode);

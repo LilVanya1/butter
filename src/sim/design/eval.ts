@@ -1,5 +1,6 @@
 import { memCapMHz } from '../../data/memory';
 import { DESIGN_DAYS, DESIGN_GRACE, DESIGN_HALF_LIFE, L2_EXT_EFF, L2_ONDIE_NODE, SRAM_KB_COST, SW_CORES, WAFERS_PER_LINE_MONTH } from '../../data/economy';
+import { coolerById } from '../../data/sockets';
 import { TYPICAL_AREA } from '../../data/demand';
 import { lineOpexNode } from '../economy/fab';
 import { HEAT } from '../../data/economy';
@@ -105,10 +106,13 @@ export function evalDesign(spec: DesignSpec, yf: number, waferMM?: number): Desi
   if (r > 1) vmult += 3 * (r - 1);
   // 0.0.4b: chiplet I/O die & bridge static power (+18 W, easing to 10 W in late bridge era >= 2024).
   const iodPower = pkg.chiplet ? (yf >= 2024 ? 10 : 18) : 0;
-  let power = dyn * vmult * (1 + trans.leak) * (1 + archPow) * (smt ? 1.08 : 1) * mods.pmult + iodPower;
+  const ocMult = spec.ocUnlocked ? 1.12 : 1;
+  let power = dyn * vmult * (1 + trans.leak) * (1 + archPow) * (smt ? 1.08 : 1) * mods.pmult * ocMult + iodPower;
   power = Math.max(power, 0.05);
-  let temp = 25 + power * pkg.rth;
-  if (power > pkg.maxPow) { temp += (power - pkg.maxPow) * pkg.rth * 0.5; warns.push('pkgPower'); }
+  const cool = spec.cooling ? coolerById(spec.cooling) : null;
+  const rthMult = cool ? cool.rthMult : 1;
+  let temp = 25 + power * pkg.rth * rthMult;
+  if (power > pkg.maxPow) { temp += (power - pkg.maxPow) * pkg.rth * rthMult * 0.5; warns.push('pkgPower'); }
   if (r > 1) warns.push('overclock');
 
   const yc = yieldAndCost({ node: spec.node, trans: spec.trans, pkg: spec.pkg, freq, area, fmult: mods.fmult, d0mult: mods.d0mult }, yf, waferMM);
@@ -119,14 +123,14 @@ export function evalDesign(spec: DesignSpec, yf: number, waferMM?: number): Desi
   const cx = Math.log(Math.max(repT, 1000)) / Math.LN10;
   const tRef = node.density * 100;
   const designAge = Math.max(0.25, Math.pow(0.5, Math.max(0, yf - node.year - DESIGN_GRACE) / DESIGN_HALF_LIFE));
-  const featCost = (spec.fpu ? 0.05 : 0) + (spec.igpu ? 0.25 : 0) + (spec.pipe === 'deep' ? 0.1 : 0) + (spec.isa === 'cisc32' ? 0.15 : 0);
+  const featCost = (spec.fpu ? 0.05 : 0) + (spec.igpu ? 0.25 : 0) + (spec.pipe === 'deep' ? 0.1 : 0) + (spec.isa === 'cisc32' ? 0.15 : 0) + (spec.strictVal ? 0.08 : 0);
   const sizeScale = Math.max(node.nm < 22 ? 0.48 : 0.25, Math.pow(repT / cores / tRef, 0.45));
   const rdCost = designAge * node.designRef * sizeScale * (1 + 0.15 * Math.log2(cores)) * (1 + 0.03 * arch.length) * (1 + 0.05 * (spec.l3 > 0 ? 1 : 0) + 0.03 * (spec.l2 > 0 ? 1 : 0)) * (1 + featCost);
   const fabPerWafer = lineOpexNode(node, yf) / (WAFERS_PER_LINE_MONTH / 30);
   // 0.0.2b: realistic schedules (386 ≈ 3.5 years, Pentium ≈ 4); legacy specs keep the 0.0.1b formula.
   const rdDays = legacy
     ? Math.min(720, Math.round(170 + 48 * Math.max(0, cx - 3.3) + 4 * Math.sqrt(cores - 1) * 3 + 5 * arch.length))
-    : designDays(repT, node.density, yf, cores, featCost * 0.4);
+    : designDays(repT, node.density, yf, cores, featCost * 0.4 + (spec.strictVal ? 0.15 : 0));
 
   return {
     transistors: repT, perf, ipc: ipc * memPenalty * smtMult * chipletPenalty, power, temp,
@@ -135,6 +139,6 @@ export function evalDesign(spec: DesignSpec, yf: number, waferMM?: number): Desi
     goodPerWafer: yc.goodPerWafer,
     rdCost, rdDays, fmax, fabPerWafer, fullUnitCost: yc.unitCost + fabPerWafer / Math.max(0.01, yc.goodPerWafer), freqRatio: r, memPenalty,
     errors, warns, segment: bestSegment(perf, yf), suggestedPrice: suggestPrice(perf, yc.unitCost, yf),
-    fmaxBase, memLag: lag, bwPenalty, isaMult, extCacheCost, l2Ext, chipletPenalty, iodPower,
+    fmaxBase, memLag: lag, bwPenalty, isaMult, extCacheCost, l2Ext, chipletPenalty, iodPower, coolingCost: cool ? cool.cost : 0,
   };
 }

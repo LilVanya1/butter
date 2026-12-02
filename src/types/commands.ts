@@ -33,6 +33,11 @@ export type Command =
   | { t: 'endless' }
   | { t: 'incident'; c: string }
   | { t: 'bidContract'; bid: ContractBidInput }
-  | { t: 'abandonContract'; cid: number };
+  | { t: 'abandonContract'; cid: number }
+  | { t: 'sdkBudget'; v: number }
+  | { t: 'coopMdf'; on: boolean }
+  | { t: 'newSocket'; name?: string }
+  | { t: 'buildChipset'; sid: number }
+  | { t: 'patchMicrocode'; pid: number };
 
 export type CommandType = Command['t'];

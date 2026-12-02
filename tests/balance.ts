@@ -7,7 +7,7 @@ import { spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as CT from '../src/sim/index.ts';
-import { SEGMENTS } from '../src/data/segments.ts';
+import { SEGMENTS, segShare } from '../src/data/segments.ts';
 import { makeBot, type BotMode } from './bot.ts';
 
 const arg = (k: string, d: string) => { const i = process.argv.indexOf('--' + k); return i >= 0 ? process.argv[i + 1] : d; };
@@ -39,7 +39,7 @@ function game(diff: string, seed: number, mode: BotMode) {
       if (di >= 0) { dec[di].rd += rd - rd0; dec[di].rev += rev - rev0; dec[di].res += S.stats.researchSpent - rs0; }
       rd0 = rd; rev0 = rev; rs0 = S.stats.researchSpent;
       const sh = S.lastShares || {};
-      let all = 0; for (const sg of SEGMENTS) all += ((sh[sg.id] || {}).you || 0) * sg.share;
+      let all = 0; for (const sg of SEGMENTS) all += ((sh[sg.id] || {}).you || 0) * segShare(sg.id, y - 1);
       if (y - 1 >= 1990 && y - 1 <= 1998) { era += all; eraN++; }
       if (y - 1 >= 2013 && y - 1 <= 2025) { era2 += all; era2N++; }
       if (y % 10 === 0) staffAt[y] = Math.round(S.rnd?.staff || 0);

@@ -29,4 +29,8 @@ export const FEATS: FeatTech[] = [
     desc: 'Стена памяти ×1,3, меньше потерь от старой памяти', descEn: 'Memory wall ×1.3, smaller old-memory penalty', src: 'AMD Athlon 64 / Opteron, 2003' },
   { id: 'igpu', name: 'Integrated graphics', nameRu: 'Встроенная графика', year: 2007, ship: 2010, cost: 400e6, days: 280, toggle: true,
     desc: '25 % транзисторов; бюджетный +12 %, средний +6 % спроса', descEn: '25% of transistors; budget +12%, mid +6% demand', src: 'Intel Clarkdale 2010, Sandy Bridge 2011' },
+  { id: 'nx', name: 'NX-bit / Memory Guard', nameRu: 'NX-бит / защита памяти', year: 2001, ship: 2004, cost: 120e6, days: 200,
+    desc: 'Аппаратная защита от переполнения стека и вирусов (серверы +)', descEn: 'Hardware non-executable page bit and memory safety (server +)', src: 'AMD K8 / Intel XD 2004' },
+  { id: 'sec', name: 'Speculation Barrier', nameRu: 'Аппаратная защита спекуляции', year: 2018, ship: 2020, cost: 550e6, days: 240, req: 'nx',
+    desc: 'Защита от спекулятивных утечек (Spectre/Meltdown) без потери IPC', descEn: 'Silicon mitigations against speculative side-channels without heavy microcode penalty', src: 'Zen 3 / Cascade Lake / Golden Cove' },
 ];

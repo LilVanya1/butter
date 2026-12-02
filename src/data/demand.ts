@@ -6,4 +6,4 @@ export const CAPEX_WSPM: [number, number][] = [[1971,15000],[1980,40000],[1990,1
 
 export const TYPICAL_AREA: [number, number][] = [[1971,14],[1978,33],[1985,100],[1993,200],[2000,130],[2010,200],[2020,160],[2030,160]];
 
-export const SEG_AREA_K: Record<string, number> = {"high":1,"mid":0.6,"low":0.35,"emb":0.15};
+export const SEG_AREA_K: Record<string, number> = { high: 1, mid: 0.6, low: 0.35, laptop: 0.45, server: 1.25, mobile: 0.25, emb: 0.15 };

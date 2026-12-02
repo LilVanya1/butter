@@ -1,4 +1,4 @@
-import { PRICE_REF, SEGMENTS } from '../../data/segments';
+import { activeSegments, PRICE_REF } from '../../data/segments';
 import type { GameState, Product } from '../../types/state';
 import { gameYf } from '../calendar';
 import { x86Mult, x86Share } from '../x86/bonus';
@@ -23,7 +23,7 @@ export function estimateDemand(S: GameState, prod: DemandProbe, exclude?: { id?:
     x86: prod.spec && prod.spec.isa === 'risc' ? 1 : x86Mult(S, x86Share(S, 'you'), yf),
     fx: prod.spec ? appealVec(prod.spec, yf) : undefined,
   };
-  SEGMENTS.forEach((seg) => {
+  activeSegments(yf).forEach((seg) => {
     let W = 0;
     list.forEach((o) => { if (o.p !== skip) W += Math.pow(attract(seg, o, yf), SHARP); });
     const w = Math.pow(attract(seg, me, yf), SHARP);

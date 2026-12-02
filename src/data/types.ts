@@ -153,6 +153,7 @@ export interface SegmentDef {
   perfExp: number;
   /** 0.0.2b: how much of the over-spec bonus this segment pays for (1 = all) */
   overK?: number;
+  minYear?: number;
 }
 
 export interface MarketingTier {

@@ -1,4 +1,5 @@
 import type { SegmentId } from './ids';
+import type { CoolingId } from './platform';
 
 export interface DesignSpec {
   name?: string;
@@ -19,6 +20,11 @@ export interface DesignSpec {
   pipe?: 'normal' | 'deep';
   fpu?: boolean;
   igpu?: boolean;
+  /** 0.0.4b platform & validation choices */
+  cooling?: CoolingId;
+  socketId?: number;
+  ocUnlocked?: boolean;
+  strictVal?: boolean;
   /** 0.0.2b: derivative of this shipped product (same core: shrink, clock bump, cache/budget cut) */
   base?: number;
   /** 0.0.2b, stamped from research at design start (absent = legacy save, no gating) */
@@ -76,4 +82,5 @@ export interface DesignEval extends YieldCost {
   /** 0.0.4b chiplet interconnect IPC multiplier & static I/O die power */
   chipletPenalty?: number;
   iodPower?: number;
+  coolingCost?: number;
 }

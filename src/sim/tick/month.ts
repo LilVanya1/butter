@@ -1,6 +1,7 @@
 import { END_YEAR } from '../../data/meta';
-import { SEGMENTS } from '../../data/segments';
+import { segShare, SEGMENTS } from '../../data/segments';
 import { TAX_RATE } from '../../data/economy';
+import { platformMonthly } from '../platform/actions';
 import type { GameState, MonthBucket } from '../../types/state';
 import { gameYf } from '../calendar';
 import { clamp } from '../math';
@@ -27,6 +28,12 @@ export function overallShare(S: GameState, who: string): number {
     Object.keys(s).forEach((k) => { tot += s[k]; if (k === who) me += s[k]; });
   });
   return tot > 0 ? me / tot : 0;
+}
+
+export function weightedShare(S: GameState, shares: Record<string, Record<string, number>>, who: string, yf = gameYf(S)): number {
+  let ysh = 0;
+  SEGMENTS.forEach((sg) => { ysh += ((shares[sg.id] || {})[who] || 0) * segShare(sg.id, yf); });
+  return ysh;
 }
 
 export function snapshot(S: GameState): void {
@@ -98,6 +105,7 @@ export function monthEnd(S: GameState, prev: { y: number; m: number }): void {
   if (S.shareHist.length > 800) S.shareHist.shift();
   S.segStats = {};
   snapshot(S);
+  platformMonthly(S, yf);
   funMonthly(S);
 }
 

@@ -1,4 +1,4 @@
-import { SEGMENTS } from '../../data/segments';
+import { activeSegments } from '../../data/segments';
 import type { GameState } from '../../types/state';
 import { gameYf } from '../calendar';
 import { spend } from '../economy/spend';
@@ -18,7 +18,8 @@ export function marketDay(S: GameState, yf = gameYf(S)): void {
   const rl = royaltyRate(S);
   const list = offers(S, yf);
   const rivalWant: Record<string, number> = {};
-  SEGMENTS.forEach((seg) => {
+  const activeSegs = activeSegments(yf);
+  activeSegs.forEach((seg) => {
     const D = segDemand(S, seg, yf);
     let W = 0;
     const ws = list.map((o) => { const w = Math.pow(attract(seg, o, yf), SHARP); W += w; return w; });
@@ -54,7 +55,8 @@ export function marketDay(S: GameState, yf = gameYf(S)): void {
       p.seg = o.share || {};
       p.segWant = o.segWant;
       const ratio = (o.want || 0) > 0 ? units / (o.want || 1) : 0;
-      SEGMENTS.forEach((seg) => { addSeg(S, seg.id, 'you', (o.segWant?.[seg.id] || 0) * ratio); });
+      const activeSegs = activeSegments(yf);
+  activeSegs.forEach((seg) => { addSeg(S, seg.id, 'you', (o.segWant?.[seg.id] || 0) * ratio); });
     } else {
       rivalWant[o.owner] = (rivalWant[o.owner] || 0) + (o.want || 0);
     }
@@ -72,6 +74,7 @@ export function marketDay(S: GameState, yf = gameYf(S)): void {
     r.util = Math.min(1.5, tot / r.capacity);
     o.q.sold += units;
     o.q.seg = o.share || {};
-    SEGMENTS.forEach((seg) => { addSeg(S, seg.id, r.id, ((o.segWant || {})[seg.id] || 0) * ratio); });
+    const activeSegs = activeSegments(yf);
+  activeSegs.forEach((seg) => { addSeg(S, seg.id, r.id, ((o.segWant || {})[seg.id] || 0) * ratio); });
   });
 }

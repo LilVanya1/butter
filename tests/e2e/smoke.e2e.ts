@@ -54,8 +54,11 @@ test('worker mode, all 10 tabs (ru/en), research, design, charts, and responsive
   await expect(page.getByTestId('chronology')).toBeVisible();
   await page.getByTestId('view-tree').click();
 
-  // Design CPU + check Progress badge
+  // Design CPU + verify 6-axis SVG radar & cooling/socket controls + check Progress badge
   await page.getByTestId('tab-design').click();
+  await expect(page.getByTestId('design-radar')).toBeVisible();
+  await expect(page.getByTestId('design-radar').locator('polygon')).toHaveCount(5);
+  await expect(page.getByTestId('design-cooling')).toBeVisible();
   await page.getByTestId('design-start').click();
   await expect(page.getByTestId('tab-progress')).toContainText('1');
 

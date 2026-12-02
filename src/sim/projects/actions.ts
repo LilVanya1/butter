@@ -13,6 +13,7 @@ import { bestPrice, estimateDemand } from '../market/price';
 import { stampSpec } from '../research/actions';
 import { news } from '../tick/news';
 import { contractOnLaunch } from '../contracts/actions';
+import { onPlatformProductShip } from '../platform/actions';
 
 function logicPerCore(spec: DesignSpec, T: number): number {
   return T * (spec.igpu ? 0.75 : 1) / Math.max(1, spec.cores);
@@ -107,6 +108,7 @@ export function releaseProduct(S: GameState, p: Project): void {
   prod.avgSales = Math.max(1, estimateDemand(S, prod) * 0.8);
   S.products.push(prod);
   S.stats.cpusDeveloped++;
+  onPlatformProductShip(S, prod);
   contractOnLaunch(S, p, prod);
   news(S, 'launch', { name: prod.name, perf: fmtPerf(prod.perf), price: fmtMoney(prod.price) }, 'good');
   S._events.push({ type: 'toast', k: 'toast_launch', p: { name: prod.name } });

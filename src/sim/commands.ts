@@ -13,6 +13,7 @@ import { newGame } from './tick/new-game';
 import { step } from './tick/day';
 import { resolveIncident, unlock } from './fun';
 import { abandonContract, bidContract } from './contracts/actions';
+import { buildChipset, createSocket, patchMicrocode, setCoopMdf, setSdkBudget } from './platform/actions';
 
 export type CmdResult = { ok: boolean; reason?: string; [k: string]: unknown };
 
@@ -44,10 +45,15 @@ function apply(S: GameState, c: Command): CmdResult {
     case 'incident': return resolveIncident(S, c.c);
     case 'bidContract': return bidContract(S, c.bid);
     case 'abandonContract': return abandonContract(S, c.cid);
+    case 'sdkBudget': setSdkBudget(S, c.v); return { ok: true };
+    case 'coopMdf': return setCoopMdf(S, c.on);
+    case 'newSocket': return createSocket(S, c.name);
+    case 'buildChipset': return buildChipset(S, c.sid);
+    case 'patchMicrocode': return patchMicrocode(S, c.pid);
   }
 }
 
-const SETTERS: Partial<Record<Command['t'], true>> = { rdBudget: true, invest: true, price: true, lines: true };
+const SETTERS: Partial<Record<Command['t'], true>> = { rdBudget: true, invest: true, price: true, lines: true, sdkBudget: true };
 function sameTarget(a: Command, b: Command): boolean {
   return (a as { pid?: number }).pid === (b as { pid?: number }).pid;
 }
@@ -87,6 +93,7 @@ const NAMES: Record<Command['t'], string> = {
   price: 'cmd_price', lines: 'cmd_lines', disc: 'cmd_disc', resume: 'cmd_resume', delete: 'cmd_delete', campaign: 'cmd_campaign',
   expand: 'cmd_expand', sell: 'cmd_sell', loan: 'cmd_loan', repay: 'cmd_repay', x86: 'cmd_x86', endless: 'cmd_endless', incident: 'cmd_incident',
   bidContract: 'cmd_bidContract', abandonContract: 'cmd_abandonContract',
+  sdkBudget: 'cmd_sdkBudget', coopMdf: 'cmd_coopMdf', newSocket: 'cmd_newSocket', buildChipset: 'cmd_buildChipset', patchMicrocode: 'cmd_patchMicrocode',
 };
 export function commandKey(c: Command): string {
   return NAMES[c.t];

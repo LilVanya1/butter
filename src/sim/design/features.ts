@@ -83,17 +83,29 @@ export function featErrors(spec: DesignSpec): string[] {
  *  - iGPU: budget ×1.12, mid ×1.06 from 2010 (no discrete card needed).
  */
 export function appealVec(spec: DesignSpec, yf: number): Record<SegmentId, number> {
-  const v: Record<SegmentId, number> = { high: 1, mid: 1, low: 1, emb: 1 };
+  const v: Record<SegmentId, number> = { high: 1, mid: 1, low: 1, laptop: 1, server: 1, mobile: 1, emb: 1 };
   if (!spec.feat) return v;
+  const hasX64 = !!(spec.arch && spec.arch.includes('x64'));
   if (spec.fpu) { if (yf < 1991) v.high *= 1.06; }
-  else if (yf >= 1991) { v.high *= 0.8; v.mid *= 0.9; }
+  else if (yf >= 1991) { v.high *= 0.8; v.mid *= 0.9; v.laptop *= 0.85; v.server *= 0.8; }
   if (spec.isa === 'risc') {
     v.high *= yf < 2000 ? 1.1 : yf < 2005 ? 1.1 - 0.02 * (yf - 2000) : 1;
     v.emb *= 1.15;
+    v.mobile *= 1.25;
     const pc = yf >= 1981 && yf < 2010 ? 0.9 : yf >= 2010 ? 1.05 : 1;
     v.mid *= pc; v.low *= pc;
+    v.laptop *= yf >= 2020 ? 1.08 : yf >= 2005 ? 0.9 : 0.95;
+  } else if (yf >= 2007) {
+    v.mobile *= 0.8;
   }
   if (spec.pipe === 'deep' && yf >= 2000 && yf < 2006) { v.mid *= 1.12; v.low *= 1.12; }
-  if (spec.igpu && yf >= 2010) { v.low *= 1.12; v.mid *= 1.06; }
+  if (spec.igpu) {
+    if (yf >= 2009) { v.low *= 1.12; v.mid *= 1.06; v.laptop *= 1.18; v.mobile *= 1.15; }
+  } else if (yf >= 2010) {
+    v.laptop *= 0.84;
+    v.mobile *= 0.8;
+  }
+  if (yf >= 2006 && !hasX64) { v.server *= 0.72; v.high *= 0.85; v.mid *= 0.92; }
+  if (spec.ocUnlocked) v.high *= 1.12;
   return v;
 }

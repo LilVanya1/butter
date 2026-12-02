@@ -21,6 +21,7 @@ const specArb = fc.record({
   l1: pick(L1_STEPS), l2: pick(L2_STEPS), l3: pick(L3_STEPS), smt: fc.boolean(),
   arch: fc.subarray(ARCH.map((a) => a.id)), feat: fc.subarray(FEATS.map((f) => f.id)), mem: pick(MEMGENS.map((m) => m.id)),
   isa: fc.constantFrom(undefined, 'cisc32' as const, 'risc' as const), pipe: fc.constantFrom(undefined, 'deep' as const), fpu: fc.boolean(), igpu: fc.boolean(),
+  cooling: fc.constantFrom(undefined, 'passive' as const, 'box' as const, 'tower' as const), ocUnlocked: fc.boolean(), strictVal: fc.boolean(),
   proc: fc.constant([] as string[]),
 });
 

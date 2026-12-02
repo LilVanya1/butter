@@ -9,7 +9,8 @@ import { ARCH } from '../../src/data/arch';
 import { MEMGENS } from '../../src/data/memgen';
 import { FEATS } from '../../src/data/features';
 import { PROCS } from '../../src/data/process';
-import { SEGMENTS, PRICE_REF } from '../../src/data/segments';
+import { SEGMENTS, PRICE_REF, segShare } from '../../src/data/segments';
+import { BUS_GENS, COOLER_LIST } from '../../src/data/sockets';
 import { DEMAND, CAPEX_WSPM } from '../../src/data/demand';
 import { DESIGN_DAYS, SRAM_KB_COST } from '../../src/data/economy';
 import { CPI } from '../../src/data/cpi';
@@ -29,7 +30,7 @@ const year = z.number().int().min(1960).max(2035);
 const money = z.number().nonnegative().finite();
 const days = z.number().int().nonnegative().max(3000);
 const mult = z.number().positive().max(3);
-const segId = z.enum(['high', 'mid', 'low', 'emb']);
+const segId = z.enum(['high', 'mid', 'low', 'laptop', 'server', 'mobile', 'emb']);
 const nonEmpty = z.string().min(1);
 
 const Node = z.object({
@@ -181,7 +182,12 @@ describe('chains and cross-references', () => {
   });
   it('segments: shares sum to 1, elasticities sane', () => {
     expect(SEGMENTS.reduce((a, s) => a + s.share, 0)).toBeCloseTo(1, 6);
+    for (const yf of [1971, 1985, 1992, 1998, 2008, 2024]) {
+      expect(SEGMENTS.reduce((a, s) => a + segShare(s.id, yf), 0)).toBeCloseTo(1, 6);
+    }
     for (const s of SEGMENTS) { expect(s.elast).toBeGreaterThan(0.3); expect(s.elast).toBeLessThan(3); expect(s.overK ?? 1).toBeLessThanOrEqual(1); }
+    expect(COOLER_LIST.length).toBe(3);
+    expect(BUS_GENS.length).toBe(4);
   });
   it('interpolation tables are strictly sorted by year and positive', () => {
     for (const t of [DESIGN_DAYS, SRAM_KB_COST, CPI, DEMAND, CAPEX_WSPM, PRICE_REF]) {
