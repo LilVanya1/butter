@@ -11,7 +11,7 @@ import { takeLoan, repayLoan } from './finance/actions';
 import { licenseX86 } from './x86/player';
 import { newGame } from './tick/new-game';
 import { step } from './tick/day';
-import { resolveIncident, unlock } from './fun';
+import { resolveIncident, unlock } from './achievements';
 import { abandonContract, bidContract } from './contracts/actions';
 import { leaseLines, orderFoundry, sellAllFabs, setBizModel, setFoundryPartner, toggleIpLicensing } from './foundry/actions';
 import { buildChipset, createSocket, patchMicrocode, setCoopMdf, setSdkBudget } from './platform/actions';

@@ -112,7 +112,7 @@ describe('worker-engine bridge and Zustand store', () => {
     expect(await engine.engineStep(1)).toBe(false);
   });
 
-  it('applyEvents handles incident pause, annual autosave, and gameOver', () => {
+  it('applyEvents handles regulator pause, annual autosave, and gameOver', () => {
     const S = newGame({ difficulty: 'normal', seed: 102, histRivals: false, name: 'EvCo', founder: 'F' });
     let capturedShell!: ReturnType<typeof store.useShell>['sh'];
     let bumpFn!: () => void;
@@ -122,7 +122,7 @@ describe('worker-engine bridge and Zustand store', () => {
     expect(capturedShell.screen).toBe('game');
     expect(capturedShell.paused).toBe(false);
 
-    store.applyEvents(capturedShell, [{ type: 'incident', id: 'fdiv' }], bumpFn);
+    store.applyEvents(capturedShell, [{ type: 'regulator', id: 'patent' }], bumpFn);
     expect(capturedShell.paused).toBe(true);
 
     capturedShell.settings.autosave = true;

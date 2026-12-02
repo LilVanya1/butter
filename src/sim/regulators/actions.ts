@@ -119,7 +119,6 @@ export function regulatorsMonthly(S: GameState, yf: number): void {
   if (
     reg.monthsOver70 >= threshold &&
     !reg.active &&
-    !S.fun?.inc &&
     reg.antitrustFired < 3 &&
     S.company.cash > 20_000_000
   ) {
@@ -135,7 +134,6 @@ export function regulatorsMonthly(S: GameState, yf: number): void {
   if (
     yf >= 1990 &&
     !reg.active &&
-    !S.fun?.inc &&
     reg.patentFired < 3 &&
     S.stats.cpusDeveloped >= 2 &&
     sh >= 0.15 &&

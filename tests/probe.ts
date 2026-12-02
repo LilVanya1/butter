@@ -1,7 +1,7 @@
 // 0.0.3b agent playtest harness: run scenarios from start, bot year, or save JSON; apply Commands; step N days;
 // emit a compact JSON summary for quick diagnosis without writing throwaway scripts.
 //   npm run probe -- --seed 12345 --diff normal --until 1985 --bot bot --step 30
-//   npm run probe -- --save tests/fixtures/save-0.0.3b-incident-1990.json --cmd '{"t":"incident","c":"keychain"}'
+//   npm run probe -- --save tests/fixtures/save-0.0.3b-incident-1990.json --step 30
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';

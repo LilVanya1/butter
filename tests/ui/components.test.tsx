@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { setLang } from '../../src/i18n/lang';
@@ -19,7 +19,7 @@ const CT = await import('../../src/sim');
 const { resetEngine } = await import('../../src/ui/game/engine');
 const { resetShell, TABS } = await import('../../src/ui/game/store');
 
-describe('UI integration (App, tabs, research, design, saves, incidents, i18n)', () => {
+describe('UI integration (App, tabs, research, design, saves, regulators, i18n)', () => {
   beforeEach(() => {
     localStorage.clear();
     setLang('ru');
@@ -100,7 +100,7 @@ describe('UI integration (App, tabs, research, design, saves, incidents, i18n)',
     expect(document.querySelectorAll('ul li').length).toBeGreaterThanOrEqual(5);
   });
 
-  it('loads a 0.0.3b save with an active scandal and resolves it', async () => {
+  it('loads a 0.0.3b save, drops the pending joke scandal, and shows the game', async () => {
     const user = userEvent.setup();
     const save = readFileSync(resolve(process.cwd(), 'tests/fixtures/save-0.0.3b-incident-1990.json'), 'utf8');
     localStorage.setItem('chipTycoon.slot.1', save);
@@ -110,15 +110,9 @@ describe('UI integration (App, tabs, research, design, saves, incidents, i18n)',
     expect(screen.getByTestId('saves-dialog')).toBeInTheDocument();
     await user.click(screen.getByTestId('load-slot-1'));
 
-    const dlg = screen.getByTestId('incident');
-    expect(dlg).toBeInTheDocument();
-    expect(dlg.textContent).toContain('4195835');
-
-    const buttons = within(dlg).getAllByRole('button');
-    const keychainBtn = buttons.find((b) => b.textContent?.toLowerCase().includes('брелоки'));
-    expect(keychainBtn).toBeDefined();
-    await user.click(keychainBtn!);
     expect(screen.queryByTestId('incident')).not.toBeInTheDocument();
+    expect(screen.getByTestId('tab-overview')).toBeInTheDocument();
+    expect(screen.getByTestId('achievements')).toBeInTheDocument();
   });
 
   it('renders RegulatorDialog for antitrust / patent suits and resolves choices cleanly', async () => {

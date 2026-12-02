@@ -8,7 +8,7 @@ export function RegulatorDialog() {
   const { sh, bump } = useShell();
   const S = sh.S;
   const reg = S?.reg?.active;
-  if (!S || !reg || sh.modal || S.fun?.inc) return null;
+  if (!S || !reg || sh.modal) return null;
   const choices = REGULATOR_CHOICES[reg.id];
 
   return (

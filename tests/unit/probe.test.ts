@@ -39,13 +39,15 @@ describe('agent playtest probe & multi-era invariants', () => {
     expect(e20.activeRivals.length).toBeGreaterThan(0);
   }, 60_000);
 
-  it('loads incident fixture save and resolves incident via probe command', () => {
+  it('loads a 0.0.3b save, drops the pending joke scandal, and keeps playing', () => {
     const { report } = runProbe({
       savePath: 'tests/fixtures/save-0.0.3b-incident-1990.json',
       cmds: [{ t: 'incident', c: 'keychain' }],
-      stepDays: 1,
+      stepDays: 30,
     });
     expect(report.fun.incident).toBeNull();
     expect(report.cmdResults[0].ok).toBe(true);
+    expect(Number.isFinite(report.cash)).toBe(true);
+    expect(report.day).toBeGreaterThan(0);
   });
 });

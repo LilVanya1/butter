@@ -7,7 +7,7 @@ import type { DesignSpec } from '../../types/design';
 import type { TechCat } from '../../types/ids';
 import type { GameState } from '../../types/state';
 import { gameYf, yearFrac } from '../calendar';
-import { funTech } from '../fun';
+import { achTech } from '../achievements';
 import { fmtMoney } from '../format';
 import { spend } from '../economy/spend';
 import { news } from '../tick/news';
@@ -208,7 +208,7 @@ export function researchDay(S: GameState): void {
     S.researched[j.cat] = S.researched[j.cat] || {};
     S.researched[j.cat][j.id] = true;
     R.done[techKey(j.cat, j.id)] = S.day;
-    funTech(S, j, techQuote(j.cat, j.id, gameYf(S)).late);
+    achTech(S, j, techQuote(j.cat, j.id, gameYf(S)).late);
     news(S, 'research_done', { cat: j.cat, id: j.id }, 'good');
     S._events.push({ type: 'toast', k: 'toast_research', p: { cat: j.cat, id: j.id } });
   }

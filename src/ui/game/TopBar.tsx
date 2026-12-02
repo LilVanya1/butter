@@ -3,21 +3,18 @@ import { t } from '../../i18n/t';
 import { capacity, fmtDate, fmtMoney, monthlyNet, saveSlot, valuation } from '../../sim';
 import { Logo } from '../chrome/Logo';
 import { SPEEDS, pushToast, useShell } from './store';
-import { moodOf } from './mood';
 
 export function TopBar() {
   const { sh, bump } = useShell();
   const S = sh.S;
   if (!S) return null;
   const net = monthlyNet(S);
-  const mood = moodOf(S);
   return (
     <header className="flex justify-between gap-2 items-center flex-wrap px-3 py-1.5 border-b border-line bg-bg/95">
       <div className="flex gap-4 flex-wrap items-center">
         <div className="flex items-center gap-1.5">
           <Logo logo={S.company.logo} size={26} letter={S.company.name[0]} />
           <b>{S.company.name}</b>
-          <span className="text-[16px] cursor-help" title={t(mood.k)}>{mood.e}</span>
         </div>
         <Stat k={t('date')} v={fmtDate(S.day)} />
         <Stat k={t('cash')} v={fmtMoney(S.company.cash)} tone={S.company.cash < 0 ? 'neg' : ''} />

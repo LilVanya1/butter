@@ -11,8 +11,6 @@ export interface Settings {
   autosave: boolean;
   slot: number;
   histRivals: boolean;
-  /** 0.0.3b: show gags/quirks/slogans in the news (achievements and incidents always show) */
-  jokes: boolean;
 }
 
 export interface SlotInfo {
@@ -84,13 +82,17 @@ export function clearAllSlots(): void {
 }
 
 export function loadSettings(): Settings {
-  const def: Settings = { lang: 'ru', autosave: true, slot: 1, histRivals: true, jokes: true };
+  const def: Settings = { lang: 'ru', autosave: true, slot: 1, histRivals: true };
   const ls = store();
   if (!ls) return def;
   try {
     const o = JSON.parse(ls.getItem(SETTINGS) || '{}') as Partial<Settings>;
-    (Object.keys(def) as (keyof Settings)[]).forEach((k) => { if (o[k] === undefined) (o as Settings)[k] = def[k] as never; });
-    return o as Settings;
+    return {
+      lang: o.lang === 'en' || o.lang === 'ru' ? o.lang : def.lang,
+      autosave: typeof o.autosave === 'boolean' ? o.autosave : def.autosave,
+      slot: typeof o.slot === 'number' ? o.slot : def.slot,
+      histRivals: typeof o.histRivals === 'boolean' ? o.histRivals : def.histRivals,
+    };
   } catch { return def; }
 }
 

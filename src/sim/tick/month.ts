@@ -16,7 +16,7 @@ import { rivalValuation } from '../rivals/cost';
 import { rivalsMonthly } from '../rivals/month';
 import { fmtMoney } from '../format';
 import { news } from './news';
-import { funMonthly, funYear, unlock } from '../fun';
+import { achMonthly, achYear, unlock } from '../achievements';
 
 export function newMonth(): MonthBucket {
   return { income: { sales: 0 }, expense: { design: 0, research: 0, lab: 0, wafers: 0, fab: 0, overhead: 0, marketing: 0, interest: 0, holding: 0, recalls: 0, expansion: 0, tax: 0 } };
@@ -110,7 +110,7 @@ export function monthEnd(S: GameState, prev: { y: number; m: number }): void {
   platformMonthly(S, yf);
   foundryMonthly(S, yf);
   regulatorsMonthly(S, yf);
-  funMonthly(S);
+  achMonthly(S);
 }
 
 export function yearEnd(S: GameState, y: number): void {
@@ -120,7 +120,7 @@ export function yearEnd(S: GameState, y: number): void {
   const pos = 1 + ranking.map((x) => x.id).indexOf('you');
   news(S, 'year_report', { y: y - 1, val: fmtMoney(ranking[pos - 1].v), pos, n: ranking.length }, 'report');
   S._events.push({ type: 'newYear', y });
-  funYear(S, y, pos);
+  achYear(S, y, pos);
   if (y >= END_YEAR && !S.gameOver && !S.endless) {
     S.gameOver = { reason: 'end', day: S.day, score: score(S), pos };
     news(S, 'game_end', {}, 'report');

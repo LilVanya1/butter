@@ -2,7 +2,6 @@
 // only, and each part subscribes to simulation snapshots on its own (see store.tsx).
 import { Dialogs } from './Dialogs';
 import { GameOverDialog } from './GameOverDialog';
-import { IncidentDialog } from './IncidentDialog';
 import { RegulatorDialog } from './RegulatorDialog';
 import { useShell } from '../game/store';
 import { NewsLog, Toasts } from '../game/NewsLog';
@@ -39,7 +38,6 @@ export function GameScreen() {
       <NewsLog />
       <Toasts />
       <Dialogs />
-      <IncidentDialog />
       <RegulatorDialog />
       {sh.modal === 'over' ? <GameOverDialog /> : null}
     </div>

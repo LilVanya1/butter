@@ -1,4 +1,4 @@
-import { funInit } from '../fun';
+import { achInit } from '../achievements';
 import { initContracts } from '../contracts/init';
 import { initFoundry } from '../foundry/actions';
 import { initPlatform } from '../platform/actions';
@@ -65,7 +65,7 @@ export function newGame(opt: NewGameOpt = {}): GameState {
   } as GameState;
   S.histRivals = opt.histRivals !== false && !!HIST_COMPANIES;
   S.realtimeFrom = 0;
-  S.fun = funInit(seed ^ 0x5eed);
+  S.fun = achInit();
   initContracts(S);
   initPlatform(S);
   initFoundry(S);

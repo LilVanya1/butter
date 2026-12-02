@@ -22,7 +22,7 @@ import { FLAVOUR, LEGACY_WORLD_INDEX, WORLD_EVENTS, worldEventById } from '../..
 import { HIST_COMPANIES } from '../../src/data/history/companies';
 import { HIST_CHIPS, histChipsOf } from '../../src/data/history/chips';
 import { X86_CLOSED, X86_EVENTS, X86_ROUTES } from '../../src/data/x86/events';
-import { ACHIEVEMENTS, ENGINEERS, GAGS, OC_COOL, OC_TAIL, QUIRKS, SLOGANS } from '../../src/data/fun';
+import { ACHIEVEMENTS } from '../../src/data/achievements';
 import { END_YEAR, LOGO_SHAPES, START_YEAR } from '../../src/data/meta';
 import { CONTRACT_CLIENTS, HIST_TENDERS } from '../../src/data/contracts';
 
@@ -218,7 +218,7 @@ describe('chains and cross-references', () => {
       line.forEach((ch, i) => { if (i) expect(ch.yf, `${c.id}:${ch.name}`).toBeGreaterThanOrEqual(line[i - 1].yf); });
     }
   });
-  it('frontier, world events, x86, difficulty and fun tables are valid', () => {
+  it('frontier, world events, x86, difficulty and achievement tables are valid', () => {
     FRONTIER_CHIPS.forEach((c, i) => {
       expect(c.mips).toBeGreaterThan(0);
       expect(FRONTIER[i][0]).toBe(c.yf);
@@ -246,22 +246,13 @@ describe('chains and cross-references', () => {
     expect(DIFFICULTY.easy.rate).toBeLessThan(DIFFICULTY.normal.rate);
     expect(DIFFICULTY.normal.rate).toBeLessThan(DIFFICULTY.hard.rate);
 
-    for (const [from, to, ru, en] of GAGS) {
-      expect(from).toBeGreaterThanOrEqual(START_YEAR);
-      expect(to).toBeLessThanOrEqual(END_YEAR);
-      expect(from).toBeLessThanOrEqual(to);
-      expect(ru.length > 0 && en.length > 0).toBe(true);
-    }
-    for (const [ru, en] of QUIRKS) {
-      expect(ru).toContain('{n}');
-      expect(en).toContain('{n}');
-    }
-    for (const pair of [...ENGINEERS, ...SLOGANS, ...OC_COOL, ...OC_TAIL]) {
-      expect(pair[0].length > 0 && pair[1].length > 0).toBe(true);
-    }
     for (const [id, row] of Object.entries(ACHIEVEMENTS)) {
       expect(row.every((s) => s.length > 0), id).toBe(true);
     }
+    expect(ACHIEVEMENTS.nice).toBeUndefined();
+    expect(ACHIEVEMENTS.k640).toBeUndefined();
+    expect(ACHIEVEMENTS.bar).toBeUndefined();
+    expect(Object.keys(ACHIEVEMENTS).length).toBeGreaterThanOrEqual(10);
 
     const HistTenderSchema = z.object({
       id: nonEmpty,

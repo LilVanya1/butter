@@ -195,12 +195,11 @@ export function applyEvents(g: Shell, ev: SimEvent[], bump: () => void) {
   const S = g.S;
   if (!S) return;
   ev.forEach((e) => {
-    const joke = (k: string) => !g.settings.jokes && (k === 'toast_slogan' || (k.indexOf('fun_') === 0 && k !== 'fun_ach' && k.indexOf('fun_inc') !== 0 && k.indexOf('fun_res') !== 0));
-    if (e.type === 'news' && !joke(e.k)) pushLog(g, { day: S.day, text: newsText(S, { day: S.day, k: e.k, p: e.p, t: e.t }), t: e.t });
-    if (e.type === 'toast' && !joke(e.k)) pushToast(g, toastText(e), e.t || '');
-    if (e.type === 'incident' || e.type === 'regulator') {
+    if (e.type === 'news') pushLog(g, { day: S.day, text: newsText(S, { day: S.day, k: e.k, p: e.p, t: e.t }), t: e.t });
+    if (e.type === 'toast') pushToast(g, toastText(e), e.t || '');
+    if (e.type === 'regulator') {
       g.paused = true;
-      pushToast(g, t(e.type === 'regulator' ? 'toast_reg' : 'toast_incident'), 'warn');
+      pushToast(g, t('toast_reg'), 'warn');
     }
     if (e.type === 'newYear' && g.settings.autosave && !S.gameOver) {
       if (saveSlot(S, g.settings.slot)) pushToast(g, t('autosaved', { n: g.settings.slot }), 'muted');
@@ -254,7 +253,7 @@ export function bootGame(g: Shell, S: GameState, bump: () => void) {
     .reverse()
     .map((n) => ({ day: n.day, text: newsText(S, n), t: n.t }));
   g.achSeen = Object.keys(S.fun?.ach || {}).length;
-  if (S.fun?.inc || S.reg?.active) g.paused = true;
+  if (S.reg?.active) g.paused = true;
   if (S._legacy) pushToast(g, t('legacySave', { v: S._legacy }), 'warn');
   if (S.gameOver && !S.endless) {
     g.paused = true;

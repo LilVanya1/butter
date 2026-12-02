@@ -9,7 +9,7 @@ import { fmtMoney } from '../format';
 import { clamp } from '../math';
 import { royaltyRate } from '../research/actions';
 import { news } from '../tick/news';
-import { unlock } from '../fun';
+import { unlock } from '../achievements';
 import { breachContract } from './actions';
 import { rivalBenchmark } from './eval';
 import { contractHash, ensureClient, initContracts, nextContractId } from './init';

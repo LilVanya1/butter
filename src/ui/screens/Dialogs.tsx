@@ -102,17 +102,6 @@ function Settings({ sh, bump }: { sh: Shell; bump: () => void }) {
         />{' '}
         {t('histRivals')} <span className="text-muted text-[11px]">({t('histRivalsSet')})</span>
       </label>
-      <label className="flex gap-2 my-2">
-        <input
-          type="checkbox"
-          defaultChecked={s.jokes !== false}
-          onChange={(e) => {
-            s.jokes = e.target.checked;
-            persistSettings(sh);
-          }}
-        />{' '}
-        {t('jokes')} 🤡
-      </label>
       <div className="flex gap-2 items-center">
         <span className="text-muted">{t('saveSlot')}</span>
         <select

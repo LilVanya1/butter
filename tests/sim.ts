@@ -18,8 +18,7 @@ import { lineOpexNode } from '../src/sim/economy/fab.ts';
 import { nodeById } from '../src/data/lookup.ts';
 import type { GameState } from '../src/types/state.ts';
 import { readFileSync } from 'node:fs';
-import { fh, funMonthly } from '../src/sim/fun/index.ts';
-import { GAGS } from '../src/data/fun.ts';
+import { achMonthly } from '../src/sim/achievements.ts';
 
 const quick = process.argv.includes('--quick');
 let failed = 0;
@@ -155,33 +154,29 @@ console.log('Research 0.0.3b: soft years, engineers, licences');
   check('a process run ahead of history yields worse', yEarly < yNow * 0.9, `${(yEarly * 100).toFixed(0)}% vs ${(yNow * 100).toFixed(0)}%`);
 }
 
-console.log('Fun (0.0.3b)');
+console.log('Achievements (0.0.4b, humor removed)');
 {
   const S: any = CT.newGame({ difficulty: 'normal', seed: 4242, histRivals: true } as any);
   const rng0 = S.rng;
-  check('new game has fun state seeded from the setup', !!S.fun && S.fun.seed === ((4242 ^ 0x5eed) >>> 0));
-  funMonthly(S);
-  check('fun never touches the main RNG', S.rng === rng0);
-  S.company.cash = 645e3;
-  funMonthly(S);
-  check('«640 тысяч хватит всем» unlocks at $640–650k', S.fun.ach.k640 !== undefined);
-  S._events = [];
-  S.fun.inc = { id: 'fdiv', pid: -1, name: 'TEST-1', day: S.day, until: S.day + 60, cost: 1e6 };
+  check('new game has achievement state and no pending incident', !!S.fun && S.fun.inc === null);
+  achMonthly(S);
+  check('achievement checks never touch the main RNG', S.rng === rng0);
+  S.stats.cpusDeveloped = 1;
+  achMonthly(S);
+  check('first CPU achievement unlocks', S.fun.ach.first !== undefined);
   const b0 = S.company.brand;
-  check('a wrong incident choice is refused', !CT.dispatch(S, { t: 'incident', c: 'viral' }).ok);
-  check('keychain choice costs 15% and −2 brand', CT.dispatch(S, { t: 'incident', c: 'keychain' }).ok && Math.abs(S.company.brand - Math.max(0, b0 - 2)) < 1e-9 && S.fun.ach.keychain !== undefined && !S.fun.inc);
-  S.fun.inc = { id: 'leak', pid: -1, name: 'TEST-2', day: S.day, until: S.day + 60, cost: 0 };
-  CT.step(S, 120);
-  check('an unanswered incident resolves by itself (ignore)', !S.fun.inc && S.fun.ach.bar !== undefined);
-  check('every gag window lies in 1971–2030', GAGS.every((g) => g[0] >= 1971 && g[1] <= 2030 && g[0] <= g[1]));
-  const fh1 = fh(S.fun, 'x'), fh2 = fh(S.fun, 'x');
-  check('fun hash is deterministic and in [0, 1)', fh1 === fh2 && fh1 >= 0 && fh1 < 1);
+  check('legacy incident command is a no-op', CT.dispatch(S, { t: 'incident', c: 'keychain' }).ok && S.company.brand === b0 && !S.fun.inc);
+  const raw = readFileSync(new URL('./fixtures/save-0.0.3b-incident-1990.json', import.meta.url), 'utf8');
+  const O = CT.deserialize(raw);
+  check('pending joke scandal is dropped on load', !!O.fun && O.fun.inc === null);
+  check('joke achievement ids are dropped on load', O.fun.ach.k640 === undefined && O.fun.ach.nice === undefined && O.fun.ach.keychain === undefined && O.fun.ach.bar === undefined);
+  check('joke news lines are stripped on load', !O.news.some((n: { k: string }) => n.k === 'fun_gag' || n.k === 'fun_quirk' || n.k === 'fun_slogan' || n.k === 'fun_oc' || n.k.startsWith('fun_inc_') || n.k.startsWith('fun_res_')));
 }
 
-console.log('Full games to 2030 (expected 0.0.4b Phase 4 scores)');
+console.log('Full games to 2030 (expected 0.0.4b scores after humor removal)');
 const games: [Diff, number, BotMode, string, number][] = quick
-  ? [['normal', 12345, 'bot', 'end', 2649427]]
-  : [['normal', 12345, 'bot', 'end', 2649427], ['easy', 7, 'bot', 'end', 3491288], ['hard', 2026, 'bot', 'end', 2013596], ['normal', 7, 'naive', 'bankrupt', 2525]];
+  ? [['normal', 12345, 'bot', 'end', 2594389]]
+  : [['normal', 12345, 'bot', 'end', 2594389], ['easy', 7, 'bot', 'end', 3579799], ['hard', 2026, 'bot', 'end', 2025595], ['normal', 7, 'naive', 'bankrupt', 2525]];
 let normalGame: GameState | null = null;
 for (const [d, seed, mode, reason, score] of games) {
   const r = play(d, seed, mode);

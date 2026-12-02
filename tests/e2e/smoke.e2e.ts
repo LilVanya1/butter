@@ -1,6 +1,6 @@
 // Deterministic browser verification of the built single-file ChipTycoon.html (file://):
 // worker clock + __ctTest.step, all 10 tabs in ru/en, layout overflow, canvas/SVG rendering,
-// save/reload + JSON import, local fallback without Worker, and 0.0.3b scandal dialog.
+// save/reload + JSON import, local fallback without Worker, and a migrated 0.0.3b save / regulator dialog.
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -156,7 +156,7 @@ test('falls back cleanly to local main-thread mode when Worker is unavailable', 
   expect(errors).toEqual([]);
 });
 
-test('scandal from a 0.0.3b save: dialog, choice, achievement', async ({ page }) => {
+test('0.0.3b save loads with the joke scandal dropped; chronology and time still work', async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto(HTML_TEST);
   const save = readFileSync(FIX, 'utf8');
@@ -164,11 +164,14 @@ test('scandal from a 0.0.3b save: dialog, choice, achievement', async ({ page })
   await page.reload();
   await page.getByTestId('menu-load').click();
   await page.getByTestId('load-slot-1').click();
-  const dlg = page.getByTestId('incident');
-  await expect(dlg).toBeVisible();
-  await expect(dlg).toContainText('4195835');
-  await dlg.getByRole('button', { name: /брелоки/ }).click();
-  await expect(dlg).toBeHidden();
-  await expect(page.locator('aside')).toContainText('Брелоки для всех');
+  await expect(page.getByTestId('incident')).toHaveCount(0);
+  await expect(page.getByTestId('tab-overview')).toBeVisible();
+  await expect(page.getByTestId('achievements')).toBeVisible();
+  await page.getByTestId('tab-research').click();
+  await page.getByTestId('view-chrono').click();
+  await expect(page.getByTestId('view-chrono')).toBeVisible();
+  const d0 = await date(page);
+  await page.evaluate(() => (window as unknown as { __ctTest: CtTestBridge }).__ctTest.step(30));
+  expect(await date(page)).not.toBe(d0);
   expect(errors).toEqual([]);
 });

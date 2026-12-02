@@ -18,7 +18,7 @@ export interface X86State {
   suit?: X86Suit;
 }
 
-/** 0.0.3b: a pending «funny» incident waiting for the player's choice */
+/** 0.0.3b joke-scandal shape, kept so old saves and command logs type-check. Always null after 0.0.4b. */
 export interface Incident {
   id: 'fdiv' | 'leak';
   pid: number;
@@ -28,15 +28,9 @@ export interface Incident {
   cost: number;
 }
 
-/** 0.0.3b: gags, quirks, incidents and achievements (see sim/fun). */
+/** Achievements and bankruptcy-recovery flag. Joke fields from 0.0.3b are dropped on load. */
 export interface FunState {
-  seed: number;
   ach: Record<string, number>;
-  gags: number[];
-  quirks: number[];
-  quirkAt: number;
-  ocAt: number;
   inc: Incident | null;
-  incDone: string[];
   red: boolean;
 }

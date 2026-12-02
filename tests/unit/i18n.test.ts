@@ -9,8 +9,7 @@ import { techEffect } from '../../src/ui/research/effects';
 import { MARKETING } from '../../src/data/marketing';
 import { SEGMENTS } from '../../src/data/segments';
 import { WORLD_EVENTS, FLAVOUR } from '../../src/data/world';
-import { ACHIEVEMENTS, GAGS, QUIRKS, SLOGANS, OC_COOL, OC_TAIL } from '../../src/data/fun';
-import { INCIDENT_CHOICES } from '../../src/sim/fun';
+import { ACHIEVEMENTS } from '../../src/data/achievements';
 import type { Lang } from '../../src/types/ids';
 
 const LANGS: Lang[] = ['ru', 'en'];
@@ -59,7 +58,7 @@ describe('i18n completeness and parity', () => {
     }
   });
 
-  it('newsText and incident strings render without missing keys in both ru and en', () => {
+  it('newsText renders world events, flavour and achievements without missing keys in both ru and en', () => {
     const S = newGame({ difficulty: 'normal', seed: 1, histRivals: true, name: 'TestCo', founder: 'Dev' });
     for (const lang of LANGS) {
       setLang(lang);
@@ -69,30 +68,10 @@ describe('i18n completeness and parity', () => {
       for (let i = 0; i < FLAVOUR.ru.length; i++) {
         expect(newsText(S, { day: 1, k: 'flavour', p: { i } }).length).toBeGreaterThan(0);
       }
-      for (let i = 0; i < GAGS.length; i++) expect(newsText(S, { day: 1, k: 'fun_gag', p: { i } }).length).toBeGreaterThan(0);
-      for (let q = 0; q < QUIRKS.length; q++) {
-        const s = newsText(S, { day: 1, k: 'fun_quirk', p: { q, n: 0 } });
-        expect(s.length).toBeGreaterThan(0);
-        expect(s).not.toContain('{n}');
-      }
-      for (let i = 0; i < SLOGANS.length; i++) {
-        const s = newsText(S, { day: 1, k: 'fun_slogan', p: { i, c: 'TestCo' } });
-        expect(s.length).toBeGreaterThan(0);
-        expect(s).not.toContain('{c}');
-      }
-      for (let cool = 0; cool < OC_COOL.length; cool++) {
-        for (let tail = 0; tail < OC_TAIL.length; tail++) {
-          expect(newsText(S, { day: 1, k: 'fun_oc', p: { name: 'CPU-1', pct: 12, cool, tail } }).length).toBeGreaterThan(0);
-        }
-      }
-      for (const [incId, choices] of Object.entries(INCIDENT_CHOICES)) {
-        expect(t('inc_title_' + incId)).not.toBe('inc_title_' + incId);
-        expect(t('nw_fun_inc_' + incId, { name: 'CPU-1', cost: '$1M' })).not.toMatch(/\{\w+\}/);
-        for (const c of choices) {
-          const label = t(`inc_${incId}_${c}`, { cost: '$1M' });
-          expect(label).not.toBe(`inc_${incId}_${c}`);
-          expect(label).not.toMatch(/\{\w+\}/);
-        }
+      for (const id of Object.keys(ACHIEVEMENTS)) {
+        const s = newsText(S, { day: 1, k: 'fun_ach', p: { id } });
+        expect(s.length, `${lang} fun_ach ${id}`).toBeGreaterThan(0);
+        expect(s).not.toMatch(/\{\w+\}/);
       }
     }
   });

@@ -58,6 +58,7 @@ describe('save codec and localStorage storage', () => {
       const S = deserialize(json);
       expect(S.rnd, f).toBeDefined();
       expect(S.fun, f).toBeDefined();
+      expect(S.fun.inc, f).toBeNull();
       expect(S.contracts, f).toBeDefined();
       step(S, 30);
       expect(Number.isFinite(S.company.cash), f).toBe(true);
@@ -89,7 +90,9 @@ describe('save codec and localStorage storage', () => {
     clearAllSlots();
     expect(slotInfo(3)).toBeNull();
 
-    saveSettings({ lang: 'en', autosave: false, slot: 4, histRivals: false, jokes: false });
-    expect(loadSettings()).toEqual({ lang: 'en', autosave: false, slot: 4, histRivals: false, jokes: false });
+    saveSettings({ lang: 'en', autosave: false, slot: 4, histRivals: false });
+    expect(loadSettings()).toEqual({ lang: 'en', autosave: false, slot: 4, histRivals: false });
+    ls.setItem('chipTycoon.settings', JSON.stringify({ lang: 'ru', autosave: true, slot: 1, histRivals: true, jokes: false }));
+    expect(loadSettings()).toEqual({ lang: 'ru', autosave: true, slot: 1, histRivals: true });
   });
 });
