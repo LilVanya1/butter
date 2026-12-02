@@ -46,6 +46,7 @@ export interface ProbeReport {
   overallShare: number;
   lastShares: Record<string, Record<string, number>>;
   activeRivals: { id: string; name: string; valuation: number; products: number }[];
+  contracts: { tendersOpen: number; active: number; history: number };
   fun: { achCount: number; incident: string | null };
   cmdResults: CmdResult[];
   replayMatch: boolean | null;
@@ -126,6 +127,11 @@ export function runProbe(opts: ProbeOptions = {}): { S: GameState; report: Probe
       .map((r) => ({ id: r.id, name: r.name, valuation: Math.round(CT.rivalValuation(S, r)), products: r.products.length }))
       .sort((a, b) => b.valuation - a.valuation)
       .slice(0, 8),
+    contracts: {
+      tendersOpen: (S.contracts?.tenders || []).filter((t) => t.status === 'open').length,
+      active: (S.contracts?.active || []).length,
+      history: (S.contracts?.history || []).length,
+    },
     fun: { achCount: Object.keys(S.fun?.ach || {}).length, incident: S.fun?.inc?.id || null },
     cmdResults,
     replayMatch,

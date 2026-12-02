@@ -23,6 +23,7 @@ import { HIST_CHIPS, histChipsOf } from '../../src/data/history/chips';
 import { X86_CLOSED, X86_EVENTS, X86_ROUTES } from '../../src/data/x86/events';
 import { ACHIEVEMENTS, ENGINEERS, GAGS, OC_COOL, OC_TAIL, QUIRKS, SLOGANS } from '../../src/data/fun';
 import { END_YEAR, LOGO_SHAPES, START_YEAR } from '../../src/data/meta';
+import { CONTRACT_CLIENTS, HIST_TENDERS } from '../../src/data/contracts';
 
 const year = z.number().int().min(1960).max(2035);
 const money = z.number().nonnegative().finite();
@@ -254,6 +255,40 @@ describe('chains and cross-references', () => {
     }
     for (const [id, row] of Object.entries(ACHIEVEMENTS)) {
       expect(row.every((s) => s.length > 0), id).toBe(true);
+    }
+
+    const HistTenderSchema = z.object({
+      id: nonEmpty,
+      clientId: nonEmpty,
+      kind: z.enum(['exclusive', 'fixed', 'cost_plus', 'semi_custom', 'second_source']),
+      yearOpen: z.number().min(START_YEAR).max(END_YEAR),
+      windowDays: z.number().int().positive(),
+      devDays: z.number().int().positive(),
+      durationDays: z.number().int().positive(),
+      unitsTotal: z.number().positive(),
+      req: z.object({
+        minPerf: z.number().positive(),
+        maxPower: z.number().positive(),
+        maxTemp: z.number().positive(),
+        maxPrice: z.number().positive(),
+        pkgClass: z.enum(['compact', 'desktop', 'server', 'any']).optional(),
+        needFpu: z.boolean().optional(),
+        needIgpu: z.boolean().optional(),
+        minCores: z.number().int().positive().optional(),
+      }),
+      costPlusMargin: z.number().positive().max(1).optional(),
+      maxNreShare: z.number().min(0).max(0.75),
+      secondSourceRival: nonEmpty.optional(),
+      titleRu: nonEmpty,
+      titleEn: nonEmpty,
+      descRu: nonEmpty,
+      descEn: nonEmpty,
+    });
+    expect(new Set(HIST_TENDERS.map((h) => h.id)).size).toBe(HIST_TENDERS.length);
+    for (const h of HIST_TENDERS) {
+      expect(HistTenderSchema.safeParse(h).success, h.id).toBe(true);
+      expect(CONTRACT_CLIENTS[h.clientId], h.id).toBeDefined();
+      if (h.secondSourceRival) expect(HIST_COMPANIES.some((c) => c.id === h.secondSourceRival), h.id).toBe(true);
     }
   });
 });

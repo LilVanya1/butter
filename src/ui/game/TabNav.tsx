@@ -14,6 +14,7 @@ export function TabNav() {
           {t('tab_' + k)}
           {k === 'progress' ? badge(S.projects.length) : null}
           {k === 'research' ? badge(S.researching.length) : null}
+          {k === 'contracts' ? badge(S.contracts?.tenders.filter((x) => x.status === 'open').length || 0) : null}
           {k === 'overview' && newAch > 0 ? <em className="not-italic bg-warn text-black rounded-lg px-1 text-[10px] ml-1">🏆{newAch}</em> : null}
         </button>
       ))}

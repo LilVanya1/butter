@@ -110,4 +110,5 @@ export const ACHIEVEMENTS: Record<string, readonly [string, string, string, stri
   quirky: ['Цирк уехал, клоуны остались', 'The circus left, the clowns stayed', 'Собрать 5 причуд инженеров', 'Collect 5 engineer quirks', '🤡'],
   finale: ['Дожил до финала', 'Made it to the end', 'Доиграть до 2026 года', 'Play to 2026', '🏁'],
   endless: ['Хочу ещё', 'One more turn', 'Продолжить игру после финала', 'Keep playing after the end', '♾️'],
+  contract_done: ['Надёжный подрядчик', 'Reliable Partner', 'Успешно выполнить контракт', 'Complete a supply contract', '🤝'],
 };

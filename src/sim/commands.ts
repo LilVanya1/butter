@@ -12,6 +12,7 @@ import { licenseX86 } from './x86/player';
 import { newGame } from './tick/new-game';
 import { step } from './tick/day';
 import { resolveIncident, unlock } from './fun';
+import { abandonContract, bidContract } from './contracts/actions';
 
 export type CmdResult = { ok: boolean; reason?: string; [k: string]: unknown };
 
@@ -41,6 +42,8 @@ function apply(S: GameState, c: Command): CmdResult {
     case 'x86': return licenseX86(S);
     case 'endless': S.endless = true; unlock(S, 'endless'); return { ok: true };
     case 'incident': return resolveIncident(S, c.c);
+    case 'bidContract': return bidContract(S, c.bid);
+    case 'abandonContract': return abandonContract(S, c.cid);
   }
 }
 
@@ -83,6 +86,7 @@ const NAMES: Record<Command['t'], string> = {
   research: 'cmd_research', rdBudget: 'cmd_rdBudget', rqueue: 'cmd_rqueue', runqueue: 'cmd_runqueue', rmove: 'cmd_rmove', rcancel: 'cmd_rcancel', staff: 'cmd_staff', license: 'cmd_license', design: 'cmd_design', invest: 'cmd_invest', cancel: 'cmd_cancel',
   price: 'cmd_price', lines: 'cmd_lines', disc: 'cmd_disc', resume: 'cmd_resume', delete: 'cmd_delete', campaign: 'cmd_campaign',
   expand: 'cmd_expand', sell: 'cmd_sell', loan: 'cmd_loan', repay: 'cmd_repay', x86: 'cmd_x86', endless: 'cmd_endless', incident: 'cmd_incident',
+  bidContract: 'cmd_bidContract', abandonContract: 'cmd_abandonContract',
 };
 export function commandKey(c: Command): string {
   return NAMES[c.t];

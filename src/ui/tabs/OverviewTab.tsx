@@ -192,6 +192,7 @@ export function Badges({
 
 function badgeCls(b: string) {
   if (b === 'sale') return 'bg-[#12402c] text-[#7ef0b0]';
+  if (b === 'contract') return 'bg-[#2c214a] text-[#c7b3ff]';
   if (b === 'disc') return 'bg-[#2b3242] text-[#aab4c6]';
   if (b === 'oos') return 'bg-[#4a3510] text-[#ffcf70]';
   if (b === 'classic') return 'bg-[#12304a] text-[#8fd0ff]';

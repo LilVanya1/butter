@@ -1,0 +1,210 @@
+import { CONTRACT_ARCHIVE_LIMIT } from '../../data/contracts';
+import type { ActiveContract, ContractBidInput } from '../../types/contracts';
+import type { GameState, Product, Project } from '../../types/state';
+import { gameYf } from '../calendar';
+import { spend } from '../economy/spend';
+import { clamp } from '../math';
+import { evalDesign } from '../design/eval';
+import { waferSize } from '../economy/fab';
+import { planDesign, startDesign } from '../projects/actions';
+import { bestPrice } from '../market/price';
+import { news } from '../tick/news';
+import { fmtMoney } from '../format';
+import { evaluateBid, resolveBidTargetEval } from './eval';
+import { ensureClient, initContracts, nextContractId } from './init';
+
+function archiveContract(S: GameState, c: ActiveContract): void {
+  const cs = initContracts(S);
+  cs.active = cs.active.filter((x) => x.id !== c.id);
+  cs.history.unshift(c);
+  if (cs.history.length > CONTRACT_ARCHIVE_LIMIT) cs.history.length = CONTRACT_ARCHIVE_LIMIT;
+}
+
+export function grantSecondSource(S: GameState, c: ActiveContract, prod: Product): void {
+  if (c.kind !== 'second_source' || c.secondSourceGranted) return;
+  const rid = c.secondSourceRival || 'amb';
+  const r = S.rivals.find((x) => x.id === rid && !x.dead);
+  c.secondSourceGranted = true;
+  if (!r) return;
+  r.products.push({
+    name: `${r.prefix || 'AM'} ${prod.name}-2S`,
+    seg: {},
+    mainSeg: 'mid',
+    perf: prod.perf * 0.96,
+    price: Math.max(prod.unitCost * 1.15, prod.price * 0.92),
+    unitCost: prod.unitCost,
+    fullCost: prod.unitCost * 1.1,
+    power: prod.power,
+    temp: prod.temp,
+    launch: S.day,
+    sold: 0,
+    node: prod.spec.node,
+  });
+  r.cash += 5_000_000;
+  news(S, 'contract_second_source', { rival: r.name, chip: prod.name }, 'info');
+}
+
+export function contractOnLaunch(S: GameState, p: Project, prod: Product): void {
+  if (!p.contractId) return;
+  const cs = initContracts(S);
+  const c = cs.active.find((x) => x.id === p.contractId && x.status === 'active');
+  if (!c) return;
+  c.productId = prod.id;
+  prod.contractId = c.id;
+  if (c.kind === 'exclusive' || c.kind === 'semi_custom') {
+    prod.status = 'contract';
+  }
+  if (c.kind === 'second_source') grantSecondSource(S, c, prod);
+}
+
+export function breachContract(S: GameState, cid: number, reason: 'breached' | 'abandoned'): { ok: boolean; penalty: number } {
+  const cs = initContracts(S);
+  const c = cs.active.find((x) => x.id === cid && x.status === 'active');
+  if (!c) return { ok: false, penalty: 0 };
+  const undeliveredRatio = Math.max(0.2, 1 - c.unitsDelivered / Math.max(1, c.unitsTotal));
+  const breachFee = c.unitsTotal * c.unitPrice * 0.08 * undeliveredRatio * (c.strictSla ? 1.5 : 1);
+  const penalty = Math.round(c.nrePaid + breachFee);
+  spend(S, 'contract_penalty', penalty);
+  const cl = ensureClient(S, c.clientId, c.clientName);
+  cl.rep = clamp(cl.rep - (c.strictSla ? 35 : 25), 0, 100);
+  cl.failed++;
+  c.status = reason;
+  if (c.productId !== undefined) {
+    const prod = S.products.find((x) => x.id === c.productId);
+    if (prod) {
+      if (prod.status === 'contract') prod.status = 'disc';
+      prod.contractId = undefined;
+    }
+  }
+  if (c.projectId !== undefined) {
+    const proj = S.projects.find((x) => x.id === c.projectId);
+    if (proj) proj.contractId = undefined;
+  }
+  archiveContract(S, c);
+  news(S, 'contract_breach', { client: c.clientName, title: c.titleEn, cost: fmtMoney(penalty) }, 'bad');
+  return { ok: true, penalty };
+}
+
+export function abandonContract(S: GameState, cid: number): { ok: boolean; reason?: string; penalty?: number } {
+  const res = breachContract(S, cid, 'abandoned');
+  return res.ok ? { ok: true, penalty: res.penalty } : { ok: false, reason: 'notFound' };
+}
+
+export function bidContract(S: GameState, bid: ContractBidInput): { ok: boolean; reason?: string; won?: boolean; contractId?: number } {
+  const cs = initContracts(S);
+  const tender = cs.tenders.find((t) => t.id === bid.tenderId);
+  if (!tender || tender.status !== 'open') return { ok: false, reason: 'tenderClosed' };
+
+  if (bid.targetType === 'product') {
+    const p = S.products.find((x) => x.id === bid.targetId);
+    if (!p || p.status === 'recalled' || p.contractId !== undefined) return { ok: false, reason: 'badTarget' };
+  } else if (bid.targetType === 'project') {
+    const pr = S.projects.find((x) => x.id === bid.targetId);
+    if (!pr || pr.contractId !== undefined) return { ok: false, reason: 'badTarget' };
+  } else if (!bid.spec) {
+    return { ok: false, reason: 'badTarget' };
+  }
+
+  let spec = resolveBidTargetEval(S, bid).spec;
+  let evalRes = resolveBidTargetEval(S, bid).evalRes;
+  if (bid.targetType === 'new' && bid.spec) {
+    spec = JSON.parse(JSON.stringify(bid.spec)) as typeof bid.spec;
+    evalRes = planDesign(S, spec);
+  }
+  if (!spec || !evalRes) return { ok: false, reason: 'badTarget' };
+
+  const scored = evaluateBid(S, tender, spec, evalRes, bid);
+  if (scored.repBlocked) return { ok: false, reason: 'clientRep' };
+  if (!scored.fits.ok) return { ok: false, reason: scored.fits.reasons[0] };
+
+  if (!scored.wins) {
+    tender.status = 'awarded_rival';
+    tender.winnerName = scored.bestRival || 'Competitor';
+    const cl = ensureClient(S, tender.clientId, tender.clientName);
+    cl.rep = clamp(cl.rep - 2, 0, 100);
+    news(S, 'contract_lost', { client: tender.clientName, title: tender.titleEn, rival: tender.winnerName }, 'warn');
+    return { ok: true, won: false };
+  }
+
+  const cl = ensureClient(S, tender.clientId, tender.clientName);
+  const unitPrice = tender.kind === 'cost_plus'
+    ? Math.round(evalRes.unitCost * (1 + (tender.costPlusMargin || 0.25)) * 100) / 100
+    : Math.round(clamp(bid.unitPrice, tender.req.maxPrice * 0.85, tender.req.maxPrice * 1.15) * 100) / 100;
+  const nreShare = bid.targetType === 'product' ? 0 : clamp(bid.nreShare, 0, tender.maxNreShare);
+  const nreTotal = Math.round(evalRes.rdCost * nreShare);
+
+  let projectId: number | undefined;
+  let productId: number | undefined;
+
+  if (bid.targetType === 'new') {
+    const startCash = S.company.cash;
+    S.company.cash += nreTotal;
+    const dRes = startDesign(S, spec);
+    if (!dRes.ok || !dRes.project) {
+      S.company.cash = startCash;
+      return { ok: false, reason: dRes.reason || 'design' };
+    }
+    projectId = dRes.project.id;
+  } else if (bid.targetType === 'project' && bid.targetId !== undefined) {
+    projectId = bid.targetId;
+    S.company.cash += nreTotal;
+  } else if (bid.targetType === 'product' && bid.targetId !== undefined) {
+    productId = bid.targetId;
+  }
+
+  if (nreTotal > 0) S.month.income.sales += 0; // Cash funded upfront as NRE advance (clamped on breach)
+
+  const cid = nextContractId(S);
+  const devDeadlineDay = productId !== undefined ? S.day : S.day + tender.devDays;
+  const active: ActiveContract = {
+    id: cid,
+    tenderId: tender.id,
+    templateId: tender.templateId,
+    clientId: tender.clientId,
+    clientName: tender.clientName,
+    kind: tender.kind,
+    titleRu: tender.titleRu,
+    titleEn: tender.titleEn,
+    req: { ...tender.req },
+    signedDay: S.day,
+    devDeadlineDay,
+    endDay: devDeadlineDay + tender.durationDays,
+    durationDays: tender.durationDays,
+    unitsTotal: tender.unitsTotal,
+    unitsDelivered: 0,
+    unitPrice,
+    costPlusMargin: tender.costPlusMargin,
+    nreTotal,
+    nrePaid: nreTotal,
+    strictSla: !!bid.strictSla,
+    productId,
+    projectId,
+    secondSourceRival: tender.secondSourceRival,
+    lateDays: 0,
+    status: 'active',
+  };
+
+  if (projectId !== undefined) {
+    const pr = S.projects.find((x) => x.id === projectId);
+    if (pr) pr.contractId = cid;
+  }
+  if (productId !== undefined) {
+    const pd = S.products.find((x) => x.id === productId);
+    if (pd) {
+      pd.contractId = cid;
+      const yf = gameYf(S);
+      const freshEval = evalDesign(pd.spec, yf, waferSize(S));
+      if (active.kind === 'exclusive' || active.kind === 'semi_custom') pd.status = 'contract';
+      else if (pd.price <= 0) pd.price = bestPrice(S, pd, freshEval.suggestedPrice);
+      if (active.kind === 'second_source') grantSecondSource(S, active, pd);
+    }
+  }
+
+  tender.status = 'awarded_player';
+  tender.winnerName = S.company.name;
+  cl.won++;
+  cl.rep = clamp(cl.rep + 4, 0, 100);
+  cs.active.push(active);
+  news(S, 'contract_won', { client: tender.clientName, title: tender.titleEn, units: `${Math.round(tender.unitsTotal / 1e6)}M` }, 'good');
+  return { ok: true, won: true, contractId: cid };
+}

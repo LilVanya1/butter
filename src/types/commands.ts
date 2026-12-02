@@ -1,3 +1,4 @@
+import type { ContractBidInput } from './contracts';
 import type { DesignSpec } from './design';
 import type { TechCat } from './ids';
 
@@ -30,6 +31,8 @@ export type Command =
   | { t: 'repay'; v: number }
   | { t: 'x86' }
   | { t: 'endless' }
-  | { t: 'incident'; c: string };
+  | { t: 'incident'; c: string }
+  | { t: 'bidContract'; bid: ContractBidInput }
+  | { t: 'abandonContract'; cid: number };
 
 export type CommandType = Command['t'];

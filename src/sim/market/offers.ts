@@ -31,7 +31,7 @@ export function offers(S: GameState, yf = gameYf(S)): Offer[] {
   const boost = S.campaign ? S.campaign.boost : 0;
   const myX86 = x86Mult(S, x86Share(S, 'you'), yf);
   S.products.forEach((p) => {
-    if (p.status === 'recalled') return;
+    if (p.status === 'recalled' || p.status === 'contract') return;
     if (p.status === 'disc' && p.stock < 1) return;
     list.push({
       owner: 'you', p, perf: p.perf, price: p.price, power: p.power, temp: p.temp, brand: S.company.brand,

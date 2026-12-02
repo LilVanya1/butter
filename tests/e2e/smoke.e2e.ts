@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const HTML = new URL('../../ChipTycoon.html', import.meta.url).href;
 const HTML_TEST = HTML + '?test=1';
 const FIX = fileURLToPath(new URL('../fixtures/save-0.0.3b-incident-1990.json', import.meta.url));
-const TABS = ['overview', 'research', 'design', 'progress', 'products', 'market', 'marketing', 'factory', 'finance', 'news'] as const;
+const TABS = ['overview', 'research', 'design', 'progress', 'products', 'contracts', 'market', 'marketing', 'factory', 'finance', 'news'] as const;
 
 interface CtTestBridge {
   mode: () => string;
@@ -58,6 +58,15 @@ test('worker mode, all 10 tabs (ru/en), research, design, charts, and responsive
   await page.getByTestId('tab-design').click();
   await page.getByTestId('design-start').click();
   await expect(page.getByTestId('tab-progress')).toContainText('1');
+
+  // Contracts tab: at 400+ days a procedural tender is open and negotiation modal opens cleanly
+  await page.getByTestId('tab-contracts').click();
+  await expect(page.getByTestId('contracts-tab')).toBeVisible();
+  const openBtn = page.locator('[data-testid^="bid-open-"]').first();
+  await expect(openBtn).toBeVisible();
+  await openBtn.click();
+  await expect(page.getByTestId('contract-modal')).toBeVisible();
+  await page.getByRole('button', { name: 'Отмена' }).click();
 
   // Visit all 10 tabs in Russian and verify zero horizontal overflow
   for (const tab of TABS) {

@@ -58,6 +58,7 @@ describe('save codec and localStorage storage', () => {
       const S = deserialize(json);
       expect(S.rnd, f).toBeDefined();
       expect(S.fun, f).toBeDefined();
+      expect(S.contracts, f).toBeDefined();
       step(S, 30);
       expect(Number.isFinite(S.company.cash), f).toBe(true);
     }

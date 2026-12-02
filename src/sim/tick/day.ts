@@ -9,6 +9,7 @@ import { rand } from '../math';
 import { marketDay } from '../market/day';
 import { productionDay } from '../production/day';
 import { rivalsDay } from '../rivals/month';
+import { contractsDay } from '../contracts/day';
 import { news } from './news';
 import { monthEnd, yearEnd } from './month';
 import { progressDay } from './progress';
@@ -24,6 +25,7 @@ function tick(S: GameState): void {
   progressDay(S);
   productionDay(S);
   marketDay(S, yf);
+  contractsDay(S, yf);
   rivalsDay(S, yf);
   if (c.debt > 0) spend(S, 'interest', c.debt * interestRate(S));
   S.products.forEach((p) => {

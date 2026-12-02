@@ -116,7 +116,7 @@ function ProductCard({
               {t('resume')}
             </button>
           ) : null}
-          {p.status !== 'sale' ? (
+          {p.status !== 'sale' && p.status !== 'contract' ? (
             <button
               className="btn danger"
               onClick={() =>
@@ -152,7 +152,7 @@ function ProductCard({
           {p.temp.toFixed(0)} / {HEAT.l3}°C
         </span>
       </div>
-      {p.status === 'sale' ? (
+      {p.status === 'sale' || p.status === 'contract' ? (
         <div className="flex gap-2 items-center text-xs mt-1">
           {t('lines')}{' '}
           <input

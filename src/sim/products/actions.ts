@@ -27,12 +27,13 @@ export function resume(S: GameState, id: number): void {
 
 export function deleteProduct(S: GameState, id: number): void {
   const p = prodById(S, id);
-  if (p && p.status !== 'sale') S.products = S.products.filter((x) => x.id !== id);
+  if (p && p.status !== 'sale' && p.status !== 'contract') S.products = S.products.filter((x) => x.id !== id);
 }
 
 export function badges(S: GameState, p: Product): string[] {
   const b: string[] = [];
   if (p.status === 'recalled') b.push('recalled');
+  else if (p.status === 'contract') b.push('contract');
   else if (p.status === 'disc') b.push('disc');
   else if (p.stock < 1 && p.avgSales > 0.5) b.push('oos');
   else b.push('sale');

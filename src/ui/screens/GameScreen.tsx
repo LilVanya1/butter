@@ -13,6 +13,7 @@ import { ResearchTab } from '../tabs/ResearchTab';
 import { DesignTab } from '../tabs/DesignTab';
 import { ProgressTab } from '../tabs/ProgressTab';
 import { ProductsTab } from '../tabs/ProductsTab';
+import { ContractsTab } from '../tabs/ContractsTab';
 import { MarketTab } from '../tabs/MarketTab';
 import { MarketingTab } from '../tabs/MarketingTab';
 import { FactoryTab } from '../tabs/FactoryTab';
@@ -20,7 +21,7 @@ import { FinanceTab } from '../tabs/FinanceTab';
 import { NewsTab } from '../tabs/NewsTab';
 
 const BODY: Record<string, () => React.JSX.Element | null> = {
-  research: ResearchTab, design: DesignTab, progress: ProgressTab, products: ProductsTab, market: MarketTab,
+  research: ResearchTab, design: DesignTab, progress: ProgressTab, products: ProductsTab, contracts: ContractsTab, market: MarketTab,
   marketing: MarketingTab, factory: FactoryTab, finance: FinanceTab, news: NewsTab, overview: OverviewTab,
 };
 

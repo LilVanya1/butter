@@ -1,7 +1,11 @@
+import type { ContractsState } from './contracts';
 import type { DesignEval, DesignSpec } from './design';
 import type { Command } from './commands';
+import type { FunState, Incident, X86State, X86Suit } from './extras';
 import type { NewsItem, SimEvent } from './events';
 import type { DifficultyId, ProductStatus, SegmentId, TechCat } from './ids';
+
+export type { FunState, Incident, X86State, X86Suit };
 
 export interface Logo { shape: string; h: number; s: number; l: number }
 
@@ -64,6 +68,8 @@ export interface Project {
   started: number;
   /** 0.0.2b: finished, waiting for its process node to come out of research */
   waiting?: boolean;
+  /** 0.0.4b: contract id when designed exclusively / dedicated for a contract */
+  contractId?: number;
 }
 
 export interface Product {
@@ -104,6 +110,7 @@ export interface Product {
   prodLines?: number;
   dayUnits?: number;
   segWant?: Record<string, number>;
+  contractId?: number;
 }
 
 export interface RivalProduct {
@@ -203,39 +210,7 @@ export interface Stats {
 
 export interface LiveEvent { mult: Record<string, number>; until: number; i?: number; id?: string; x?: string }
 
-export interface X86Suit { start: number; verdict: number; next: number; n?: number; done?: boolean }
-
-export interface X86State {
-  fired: string[];
-  licensed: boolean;
-  failed: string[];
-  told: string[];
-  route?: string | null;
-  since?: number;
-  share?: number;
-  royalty?: number;
-  suit?: X86Suit;
-}
-
 export interface Campaign { id: string; left: number; days: number; boost: number }
-
-/** 0.0.3b: a pending «funny» incident waiting for the player's choice */
-export interface Incident { id: 'fdiv' | 'leak'; pid: number; name: string; day: number; until: number; cost: number }
-
-/** 0.0.3b: gags, quirks, incidents and achievements (see sim/fun). */
-export interface FunState {
-  seed: number;
-  /** achievement id → day unlocked */
-  ach: Record<string, number>;
-  gags: number[];
-  quirks: number[];
-  quirkAt: number;
-  ocAt: number;
-  inc: Incident | null;
-  incDone: string[];
-  /** spent 30+ days in the red at some point */
-  red: boolean;
-}
 
 export interface GameOver { reason: 'bankrupt' | 'end'; day: number; score: number; pos?: number }
 
@@ -270,6 +245,7 @@ export interface GameState {
   histRivals: boolean;
   x86?: X86State;
   fun?: FunState;
+  contracts?: ContractsState;
   taxLoss?: number;
   inventoryValue?: number;
   _events: SimEvent[];

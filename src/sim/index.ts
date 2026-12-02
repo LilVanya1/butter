@@ -35,3 +35,6 @@ export { histStats } from './rivals/hist-model';
 export { fmtMoney, fmtNum, fmtPerf, fmtFreq, fmtKB, fmtPct, toNominal } from './format';
 export { fmtDate, dateOf, gameYf, gameYear, yearFrac } from './calendar';
 export { clamp } from './math';
+export { evaluateBid, specFitsReq, pkgMatchesClass, rivalBenchmark } from './contracts/eval';
+export { bidContract, abandonContract } from './contracts/actions';
+export { ensureClient, initContracts } from './contracts/init';

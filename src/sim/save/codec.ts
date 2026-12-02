@@ -8,6 +8,7 @@ import { yearFrac } from '../calendar';
 import { initRival } from '../rivals/init';
 import { x86Init } from '../x86/bonus';
 import { funInit } from '../fun';
+import { initContracts } from '../contracts/init';
 import { FEATS } from '../../data/features';
 import { MEMGENS } from '../../data/memgen';
 import { PROCS } from '../../data/process';
@@ -42,6 +43,11 @@ function migrate4to5(S: GameState): void {
   S.researching = (S.researching || []).map((j) => ({ cat: j.cat, id: j.id, progress: j.progress, days: j.days, nominal: 0, mat: 0, matSpent: 0, ahead: 0, risk: 1, started: S.day, legacy: true }));
   const staff = START_STAFF;
   S.rnd = { staff, target: staff, queue: [], done: {}, royalties: [], auto: true };
+}
+
+/** 0.0.4b (format 6): contracts & tenders state. */
+function migrate5to6(S: GameState): void {
+  initContracts(S);
 }
 
 export class SaveError extends Error {
@@ -86,6 +92,7 @@ export function deserialize(json: string | { app?: string; format?: number; vers
   if (S.researched && S.researched.arch && !S.researched.arch.mc && (S.researched.arch.smt || yearFrac(S.day) >= 2001)) S.researched.arch.mc = true;
   if ((o.format || 1) < 4) migrate3to4(S);
   if ((o.format || 1) < 5 || !S.rnd) migrate4to5(S);
+  if ((o.format || 1) < 6 || !S.contracts) migrate5to6(S);
   S.events = S.events || [];
   S.news = S.news || [];
   // 0.0.1b: world events now have stable ids; old saves only stored an array index.

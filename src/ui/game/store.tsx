@@ -12,7 +12,7 @@ import type { SimEvent } from '../../types/events';
 import { dispatch as engineDispatch, engineListen, engineLoad, engineMode, engineRun, engineStep } from './engine';
 
 export const SPEEDS = [1, 3, 10, 40, 150];
-export const TABS = ['overview', 'research', 'design', 'progress', 'products', 'market', 'marketing', 'factory', 'finance', 'news'] as const;
+export const TABS = ['overview', 'research', 'design', 'progress', 'products', 'contracts', 'market', 'marketing', 'factory', 'finance', 'news'] as const;
 
 export interface Toast {
   id: number;
@@ -109,6 +109,7 @@ function fresh(): Shell {
 
 export function resetShell() {
   shell = fresh();
+  attachTestHook();
   bump();
 }
 
