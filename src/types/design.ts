@@ -20,6 +20,8 @@ export interface DesignSpec {
   pipe?: 'normal' | 'deep';
   fpu?: boolean;
   igpu?: boolean;
+  hbm?: boolean;
+  npu?: boolean;
   /** 0.0.4b platform & validation choices */
   cooling?: CoolingId;
   socketId?: number;
@@ -83,4 +85,5 @@ export interface DesignEval extends YieldCost {
   chipletPenalty?: number;
   iodPower?: number;
   coolingCost?: number;
+  hbmCost?: number;
 }

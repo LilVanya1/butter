@@ -13,6 +13,7 @@ import { newGame } from './tick/new-game';
 import { step } from './tick/day';
 import { resolveIncident, unlock } from './fun';
 import { abandonContract, bidContract } from './contracts/actions';
+import { leaseLines, orderFoundry, sellAllFabs, setBizModel, setFoundryPartner, toggleIpLicensing } from './foundry/actions';
 import { buildChipset, createSocket, patchMicrocode, setCoopMdf, setSdkBudget } from './platform/actions';
 
 export type CmdResult = { ok: boolean; reason?: string; [k: string]: unknown };
@@ -50,6 +51,12 @@ function apply(S: GameState, c: Command): CmdResult {
     case 'newSocket': return createSocket(S, c.name);
     case 'buildChipset': return buildChipset(S, c.sid);
     case 'patchMicrocode': return patchMicrocode(S, c.pid);
+    case 'bizModel': return setBizModel(S, c.mode);
+    case 'sellAllFabs': return sellAllFabs(S);
+    case 'foundryPartner': return setFoundryPartner(S, c.partner);
+    case 'orderFoundry': return orderFoundry(S, c.n);
+    case 'leaseLines': return leaseLines(S, c.n);
+    case 'publishIp': return toggleIpLicensing(S, c.on);
   }
 }
 
@@ -94,6 +101,8 @@ const NAMES: Record<Command['t'], string> = {
   expand: 'cmd_expand', sell: 'cmd_sell', loan: 'cmd_loan', repay: 'cmd_repay', x86: 'cmd_x86', endless: 'cmd_endless', incident: 'cmd_incident',
   bidContract: 'cmd_bidContract', abandonContract: 'cmd_abandonContract',
   sdkBudget: 'cmd_sdkBudget', coopMdf: 'cmd_coopMdf', newSocket: 'cmd_newSocket', buildChipset: 'cmd_buildChipset', patchMicrocode: 'cmd_patchMicrocode',
+  bizModel: 'cmd_bizModel', sellAllFabs: 'cmd_sellAllFabs', foundryPartner: 'cmd_foundryPartner',
+  orderFoundry: 'cmd_orderFoundry', leaseLines: 'cmd_leaseLines', publishIp: 'cmd_publishIp',
 };
 export function commandKey(c: Command): string {
   return NAMES[c.t];

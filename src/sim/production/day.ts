@@ -1,11 +1,15 @@
 import { WAFERS_PER_LINE_MONTH } from '../../data/economy';
 import type { GameState } from '../../types/state';
+import { gameYf } from '../calendar';
 import { lineOpex } from '../economy/fab';
 import { overheadDay } from '../economy/books';
 import { spend } from '../economy/spend';
+import { effectiveFoundryLines, fablessWaferMult, foundryDay } from '../foundry/actions';
 
 export function productionDay(S: GameState): void {
-  let linesFree = S.fab.lines;
+  const yf = gameYf(S);
+  const availLines = effectiveFoundryLines(S, yf);
+  let linesFree = availLines;
   const perLineDay = WAFERS_PER_LINE_MONTH / 30;
   const active = S.products.filter((p) => p.status === 'sale' || p.status === 'contract');
   active.forEach((p) => { p.prodLines = 0; });
@@ -25,6 +29,7 @@ export function productionDay(S: GameState): void {
     const scale = Math.min(1, linesFree / totalNeed);
     autos.forEach((p, i) => { p.prodLines = need[i] * scale; });
   }
+  const isFabless = S.foundry?.bizModel === 'fabless';
   let used = 0;
   active.forEach((p) => {
     if ((p.prodLines || 0) <= 0) return;
@@ -32,11 +37,13 @@ export function productionDay(S: GameState): void {
     used += p.prodLines || 0;
     const good = wafers * p.dpw * p.yield;
     p.stock += good;
-    spend(S, 'wafers', wafers * p.waferCost + good * (p.atp || 0));
+    const wfMult = isFabless ? fablessWaferMult(S, p, yf) : 1;
+    spend(S, 'wafers', wafers * p.waferCost * wfMult + good * (p.atp || 0));
     p.invWarn = p.lines > 0 && p.stock > Math.max(p.avgSales, 1) * 180;
   });
   S.fab.used = used;
-  spend(S, 'fab', S.fab.lines * lineOpex(S));
+  if (S.fab.lines > 0 && !isFabless) spend(S, 'fab', S.fab.lines * lineOpex(S));
+  foundryDay(S, yf);
   spend(S, 'overhead', overheadDay(S));
   let inv = 0;
   S.products.forEach((p) => { inv += p.stock * p.unitCost; });

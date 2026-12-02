@@ -48,6 +48,7 @@ export interface ProbeReport {
   activeRivals: { id: string; name: string; valuation: number; products: number }[];
   contracts: { tendersOpen: number; active: number; history: number };
   platform: { sockets: number; toolchainMult: number; coopMdf: boolean };
+  foundry: { bizModel: string; partner: string; quotaLines: number; leasedOutLines: number; ipPublished: boolean; ipRevenueTotal: number };
   fun: { achCount: number; incident: string | null };
   cmdResults: CmdResult[];
   replayMatch: boolean | null;
@@ -137,6 +138,14 @@ export function runProbe(opts: ProbeOptions = {}): { S: GameState; report: Probe
       sockets: (S.platform?.sockets || []).length,
       toolchainMult: +CT.toolchainMult(S).toFixed(3),
       coopMdf: !!S.platform?.coopMdf,
+    },
+    foundry: {
+      bizModel: S.foundry?.bizModel || 'idm',
+      partner: S.foundry?.foundryPartner || 'tsmc_like',
+      quotaLines: S.foundry?.quotaLines || 0,
+      leasedOutLines: S.foundry?.leasedOutLines || 0,
+      ipPublished: !!S.foundry?.ipPublished,
+      ipRevenueTotal: Math.round(S.foundry?.ipRevenueTotal || 0),
     },
     fun: { achCount: Object.keys(S.fun?.ach || {}).length, incident: S.fun?.inc?.id || null },
     cmdResults,

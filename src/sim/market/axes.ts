@@ -26,6 +26,8 @@ export function chipRadarAxes(S: GameState, spec: DesignSpec, e: DesignEval, seg
   // 1. Performance & Blocks
   let blockBonus = 1;
   if (spec.igpu && (segId === 'laptop' || segId === 'mid' || segId === 'low' || segId === 'mobile')) blockBonus += 0.14;
+  if (spec.hbm && yf >= 2015 && (segId === 'server' || segId === 'high')) blockBonus += 0.1;
+  if (spec.npu && ((yf >= 2017 && segId === 'mobile') || (yf >= 2022 && segId === 'laptop') || (yf >= 2023 && segId === 'server'))) blockBonus += 0.08;
   if (yf >= 2005 && (spec.arch || []).includes('x64') && (segId === 'server' || segId === 'high' || segId === 'mid')) blockBonus += 0.08;
   if (spec.ocUnlocked && segId === 'high') blockBonus += 0.1;
   const perfAxis = PCT(75 * Math.pow(e.perf / segPerfRef, 0.55) * blockBonus);

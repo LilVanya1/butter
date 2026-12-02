@@ -55,6 +55,10 @@ export function planDesign(S: GameState, spec: DesignSpec): DesignEval {
   // 0.0.3b: first products on a fresh (prototype / pilot) technology take longer — bring-up, errata, respins.
   const fresh = freshTechs(S, spec);
   if (fresh.length) { e.rdDays = Math.round(e.rdDays * (1 + FIRST_USE_SLIP * Math.min(3, fresh.length))); e.fresh = fresh; }
+  if (S.foundry?.bizModel === 'fabless') {
+    e.fabPerWafer = 0;
+    e.fullUnitCost = e.unitCost;
+  }
   return e;
 }
 

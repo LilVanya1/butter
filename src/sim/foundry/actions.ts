@@ -1,0 +1,180 @@
+import { DEMAND } from '../../data/demand';
+import { WAFERS_PER_LINE_MONTH } from '../../data/economy';
+import { NODES } from '../../data/nodes';
+import type { BizModel, FoundryPartnerId, FoundryState } from '../../types/platform';
+import type { GameState, Product } from '../../types/state';
+import { gameYf } from '../calendar';
+import { waferPrice } from '../design/yield';
+import { lineCost, waferSize } from '../economy/fab';
+import { spend } from '../economy/spend';
+import { fmtMoney } from '../format';
+import { clamp, logInterp } from '../math';
+import { news } from '../tick/news';
+
+export const FOUNDRY_PARTNERS: { id: FoundryPartnerId; name: string; nameEn: string; waferMult: number; maxQuota: number }[] = [
+  { id: 'tsmc_like', name: 'TMSC (ведущие нормы, полная цена)', nameEn: 'TMSC (leading-edge, 1.0x wafer)', waferMult: 1.0, maxQuota: 120 },
+  { id: 'umc_like', name: 'UMS (зрелые нормы, −12%)', nameEn: 'UMS (mature value, -12%)', waferMult: 0.88, maxQuota: 70 },
+  { id: 'glo_like', name: 'GlobFoundries (WSA партнёрство)', nameEn: 'GlobFoundries (spin-off WSA)', waferMult: 0.94, maxQuota: 90 },
+];
+
+export function initFoundry(S: GameState): FoundryState {
+  if (!S.foundry) {
+    S.foundry = {
+      bizModel: 'idm',
+      foundryPartner: 'tsmc_like',
+      quotaLines: 0,
+      leasedOutLines: 0,
+      ipPublished: false,
+      ipDeals: 0,
+      ipRevenueTotal: 0,
+    };
+  }
+  return S.foundry;
+}
+
+export function partnerDef(id: FoundryPartnerId | undefined) {
+  return FOUNDRY_PARTNERS.find((p) => p.id === id) || FOUNDRY_PARTNERS[0];
+}
+
+export function isFoundryShortage(S: GameState, yf = gameYf(S)): boolean {
+  return (yf >= 2020.25 && yf < 2023.25) || (S.foundry?.shortageMult !== undefined && S.foundry.shortageMult < 1);
+}
+
+/** Effective virtual/physical production lines available for the player's own chips. */
+export function effectiveFoundryLines(S: GameState, yf = gameYf(S)): number {
+  const f = initFoundry(S);
+  if (f.bizModel !== 'fabless') return Math.max(0, S.fab.lines - f.leasedOutLines);
+  const wsaActive = f.wsaUntilDay !== undefined && S.day < f.wsaUntilDay;
+  const shortage = isFoundryShortage(S, yf);
+  const baseQuota = Math.max(2, f.quotaLines);
+  const cap = shortage ? (wsaActive ? baseQuota * 1.1 : baseQuota * 0.7) : Math.max(6, baseQuota * 1.35);
+  return Math.max(2, cap);
+}
+
+/** Multiplier over internal `p.waferCost` (`waferPrice * 0.45`) when purchasing external foundry wafers. */
+export function fablessWaferMult(S: GameState, _p: Product, yf = gameYf(S)): number {
+  const f = initFoundry(S);
+  const p = partnerDef(f.foundryPartner);
+  const wsaActive = f.wsaUntilDay !== undefined && S.day < f.wsaUntilDay;
+  const wsaDisc = wsaActive ? 0.9 : 1;
+  const eraFoundry = yf < 1987 ? 1.25 : yf < 1995 ? 1.08 : 0.96;
+  const shortagePrem = isFoundryShortage(S, yf) && !wsaActive ? 1.3 : 1;
+  return (0.95 / 0.45) * p.waferMult * wsaDisc * eraFoundry * shortagePrem;
+}
+
+export function setBizModel(S: GameState, mode: BizModel): { ok: boolean; reason?: string } {
+  const f = initFoundry(S);
+  if (f.bizModel === mode) return { ok: true };
+  if (mode === 'fabless' && S.fab.lines > 0) return { ok: false, reason: 'hasFabs' };
+  if (mode !== 'fabless' && S.fab.lines <= 0) return { ok: false, reason: 'noFabs' };
+  if (mode === 'foundry' && S.fab.lines < 2) return { ok: false, reason: 'fewFabs' };
+  f.bizModel = mode;
+  if (mode === 'fabless') f.leasedOutLines = 0;
+  news(S, 'biz_model', { m: mode }, 'info');
+  return { ok: true };
+}
+
+/** Spins off all fabs into an independent foundry partner (AMD -> GlobalFoundries model). */
+export function sellAllFabs(S: GameState): { ok: boolean; reason?: string; proceeds?: number } {
+  const f = initFoundry(S);
+  if (S.fab.lines <= 0) return { ok: false, reason: 'noFabs' };
+  const n = S.fab.lines;
+  const proceeds = Math.round(lineCost(S) * n * 0.65);
+  S.fab.lines = 0;
+  S.fab.used = 0;
+  S.company.cash += proceeds;
+  S.products.forEach((p) => { p.lines = 0; });
+  f.bizModel = 'fabless';
+  f.foundryPartner = 'glo_like';
+  f.leasedOutLines = 0;
+  f.quotaLines = Math.max(8, Math.round(n * 1.25));
+  f.wsaUntilDay = S.day + 5 * 365;
+  news(S, 'fab_spinoff', { n, cash: fmtMoney(proceeds) }, 'info');
+  return { ok: true, proceeds };
+}
+
+export function setFoundryPartner(S: GameState, partner: FoundryPartnerId): { ok: boolean } {
+  const f = initFoundry(S);
+  f.foundryPartner = partner;
+  return { ok: true };
+}
+
+export function orderFoundry(S: GameState, lines: number): { ok: boolean; reason?: string } {
+  const f = initFoundry(S);
+  const yf = gameYf(S);
+  const pDef = partnerDef(f.foundryPartner);
+  const target = clamp(Math.round(lines), 0, pDef.maxQuota);
+  const delta = target - f.quotaLines;
+  if (delta > 0) {
+    const deposit = Math.round(lineCost(S) * 0.08 * delta);
+    if (S.company.cash < deposit) return { ok: false, reason: 'cash' };
+    if (deposit > 0) spend(S, 'expansion', deposit);
+  }
+  f.quotaLines = target;
+  if (yf < 1987 && delta > 0) news(S, 'foundry_quota', { q: target }, 'info');
+  return { ok: true };
+}
+
+export function leaseLines(S: GameState, lines: number): { ok: boolean; reason?: string } {
+  const f = initFoundry(S);
+  if (S.fab.lines <= 1) return { ok: false, reason: 'fewFabs' };
+  f.leasedOutLines = clamp(Math.round(lines), 0, Math.max(0, S.fab.lines - 1));
+  return { ok: true };
+}
+
+export function toggleIpLicensing(S: GameState, on: boolean): { ok: boolean; reason?: string } {
+  const f = initFoundry(S);
+  if (on && S.stats.cpusDeveloped < 1 && !S.researched.feat.risc) return { ok: false, reason: 'needDesign' };
+  f.ipPublished = !!on;
+  if (on) news(S, 'ip_published', {}, 'info');
+  return { ok: true };
+}
+
+/** Daily contract foundry revenue for leased lines (IDM idle capacity or pure Foundry mode). */
+export function foundryDay(S: GameState, yf: number): void {
+  const f = initFoundry(S);
+  if (f.leasedOutLines <= 0 || S.fab.lines <= 0) return;
+  const leased = Math.min(f.leasedOutLines, S.fab.lines);
+  let best = NODES[0];
+  let frontierIdx = 0;
+  NODES.forEach((n, i) => {
+    if (S.researched.node[n.id]) best = n;
+    if (n.year <= yf) frontierIdx = i;
+  });
+  const nodeRel = clamp(1 - Math.max(0, frontierIdx - best.idx) * 0.12, 0.35, 1.1);
+  const modeBonus = f.bizModel === 'foundry' ? 1.35 : 0.9;
+  const shortageBoost = isFoundryShortage(S, yf) ? 1.35 : 1;
+  const wp = waferPrice(best, yf) * (waferSize(S) >= 300 ? 1.15 : 1);
+  const perLineDay = WAFERS_PER_LINE_MONTH / 30;
+  const margin = leased * perLineDay * wp * 0.42 * nodeRel * modeBonus * shortageBoost;
+  if (margin > 0) {
+    S.company.cash += margin;
+    S.month.income.foundry = (S.month.income.foundry || 0) + margin;
+  }
+}
+
+/** Monthly ARM-like IP licensing revenue and reserved wafer capacity retainer. */
+export function foundryMonthly(S: GameState, yf: number): void {
+  const f = initFoundry(S);
+  if (f.bizModel === 'fabless' && f.quotaLines > 0) {
+    const fee = Math.round(lineCost(S) * 0.004 * f.quotaLines);
+    if (fee > 0 && S.company.cash > fee) spend(S, 'fab', fee);
+  }
+  if (!f.ipPublished) return;
+  const archDone = Object.keys(S.researched.arch).filter((k) => S.researched.arch[k]).length;
+  const featDone = Object.keys(S.researched.feat).filter((k) => S.researched.feat[k]).length;
+  if (archDone + featDone < 2 && S.stats.cpusDeveloped < 1) return;
+  const demScale = Math.sqrt(Math.max(100, logInterp(DEMAND, yf)) / 1000);
+  const sdkMult = 0.6 + (S.platform?.sdkLevel ?? 0.4) * 0.8;
+  const riscBonus = S.researched.feat.risc ? 1.4 : 0.85;
+  const npuBonus = S.researched.feat.npu && yf >= 2017 ? 1.35 : 1;
+  const monthly = Math.round(
+    180_000 * demScale * (1 + (archDone + featDone) * 0.25) * sdkMult * riscBonus * npuBonus * (0.6 + S.company.brand / 150),
+  );
+  if (monthly > 0) {
+    f.ipDeals = Math.max(1, Math.round((archDone + featDone) * 0.8 + S.company.brand / 20));
+    f.ipRevenueTotal += monthly;
+    S.company.cash += monthly;
+    S.month.income.ip = (S.month.income.ip || 0) + monthly;
+  }
+}

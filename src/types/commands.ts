@@ -38,6 +38,12 @@ export type Command =
   | { t: 'coopMdf'; on: boolean }
   | { t: 'newSocket'; name?: string }
   | { t: 'buildChipset'; sid: number }
-  | { t: 'patchMicrocode'; pid: number };
+  | { t: 'patchMicrocode'; pid: number }
+  | { t: 'bizModel'; mode: 'idm' | 'fabless' | 'foundry' }
+  | { t: 'sellAllFabs' }
+  | { t: 'foundryPartner'; partner: 'tsmc_like' | 'umc_like' | 'glo_like' }
+  | { t: 'orderFoundry'; n: number }
+  | { t: 'leaseLines'; n: number }
+  | { t: 'publishIp'; on: boolean };
 
 export type CommandType = Command['t'];

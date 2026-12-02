@@ -4,6 +4,8 @@ import { spend } from '../economy/spend';
 import { fmtMoney } from '../format';
 import { news } from '../tick/news';
 
+import { initFoundry } from '../foundry/actions';
+
 export function expandFab(S: GameState, n: number): { ok: boolean; reason?: string } {
   n = n | 0;
   if (n <= 0) return { ok: false };
@@ -11,6 +13,8 @@ export function expandFab(S: GameState, n: number): { ok: boolean; reason?: stri
   if (S.company.cash < c) return { ok: false, reason: 'cash' };
   spend(S, 'expansion', c);
   S.fab.lines += n;
+  const f = initFoundry(S);
+  if (f.bizModel === 'fabless') f.bizModel = 'idm';
   news(S, 'fab_expand', { n, cost: fmtMoney(c) });
   return { ok: true };
 }
@@ -22,6 +26,9 @@ export function sellFab(S: GameState, n: number): { ok: boolean; reason?: string
   S.fab.lines -= n;
   S.company.cash += r;
   S.products.forEach((p) => { if (p.lines > S.fab.lines) p.lines = S.fab.lines; });
+  const f = initFoundry(S);
+  if (f.leasedOutLines >= S.fab.lines) f.leasedOutLines = Math.max(0, S.fab.lines - 1);
+  if (f.bizModel === 'foundry' && S.fab.lines < 2) f.bizModel = 'idm';
   news(S, 'fab_sell', { n, cash: fmtMoney(r) });
   return { ok: true };
 }

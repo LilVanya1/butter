@@ -1,5 +1,5 @@
 import type { ContractsState } from './contracts';
-import type { PlatformState } from './platform';
+import type { FoundryState, PlatformState } from './platform';
 import type { DesignEval, DesignSpec } from './design';
 import type { Command } from './commands';
 import type { FunState, Incident, X86State, X86Suit } from './extras';
@@ -176,7 +176,7 @@ export interface Rival {
 }
 
 export interface MonthBucket {
-  income: { sales: number };
+  income: { sales: number; foundry?: number; ip?: number };
   expense: Record<string, number>;
 }
 
@@ -248,6 +248,7 @@ export interface GameState {
   fun?: FunState;
   contracts?: ContractsState;
   platform?: PlatformState;
+  foundry?: FoundryState;
   taxLoss?: number;
   inventoryValue?: number;
   _events: SimEvent[];

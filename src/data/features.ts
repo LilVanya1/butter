@@ -33,4 +33,8 @@ export const FEATS: FeatTech[] = [
     desc: 'Аппаратная защита от переполнения стека и вирусов (серверы +)', descEn: 'Hardware non-executable page bit and memory safety (server +)', src: 'AMD K8 / Intel XD 2004' },
   { id: 'sec', name: 'Speculation Barrier', nameRu: 'Аппаратная защита спекуляции', year: 2018, ship: 2020, cost: 550e6, days: 240, req: 'nx',
     desc: 'Защита от спекулятивных утечек (Spectre/Meltdown) без потери IPC', descEn: 'Silicon mitigations against speculative side-channels without heavy microcode penalty', src: 'Zen 3 / Cascade Lake / Golden Cove' },
+  { id: 'hbm', name: 'HBM Stacked Memory', nameRu: 'Стековая память HBM', year: 2013, ship: 2015, cost: 480e6, days: 240, toggle: true,
+    desc: '2.5D-интерпозер и стек HBM: ПСП ×2,2, +14 % серверы / +10 % флагманы, дороже корпус', descEn: '2.5D interposer + HBM memory: 2.2× memory bandwidth, +14% server / +10% flagship demand, package cost premium', src: 'AMD Fiji / SK Hynix HBM, 2015' },
+  { id: 'npu', name: 'Neural Engine (NPU)', nameRu: 'Нейроускоритель (NPU)', year: 2016, ship: 2017, cost: 520e6, days: 230, toggle: true,
+    desc: '+12 % транзисторов на ИИ-блоки: мобильные +14 % (2017+), ноутбуки +16 % (2022+), ИИ-серверы +8 %', descEn: '+12% tensor NPU transistors: mobile +14% (2017+), laptops +16% (2022+), AI servers +8%', src: 'Apple A11 Neural Engine 2017 / Hexagon NPU' },
 ];

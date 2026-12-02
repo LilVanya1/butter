@@ -32,3 +32,18 @@ export interface PlatformState {
   secWaveFired: boolean;
   nextSocketId?: number;
 }
+
+export type BizModel = 'idm' | 'fabless' | 'foundry';
+export type FoundryPartnerId = 'tsmc_like' | 'umc_like' | 'glo_like';
+
+export interface FoundryState {
+  bizModel: BizModel;
+  foundryPartner: FoundryPartnerId;
+  quotaLines: number;
+  wsaUntilDay?: number;
+  leasedOutLines: number;
+  ipPublished: boolean;
+  ipDeals: number;
+  ipRevenueTotal: number;
+  shortageMult?: number;
+}

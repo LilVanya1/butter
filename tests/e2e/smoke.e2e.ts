@@ -71,6 +71,14 @@ test('worker mode, all 10 tabs (ru/en), research, design, charts, and responsive
   await expect(page.getByTestId('contract-modal')).toBeVisible();
   await page.getByRole('button', { name: 'Отмена' }).click();
 
+  // Factory tab: check Phase 3 business model & fab spin-off controls
+  await page.getByTestId('tab-factory').click();
+  await expect(page.getByTestId('biz-idm')).toBeVisible();
+  await expect(page.getByTestId('btn-spinoff-fabs')).toBeVisible();
+  await page.getByTestId('biz-foundry').click();
+  await expect(page.getByTestId('btn-lease-lines')).toBeVisible();
+  await page.getByTestId('biz-idm').click();
+
   // Visit all 10 tabs in Russian and verify zero horizontal overflow
   for (const tab of TABS) {
     await page.getByTestId(`tab-${tab}`).click();

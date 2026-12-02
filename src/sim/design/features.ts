@@ -27,7 +27,7 @@ export function memLag(spec: DesignSpec, yf: number): number {
 /** Cores the design's memory interface feeds without losses (legacy specs: unlimited). */
 export function memCores(spec: DesignSpec): number {
   const g = memGenById(spec.mem);
-  return g ? g.cores * (hasFeat(spec, 'imc') ? 1.5 : 1) : 1e9;
+  return g ? g.cores * (hasFeat(spec, 'imc') ? 1.5 : 1) * (spec.hbm ? 1.6 : 1) : 1e9;
 }
 
 export function hasFeat(spec: DesignSpec, id: string): boolean {
@@ -57,7 +57,7 @@ export function techMods(spec: DesignSpec, node: NodeLike): TechMods {
   if (spec.isa === 'risc') fmult *= 1.1;
   if (spec.pipe === 'deep') { fmult *= 1.4; pmult *= 1.35; }
   const g = memGenById(spec.mem);
-  return { fmult, pmult, d0mult, memUpto: g ? g.upto : 9999, memMult: hasFeat(spec, 'imc') ? 1.3 : 1 };
+  return { fmult, pmult, d0mult, memUpto: g ? g.upto : 9999, memMult: (hasFeat(spec, 'imc') ? 1.3 : 1) * (spec.hbm ? 1.25 : 1) };
 }
 
 /** Errors for toggles/caches the company has not researched (legacy specs without `feat` are never gated). */
@@ -70,6 +70,8 @@ export function featErrors(spec: DesignSpec): string[] {
   if (spec.fpu && !hasFeat(spec, 'fpu')) e.push('needFpu');
   if (spec.pipe === 'deep' && !hasFeat(spec, 'deeppipe')) e.push('needDeep');
   if (spec.igpu && !hasFeat(spec, 'igpu')) e.push('needIgpu');
+  if (spec.hbm && !hasFeat(spec, 'hbm')) e.push('needHbm');
+  if (spec.npu && !hasFeat(spec, 'npu')) e.push('needNpu');
   return e;
 }
 
@@ -107,5 +109,11 @@ export function appealVec(spec: DesignSpec, yf: number): Record<SegmentId, numbe
   }
   if (yf >= 2006 && !hasX64) { v.server *= 0.72; v.high *= 0.85; v.mid *= 0.92; }
   if (spec.ocUnlocked) v.high *= 1.12;
+  if (spec.hbm && yf >= 2015) { v.server *= 1.14; v.high *= 1.1; v.low *= 0.92; }
+  if (spec.npu) {
+    if (yf >= 2017) v.mobile *= 1.14;
+    if (yf >= 2022) v.laptop *= 1.16;
+    if (yf >= 2023) v.server *= 1.08;
+  }
   return v;
 }

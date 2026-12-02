@@ -52,11 +52,12 @@ export function evalDesign(spec: DesignSpec, yf: number, waferMM?: number): Desi
   const cacheT = cacheKB * KB_TRANSISTORS;
   const effCacheT = cacheT * (node.density / Math.min(node.density, SRAM_DENSITY_CAP));
   if (effCacheT > 0.85 * T) errors.push('cacheTooBig');
-  // 0.0.2b: FPU ~10% of logic (486DX), integrated GPU ~25% of the die (Sandy Bridge).
+  // 0.0.2b/0.0.4b: FPU ~10% of logic (486DX), integrated GPU ~25%, NPU tensor block ~12% of logic.
   const gpuT = spec.igpu ? 0.25 * T : 0;
-  const fpuT = spec.fpu ? Math.max(40000, 0.1 * Math.max(0, T - effCacheT - gpuT)) : 0;
-  const logicT = Math.max(1, T - effCacheT - gpuT - fpuT);
-  const repT = logicT + cacheT + gpuT + fpuT;
+  const npuT = spec.npu ? 0.12 * Math.max(0, T - effCacheT - gpuT) : 0;
+  const fpuT = spec.fpu ? Math.max(40000, 0.1 * Math.max(0, T - effCacheT - gpuT - npuT)) : 0;
+  const logicT = Math.max(1, T - effCacheT - gpuT - fpuT - npuT);
+  const repT = logicT + cacheT + gpuT + fpuT + npuT;
   const perCore = logicT / cores;
   if (perCore < 1500) errors.push('coreTooSmall');
   if (cores > pkg.maxCores) errors.push('tooManyCores');
@@ -79,8 +80,8 @@ export function evalDesign(spec: DesignSpec, yf: number, waferMM?: number): Desi
   const memCap = memCapMHz(yf, spec.l1, l2Eff, spec.l3, mods.memUpto, mods.memMult);
   const memPenalty = freq > memCap ? 1 / (1 + 0.5 * (freq - memCap) / memCap) : 1;
   if (memPenalty < 0.75) warns.push('memWall');
-  // 0.0.2b: memory interface generations behind the market cost bandwidth; worse with many cores and little cache.
-  const lag = memLag(spec, yf);
+  // 0.0.2b/0.0.4b: memory interface generations behind the market cost bandwidth; HBM cuts lag substantially.
+  const lag = spec.hbm ? Math.max(0, memLag(spec, yf) - 1.5) : memLag(spec, yf);
   const imcK = mods.memMult > 1 ? 0.7 : 1;
   // Cores beyond what the memory generation feeds (DDR: 2, DDR3: 8, DDR5: 32; ×1.5 with an on-die controller)
   // add half as much, beyond twice that a quarter.
@@ -99,7 +100,7 @@ export function evalDesign(spec: DesignSpec, yf: number, waferMM?: number): Desi
   if (bwPenalty < 0.9) warns.push('memOld');
   const perf = pre * bwPenalty;
 
-  const activeT = logicT + cacheT * 0.15 + fpuT * 0.6 + gpuT * 0.4;
+  const activeT = logicT + cacheT * 0.15 + fpuT * 0.6 + gpuT * 0.4 + npuT * 0.45;
   const dyn = activeT * freq * node.kPow * trans.pm;
   let vmult = 1;
   if (r > 0.85) vmult += 4 * Math.pow(r - 0.85, 2);
@@ -116,6 +117,12 @@ export function evalDesign(spec: DesignSpec, yf: number, waferMM?: number): Desi
   if (r > 1) warns.push('overclock');
 
   const yc = yieldAndCost({ node: spec.node, trans: spec.trans, pkg: spec.pkg, freq, area, fmult: mods.fmult, d0mult: mods.d0mult }, yf, waferMM);
+  const hbmCost = spec.hbm ? Math.round(Math.max(12, 35 * Math.pow(0.92, Math.max(0, yf - 2015))) * 10) / 10 : 0;
+  if (hbmCost > 0) {
+    yc.pkgCost = (yc.pkgCost || 0) + hbmCost;
+    yc.unitCost += hbmCost;
+    yc.atp += hbmCost;
+  }
   if (extCacheCost > 0) { yc.unitCost += extCacheCost; yc.atp += extCacheCost; }
   if (yc.yield < 0.4) warns.push('lowYield');
   if (temp >= HEAT.l1) warns.push(temp >= HEAT.l3 ? 'heat3' : temp >= HEAT.l2 ? 'heat2' : 'heat1');
@@ -123,7 +130,7 @@ export function evalDesign(spec: DesignSpec, yf: number, waferMM?: number): Desi
   const cx = Math.log(Math.max(repT, 1000)) / Math.LN10;
   const tRef = node.density * 100;
   const designAge = Math.max(0.25, Math.pow(0.5, Math.max(0, yf - node.year - DESIGN_GRACE) / DESIGN_HALF_LIFE));
-  const featCost = (spec.fpu ? 0.05 : 0) + (spec.igpu ? 0.25 : 0) + (spec.pipe === 'deep' ? 0.1 : 0) + (spec.isa === 'cisc32' ? 0.15 : 0) + (spec.strictVal ? 0.08 : 0);
+  const featCost = (spec.fpu ? 0.05 : 0) + (spec.igpu ? 0.25 : 0) + (spec.npu ? 0.12 : 0) + (spec.hbm ? 0.1 : 0) + (spec.pipe === 'deep' ? 0.1 : 0) + (spec.isa === 'cisc32' ? 0.15 : 0) + (spec.strictVal ? 0.08 : 0);
   const sizeScale = Math.max(node.nm < 22 ? 0.48 : 0.25, Math.pow(repT / cores / tRef, 0.45));
   const rdCost = designAge * node.designRef * sizeScale * (1 + 0.15 * Math.log2(cores)) * (1 + 0.03 * arch.length) * (1 + 0.05 * (spec.l3 > 0 ? 1 : 0) + 0.03 * (spec.l2 > 0 ? 1 : 0)) * (1 + featCost);
   const fabPerWafer = lineOpexNode(node, yf) / (WAFERS_PER_LINE_MONTH / 30);
@@ -139,6 +146,6 @@ export function evalDesign(spec: DesignSpec, yf: number, waferMM?: number): Desi
     goodPerWafer: yc.goodPerWafer,
     rdCost, rdDays, fmax, fabPerWafer, fullUnitCost: yc.unitCost + fabPerWafer / Math.max(0.01, yc.goodPerWafer), freqRatio: r, memPenalty,
     errors, warns, segment: bestSegment(perf, yf), suggestedPrice: suggestPrice(perf, yc.unitCost, yf),
-    fmaxBase, memLag: lag, bwPenalty, isaMult, extCacheCost, l2Ext, chipletPenalty, iodPower, coolingCost: cool ? cool.cost : 0,
+    fmaxBase, memLag: lag, bwPenalty, isaMult, extCacheCost, l2Ext, chipletPenalty, iodPower, coolingCost: cool ? cool.cost : 0, hbmCost,
   };
 }

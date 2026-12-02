@@ -135,6 +135,16 @@ export function DesignSpecForm({ c }: { c: DesignCtx }) {
               <input type="checkbox" checked={!!d.igpu} onChange={(ev) => set({ igpu: ev.target.checked || undefined })} /> {t('igpu')}
             </label>
           ) : null}
+          {F.hbm ? (
+            <label className="flex gap-1.5">
+              <input type="checkbox" data-testid="design-hbm" checked={!!d.hbm} onChange={(ev) => set({ hbm: ev.target.checked || undefined })} /> {t('hbmOpt')}
+            </label>
+          ) : null}
+          {F.npu ? (
+            <label className="flex gap-1.5">
+              <input type="checkbox" data-testid="design-npu" checked={!!d.npu} onChange={(ev) => set({ npu: ev.target.checked || undefined })} /> {t('npuOpt')}
+            </label>
+          ) : null}
         </div>
         {parent ? (
           <p className="text-muted text-[11px]">
