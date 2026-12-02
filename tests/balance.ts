@@ -18,7 +18,7 @@ function game(diff: string, seed: number, mode: BotMode) {
   const act = makeBot(S, mode);
   const t0 = Date.now();
   const dec = DECADES.map(() => ({ rd: 0, rev: 0, res: 0 }));
-  let ly = 0, era = 0, eraN = 0, era2 = 0, era2N = 0, minCash = Infinity;
+  let ly = 0, era = 0, eraN = 0, era2 = 0, era2N = 0, minCash = Infinity, wonIbn = false;
   const staffAt: Record<number, number> = {};
   const done: Record<string, number> = {};
   let rd0 = 0, rev0 = 0, rdAcc = 0, rdLast = 0, rs0 = 0;
@@ -31,6 +31,7 @@ function game(diff: string, seed: number, mode: BotMode) {
     rdLast = cur;
     const yf = CT.yearFrac(S.day);
     minCash = Math.min(minCash, S.company.cash);
+    if (!wonIbn && [...(S.contracts?.active || []), ...(S.contracts?.history || [])].some((x: any) => x.templateId === 'ibn_pc_1980')) wonIbn = true;
     for (const j of Object.keys(S.rnd?.done || {})) if (done[j] === undefined) done[j] = yf;
     const y = CT.gameYear(S);
     if (y !== ly) {
@@ -46,10 +47,12 @@ function game(diff: string, seed: number, mode: BotMode) {
       ly = y;
     }
   }
-  const go = S.gameOver || {};
+    const go = S.gameOver || {};
+  const cs = S.contracts || { clients: {}, history: [], active: [] };
+  const wonContracts = Object.values(cs.clients || {}).reduce((sum: number, cl: any) => sum + (cl.won || 0), 0);
   return {
     diff, seed, mode, reason: go.reason || 'running', score: Math.round(go.score || 0), endYear: +CT.yearFrac(S.day).toFixed(2),
-    share9098: eraN ? era / eraN : 0, share1325: era2N ? era2 / era2N : 0,
+    share9098: eraN ? era / eraN : 0, share1325: era2N ? era2 / era2N : 0, wonIbn, wonContracts,
     rdPct: dec.map((d) => (d.rev > 0 ? d.rd / d.rev : null)), resPct: dec.map((d) => (d.rev > 0 ? d.res / d.rev : null)), staffAt, done, ms: Date.now() - t0, minCash,
   };
 }
@@ -64,8 +67,8 @@ if (process.argv.includes('--worker')) {
 
 const nSeeds = +arg('seeds', '20');
 const diffs = arg('diffs', 'easy,normal,hard').split(',');
-const modes = arg('modes', 'bot,oracle,rusher,follower,naive').split(',');
-const jobs = +arg('jobs', '4');
+const modes = arg('modes', 'bot,fabless_pro,oracle,rusher,follower,naive').split(',');
+const jobs = +arg('jobs', '6');
 const seeds = Array.from({ length: nSeeds }, (_, i) => 1000 + i * 7919);
 const tasks: { diff: string; mode: string; seeds: number[] }[] = [];
 for (const d of diffs) for (const m of modes) for (let i = 0; i < seeds.length; i += 5) tasks.push({ diff: d, mode: m, seeds: seeds.slice(i, i + 5) });
@@ -119,6 +122,23 @@ function runTask(tk: (typeof tasks)[number]): Promise<void> {
     }
     lines.push('', `Timeline (strong, normal): ${ok}/${tot} techs (${pc(ok / Math.max(1, tot))}) ready in [H − 0.5, max(ship, H + 1.5) + 0.5]; ${far} more than 3 years off.`);
     if (bad.length) lines.push('', 'Outside the window: ' + bad.join('; '));
+    const ibnWins = strong.filter((r) => r.wonIbn).length;
+    const medContracts = med(strong.map((r) => r.wonContracts));
+    const hardFollowerSurv = results.filter((r) => r.diff === 'hard' && r.mode === 'follower' && r.reason === 'end').length;
+    const strongSurv = diffs.map((df) => `${df}:${results.filter((r) => r.diff === df && r.mode === 'bot' && r.reason === 'end').length}/${nSeeds}`).join(', ');
+    const fablessSurv = diffs.map((df) => `${df}:${results.filter((r) => r.diff === df && r.mode === 'fabless_pro' && r.reason === 'end').length}/${nSeeds}`).join(', ');
+    const normMedStrong = med(strong.map((r) => r.score));
+    const normMedOracle = med(results.filter((r) => r.diff === 'normal' && r.mode === 'oracle').map((r) => r.score));
+    const normMedFabless = med(results.filter((r) => r.diff === 'normal' && r.mode === 'fabless_pro').map((r) => r.score));
+    lines.push(
+      '',
+      '## ROADMAP 0.0.4b §8 Acceptance Metrics',
+      `- strong survival: ${strongSurv}`,
+      `- fabless_pro survival: ${fablessSurv} (median score ${Math.round(normMedFabless).toLocaleString('en')} vs strong ${Math.round(normMedStrong).toLocaleString('en')})`,
+      `- follower hard survival: ${hardFollowerSurv}/${nSeeds}`,
+      `- oracle vs strong median score (normal): ${Math.round(normMedOracle).toLocaleString('en')} vs ${Math.round(normMedStrong).toLocaleString('en')} (${(normMedOracle / Math.max(1, normMedStrong)).toFixed(2)}×)`,
+      `- IBN PC 1980 contract wins (strong, normal): ${ibnWins}/${strong.length} · median contracts completed/active: ${medContracts}`,
+    );
   }
   const out = lines.join('\n');
   console.log('\n' + out);

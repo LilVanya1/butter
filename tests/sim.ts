@@ -173,10 +173,15 @@ console.log('Achievements (0.0.4b, humor removed)');
   check('joke news lines are stripped on load', !O.news.some((n: { k: string }) => n.k === 'fun_gag' || n.k === 'fun_quirk' || n.k === 'fun_slogan' || n.k === 'fun_oc' || n.k.startsWith('fun_inc_') || n.k.startsWith('fun_res_')));
 }
 
-console.log('Full games to 2030 (expected 0.0.4b scores after humor removal)');
+// 0.0.4b calibration history in tests/sim.ts (seed 12345 Normal):
+//  - Phase 0 (4.19M): baseline 4 segments (high/mid/low/emb) before contracts/laptop/server/mobile.
+//  - Phase 2 (2.70M): laptop (1990+), server (1995+), mobile (2007+) shifted ~45% of late-era demand and sdkLevel decayed without budget while legacy bot didn't target them.
+//  - Phase 3-4 (2.59M-2.69M): HBM/NPU research + crisis 2x inventory carrying + patent/antitrust settlements.
+//  - Phase 5 (4.31M): bot bids contracts (incl. IBN PC 1980), designs laptop/server/mobile SKUs, funds SDK/chipset/Co-op MDF, and manages regulators.
+console.log('Full games to 2030 (expected 0.0.4b Phase 5 calibrated scores)');
 const games: [Diff, number, BotMode, string, number][] = quick
-  ? [['normal', 12345, 'bot', 'end', 2594389]]
-  : [['normal', 12345, 'bot', 'end', 2594389], ['easy', 7, 'bot', 'end', 3579799], ['hard', 2026, 'bot', 'end', 2025595], ['normal', 7, 'naive', 'bankrupt', 2525]];
+  ? [['normal', 12345, 'bot', 'end', 4408520]]
+  : [['normal', 12345, 'bot', 'end', 4408520], ['easy', 7, 'bot', 'end', 4798264], ['hard', 2026, 'bot', 'end', 3601912], ['normal', 7, 'naive', 'bankrupt', 2525]];
 let normalGame: GameState | null = null;
 for (const [d, seed, mode, reason, score] of games) {
   const r = play(d, seed, mode);
@@ -196,7 +201,20 @@ for (const [d, seed, mode, reason, score] of games) {
       tot++; if (yf >= it.year - 0.5 && yf <= Math.max(ship, it.year + 1.5) + 0.5) ok++;
     }
     check('timeline: ≥ 85% of techs ready in [H − 0.5, max(ship, H + 1.5) + 0.5]', ok / tot >= 0.85, `${ok}/${tot}`);
+    const histDone = [...(r.S.contracts?.active || []), ...(r.S.contracts?.history || [])];
+    const ibnWon = histDone.some((c: any) => c.templateId === 'ibn_pc_1980');
+    check('normal 12345 strong bot wins IBN PC 1980 & >= 3 contracts', ibnWon && histDone.length >= 3, `ibn=${ibnWon} total=${histDone.length}`);
   }
+}
+// 0.0.4b §8: post-2005 laptop/mobile efficiency beats hot desktop heater of similar perf
+{
+  const laptopSeg = SEGMENTS.find((s) => s.id === 'laptop')!;
+  const mobileSeg = SEGMENTS.find((s) => s.id === 'mobile')!;
+  const fr2012 = frontier(2012);
+  const anchor = CT.segAnchor(laptopSeg, 2012);
+  const cool = { perf: fr2012 * 0.5, price: anchor, power: 18, temp: 62, brand: 70, age: 30, coolCost: 2, platFx: { laptop: 1.1, mobile: 1.1 } };
+  const hot = { perf: fr2012 * 0.5, price: anchor, power: 145, temp: 89, brand: 70, age: 30, coolCost: 45, platFx: { laptop: 0.55, mobile: 0.35 } };
+  check('post-2005 efficient chip outperforms hot heater on laptop & mobile', CT.attract(laptopSeg, cool, 2012) > CT.attract(laptopSeg, hot, 2012) * 2 && CT.attract(mobileSeg, cool, 2012) > CT.attract(mobileSeg, hot, 2012) * 3);
 }
 if (!quick && normalGame) {
   // 0.0.3b: no dominant research strategy — rushing ahead of history and following late are viable but not better

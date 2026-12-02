@@ -5,7 +5,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const HTML = new URL('../../ChipTycoon.html', import.meta.url).href;
+const HTML = new URL('../../dist-e2e/index.html', import.meta.url).href;
+const HTML_RELEASE = new URL('../../ChipTycoon.html', import.meta.url).href;
 const HTML_TEST = HTML + '?test=1';
 const FIX = fileURLToPath(new URL('../fixtures/save-0.0.3b-incident-1990.json', import.meta.url));
 const TABS = ['overview', 'research', 'design', 'progress', 'products', 'contracts', 'market', 'marketing', 'factory', 'finance', 'news'] as const;
@@ -173,5 +174,20 @@ test('0.0.3b save loads with the joke scandal dropped; chronology and time still
   const d0 = await date(page);
   await page.evaluate(() => (window as unknown as { __ctTest: CtTestBridge }).__ctTest.step(30));
   expect(await date(page)).not.toBe(d0);
+  expect(errors).toEqual([]);
+});
+
+test('release ChipTycoon.html strips __ctTest even with ?test=1 and localStorage flag', async ({ page }) => {
+  const errors = watchErrors(page);
+  const rawHtml = readFileSync(fileURLToPath(new URL('../../ChipTycoon.html', import.meta.url)), 'utf8');
+  expect(rawHtml).not.toContain('chipTycoon.test');
+  await page.goto(HTML_RELEASE + '?test=1');
+  await page.evaluate(() => localStorage.setItem('chipTycoon.test', '1'));
+  await page.reload();
+  const hasBridge = await page.evaluate(() => '__ctTest' in window && Boolean((window as unknown as { __ctTest?: unknown }).__ctTest));
+  expect(hasBridge).toBe(false);
+  await page.getByTestId('menu-new').click();
+  await page.getByTestId('new-start').click();
+  await expect(page.getByTestId('tab-overview')).toBeVisible();
   expect(errors).toEqual([]);
 });

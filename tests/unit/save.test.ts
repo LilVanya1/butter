@@ -60,9 +60,29 @@ describe('save codec and localStorage storage', () => {
       expect(S.fun, f).toBeDefined();
       expect(S.fun.inc, f).toBeNull();
       expect(S.contracts, f).toBeDefined();
+      expect(S.platform, f).toBeDefined();
+      expect(S.foundry, f).toBeDefined();
+      expect(S.reg, f).toBeDefined();
       step(S, 30);
       expect(Number.isFinite(S.company.cash), f).toBe(true);
     }
+
+    // Format 5 (0.0.3b) mid-2000s migration check
+    const base = JSON.parse(readFileSync(new URL('../fixtures/save-0.0.3b-incident-1990.json', import.meta.url), 'utf8'));
+    base.format = 5;
+    base.version = '0.0.3b';
+    base.state.day = Math.round((2005 - 1971) * 365);
+    delete base.state.contracts;
+    delete base.state.platform;
+    delete base.state.foundry;
+    delete base.state.reg;
+    const migrated = deserialize(JSON.stringify(base));
+    expect(migrated.contracts).toBeDefined();
+    expect(migrated.platform?.sockets.length).toBeGreaterThanOrEqual(1);
+    expect(migrated.foundry?.bizModel).toBe('idm');
+    expect(migrated.reg?.active).toBeNull();
+    step(migrated, 60);
+    expect(Number.isFinite(migrated.company.cash)).toBe(true);
   });
 
   it('storage CRUD handles slots, corrupt JSON, settings, and missing storage', () => {

@@ -13,9 +13,9 @@ import { clamp, logInterp } from '../math';
 import { news } from '../tick/news';
 
 export const FOUNDRY_PARTNERS: { id: FoundryPartnerId; name: string; nameEn: string; waferMult: number; maxQuota: number }[] = [
-  { id: 'tsmc_like', name: 'TMSC (ведущие нормы, полная цена)', nameEn: 'TMSC (leading-edge, 1.0x wafer)', waferMult: 1.0, maxQuota: 120 },
-  { id: 'umc_like', name: 'UMS (зрелые нормы, −12%)', nameEn: 'UMS (mature value, -12%)', waferMult: 0.88, maxQuota: 70 },
-  { id: 'glo_like', name: 'GlobFoundries (WSA партнёрство)', nameEn: 'GlobFoundries (spin-off WSA)', waferMult: 0.94, maxQuota: 90 },
+  { id: 'tsmc_like', name: 'TMSC (ведущие нормы, полная цена)', nameEn: 'TMSC (leading-edge, 1.0x wafer)', waferMult: 1.0, maxQuota: 400 },
+  { id: 'umc_like', name: 'UMS (зрелые нормы, −12%)', nameEn: 'UMS (mature value, -12%)', waferMult: 0.88, maxQuota: 200 },
+  { id: 'glo_like', name: 'GlobFoundries (WSA партнёрство)', nameEn: 'GlobFoundries (spin-off WSA)', waferMult: 0.94, maxQuota: 280 },
 ];
 
 export function initFoundry(S: GameState): FoundryState {
@@ -58,7 +58,7 @@ export function fablessWaferMult(S: GameState, _p: Product, yf = gameYf(S)): num
   const p = partnerDef(f.foundryPartner);
   const wsaActive = f.wsaUntilDay !== undefined && S.day < f.wsaUntilDay;
   const wsaDisc = wsaActive ? 0.9 : 1;
-  const eraFoundry = yf < 1987 ? 1.25 : yf < 1995 ? 1.08 : 0.96;
+  const eraFoundry = yf < 1987 ? 1.2 : yf < 1995 ? 1.02 : 0.86;
   const shortagePrem = isFoundryShortage(S, yf) && !wsaActive ? 1.3 : 1;
   return (0.95 / 0.45) * p.waferMult * wsaDisc * eraFoundry * shortagePrem;
 }
@@ -88,7 +88,7 @@ export function sellAllFabs(S: GameState): { ok: boolean; reason?: string; proce
   f.bizModel = 'fabless';
   f.foundryPartner = 'glo_like';
   f.leasedOutLines = 0;
-  f.quotaLines = Math.max(8, Math.round(n * 1.25));
+  f.quotaLines = Math.max(16, Math.round(n * 1.5));
   f.wsaUntilDay = S.day + 5 * 365;
   news(S, 'fab_spinoff', { n, cash: fmtMoney(proceeds) }, 'info');
   return { ok: true, proceeds };
@@ -107,7 +107,7 @@ export function orderFoundry(S: GameState, lines: number): { ok: boolean; reason
   const target = clamp(Math.round(lines), 0, pDef.maxQuota);
   const delta = target - f.quotaLines;
   if (delta > 0) {
-    const deposit = Math.round(lineCost(S) * 0.08 * delta);
+    const deposit = Math.round(lineCost(S) * 0.025 * delta);
     if (S.company.cash < deposit) return { ok: false, reason: 'cash' };
     if (deposit > 0) spend(S, 'expansion', deposit);
   }
@@ -158,7 +158,7 @@ export function foundryDay(S: GameState, yf: number): void {
 export function foundryMonthly(S: GameState, yf: number): void {
   const f = initFoundry(S);
   if (f.bizModel === 'fabless' && f.quotaLines > 0) {
-    const fee = Math.round(lineCost(S) * 0.004 * f.quotaLines);
+    const fee = Math.round(lineCost(S) * 0.0015 * f.quotaLines);
     if (fee > 0 && S.company.cash > fee) spend(S, 'fab', fee);
   }
   if (!f.ipPublished) return;

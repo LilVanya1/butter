@@ -4,12 +4,12 @@ import { setLang } from '../../i18n/lang';
 import { newsText, toastText } from '../../i18n/news';
 import { t } from '../../i18n/t';
 import { loadSettings, loadSlot, saveSettings, saveSlot, slotInfo, step, type Settings } from '../../sim';
-import type { Command } from '../../types/commands';
-import type { DifficultyId, Lang } from '../../types/ids';
+import type { DifficultyId } from '../../types/ids';
 import type { DesignSpec } from '../../types/design';
 import type { GameState, Logo } from '../../types/state';
 import type { SimEvent } from '../../types/events';
-import { dispatch as engineDispatch, engineListen, engineLoad, engineMode, engineRun, engineStep } from './engine';
+import { engineListen, engineLoad, engineRun } from './engine';
+import { attachTestBridge } from './testBridge';
 
 export const SPEEDS = [1, 3, 10, 40, 150];
 export const TABS = ['overview', 'research', 'design', 'progress', 'products', 'contracts', 'market', 'marketing', 'factory', 'finance', 'news'] as const;
@@ -114,38 +114,7 @@ export function resetShell() {
 }
 
 function attachTestHook() {
-  try {
-    const on = globalThis.location?.search?.includes('test=1') || globalThis.localStorage?.getItem('chipTycoon.test') === '1';
-    if (!on) return;
-    (globalThis as unknown as { __ctTest?: unknown }).__ctTest = {
-      mode: engineMode,
-      state: () => theShell().S,
-      shell: () => {
-        const s = theShell();
-        return { screen: s.screen, tab: s.tab, paused: s.paused, speedIdx: s.speedIdx, modal: s.modal, lang: s.settings.lang };
-      },
-      dispatch: (cmd: Command) => {
-        const s = theShell();
-        if (!s.S) return { ok: false, reason: 'noGame' };
-        const r = engineDispatch(s.S, cmd);
-        bump();
-        return r;
-      },
-      step: async (days = 1) => {
-        const s = theShell();
-        if (!s.S || (await engineStep(days))) return;
-        const ev = step(s.S, days);
-        if (ev.length) applyEvents(s, ev, bump);
-        tickBump();
-      },
-      setLang: (lang: Lang) => {
-        const s = theShell();
-        s.settings.lang = lang;
-        persistSettings(s);
-        bump();
-      },
-    };
-  } catch { /* no-op */ }
+  attachTestBridge(theShell, applyEvents, persistSettings, bump, tickBump);
 }
 
 export function GameProvider({ children }: { children: ReactNode }) {

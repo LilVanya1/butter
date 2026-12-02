@@ -1,6 +1,5 @@
-// Scripted test player (TypeScript port of the legacy tests/bot.js; same decisions, same RNG use).
-// Modes: 'bot' (strong: researches on the historical date), 'rusher' (a year ahead of history), 'follower'
-// (two years late, licenses what it can), 'naive', 'default' (one launch), 'passive' (does nothing).
+// Scripted test players for automated balance testing, simulation regression checks, and CLI probe.
+// Modes: 'bot' (strong IDM), 'fabless_pro' (spins off fabs ~2002 & uses foundry + IP), 'oracle', 'rusher', 'follower', 'naive', 'default', 'passive'.
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import * as CT from '../src/sim/index.ts';
 import { NODES } from '../src/data/nodes.ts';
@@ -10,8 +9,11 @@ import { L2_MIN_NODE, L3_MIN_NODE, PROJECT_SLOTS } from '../src/data/economy.ts'
 import { TECH_CATS, TECH_LISTS } from '../src/sim/research/actions.ts';
 import type { GameState } from '../src/types/state.ts';
 import type { Command } from '../src/types/commands.ts';
+import type { Tender, TenderReq } from '../src/types/contracts.ts';
+import type { CoolingId } from '../src/types/platform.ts';
 
-export type BotMode = 'bot' | 'oracle' | 'rusher' | 'follower' | 'naive' | 'default' | 'passive';
+export type BotMode = 'bot' | 'fabless_pro' | 'oracle' | 'rusher' | 'follower' | 'naive' | 'default' | 'passive';
+export type ProductKind = 'flag' | 'budget' | 'laptop' | 'server' | 'mobile';
 const C = CT as any;
 
 export function makeBot(S: GameState, mode: BotMode): () => void {
@@ -19,9 +21,8 @@ export function makeBot(S: GameState, mode: BotMode): () => void {
   let lastDesign = -9999, lastCore = -9999, flip = 0;
   const D = (cmd: Command) => C.dispatch(S, cmd);
 
-  function bestDesign(kind: 'flag' | 'budget', derivOnly = false) {
+  function bestDesign(kind: ProductKind, derivOnly = false) {
     const yf = CT.gameYf(S), b = { ...C.bestTech(S) }, w = C.waferSize(S);
-    // 0.0.2b: co-develop on the process that is still in research (it is ready long before a 3-year design ships).
     const rn = NODES.filter((n) => s.researching.some((r: any) => r.cat === 'node' && r.id === n.id)).slice(-1)[0];
     if (rn && rn.idx > b.node.idx) b.node = rn;
     let best: any = null, bestScore = -1;
@@ -32,24 +33,50 @@ export function makeBot(S: GameState, mode: BotMode): () => void {
     const l3s = s.researched.node[NODES[L3_MIN_NODE].id] ? [0, 8192, 32768] : [0];
     const fr = C.frontier(yf);
     const fmax0 = C.maxFreq(b.node, b.trans);
-    const pkgs = PACKAGES.filter((p) => s.researched.pkg[p.id]).slice(-2);
-    // 0.0.2b: FPU on flagships (and on everything after 1991), integrated graphics on budget chips.
-    const fpu = !!f.fpu && (kind === 'flag' || yf >= 1991);
-    const igpu = !!f.igpu && kind === 'budget';
-    // derivative: reuse the fastest shipped core
+    const unlockedPkgs = PACKAGES.filter((p) => s.researched.pkg[p.id]);
+    const pkgs = kind === 'laptop' || kind === 'mobile'
+      ? [...unlockedPkgs.filter((p) => p.id === 'BGA' || p.id === 'PLCC'), ...unlockedPkgs.slice(-2)].filter((v, i, a) => a.indexOf(v) === i)
+      : unlockedPkgs.slice(-2);
+    const fpu = !!f.fpu && (kind !== 'budget' || yf >= 1991);
+    const igpu = !!f.igpu && (kind === 'budget' || kind === 'laptop' || kind === 'mobile');
+    const hbm = !!f.hbm && (kind === 'server' || kind === 'flag') && yf >= 2016;
+    const npu = !!f.npu && (kind === 'mobile' || kind === 'laptop' || kind === 'server');
+    const cooling: CoolingId = kind === 'mobile' ? 'passive' : (kind === 'flag' || kind === 'server') && yf >= 1998 ? 'tower' : 'box';
+    const socketId = s.platform?.defaultSocketId || 1;
     const parent = derivOnly ? s.products.filter((p: any) => p.status !== 'recalled').sort((x: any, y: any) => y.perf - x.perf)[0] : null;
     if (derivOnly && !parent) return null;
-    const base = C.stampSpec(S, { node: b.node.id, trans: b.trans.id, pkg: pkgs[0].id, freq: 1, area: 10, cores: 1, l1: 0, l2: 0, l3: 0, smt: !!s.researched.arch.smt, fpu, igpu, base: parent ? parent.id : undefined });
+    const isa = kind === 'mobile' && f.risc && yf >= 2007 ? 'risc' : undefined;
+    const base = C.stampSpec(S, {
+      node: b.node.id, trans: b.trans.id, pkg: pkgs[0].id, freq: 1, area: 10, cores: 1, l1: 0, l2: 0, l3: 0,
+      smt: !!s.researched.arch.smt, isa, fpu, igpu, hbm, npu, cooling, socketId,
+      strictVal: kind === 'server' || undefined,
+      base: parent ? parent.id : undefined,
+    });
+    const freqs = kind === 'mobile' ? [0.45, 0.6, 0.75] : kind === 'laptop' ? [0.55, 0.7, 0.85] : [0.6, 0.75, 0.9, 1.0];
     for (const pk of pkgs) {
       const cs = [1, 2, 4, 8, 16, 32, 64].filter((c) => c <= (s.researched.arch.mc ? pk.maxCores : 1));
       for (const a of areas) {
         if (a > pk.maxArea) continue;
         if (kind === 'budget' && a > 60) continue;
-        for (const fq of [0.6, 0.75, 0.9, 1.0]) for (const c of cs) for (const l1 of l1s) for (const l2 of l2s) for (const l3 of l3s) {
+        if (kind === 'mobile' && a > 110) continue;
+        if (kind === 'laptop' && a > 150) continue;
+        for (const fq of freqs) for (const c of cs) for (const l1 of l1s) for (const l2 of l2s) for (const l3 of l3s) {
+          if (kind === 'mobile' && c > 8) continue;
           const spec = { ...base, pkg: pk.id, freq: fmax0 * fq, area: a, cores: c, l1, l2, l3 };
           const e = C.evalDesign(spec, yf, w);
           if (e.errors.length || e.temp > 85 || e.yield < 0.35) continue;
-          const sc = kind === 'budget' ? Math.min(e.perf / (fr * 0.25), 1.5) / e.unitCost : e.perf / Math.pow(e.unitCost, 0.3);
+          if (kind === 'mobile' && e.power > (yf >= 2010 ? 15 : 8)) continue;
+          if (kind === 'laptop' && e.power > 45) continue;
+          let sc = 0;
+          if (kind === 'budget') sc = Math.min(e.perf / (fr * 0.25), 1.5) / e.unitCost;
+          else if (kind === 'mobile' || kind === 'laptop') {
+            const ref = fr * (kind === 'mobile' ? 0.25 : 0.45);
+            sc = (Math.min(e.perf / ref, 1.8) * Math.pow(1 / Math.max(0.8, e.power), 0.35)) / Math.pow(e.unitCost, 0.35);
+          } else if (kind === 'server') {
+            sc = (e.perf * (1 + 0.04 * c)) / Math.pow(e.unitCost, 0.25);
+          } else {
+            sc = e.perf / Math.pow(e.unitCost, 0.3);
+          }
           if (sc <= bestScore) continue;
           if (derivOnly && !C.isDerivative(S, spec, e.transistors)) continue;
           bestScore = sc; best = spec;
@@ -59,15 +86,106 @@ export function makeBot(S: GameState, mode: BotMode): () => void {
     return best;
   }
 
-  // 0.0.3b: no year lock any more — each strategy decides how far from the historical date it starts.
-  // 0.0.3b oracle: the strong bot that knows history — starts every topic 0.3 years before its date.
-  // 0.0.4b follower: fast-follower (-0.25y) that selectively licenses key upgrades without drowning in royalties.
+  function tenderSpec(req: TenderReq, devDays: number) {
+    const yf = CT.gameYf(S), b = { ...C.bestTech(S) };
+    const f = s.researched.feat || {};
+    const pkgs = PACKAGES.filter((p) => s.researched.pkg[p.id] && CT.pkgMatchesClass(p.id, req.pkgClass));
+    if (!pkgs.length) return null;
+    const fmax0 = C.maxFreq(b.node, b.trans);
+    const l1 = f.cache ? 8 : 0;
+    const l2 = f.cachectl && s.researched.node[NODES[L2_MIN_NODE].id] ? 256 : 0;
+    const l3 = s.researched.node[NODES[L3_MIN_NODE].id] ? 8192 : 0;
+    let best: any = null, bestCost = Infinity;
+    for (const pk of pkgs) {
+      const c = Math.max(req.minCores || 1, 1);
+      if (c > (s.researched.arch.mc ? pk.maxCores : 1)) continue;
+      for (const a of [8, 12, 18, 28, 45, 80, 120, 180]) {
+        if (a > pk.maxArea) continue;
+        for (const fq of [0.5, 0.7, 0.85, 0.95]) {
+          const spec = C.stampSpec(S, {
+            node: b.node.id, trans: b.trans.id, pkg: pk.id, freq: fmax0 * fq, area: a, cores: c,
+            l1, l2, l3, smt: !!s.researched.arch.smt, fpu: !!(req.needFpu || (f.fpu && yf >= 1992)),
+            igpu: !!(req.needIgpu || (f.igpu && yf >= 2012)),
+            cooling: req.maxPower <= 8 ? 'passive' : 'box', socketId: s.platform?.defaultSocketId || 1,
+          });
+          const e = C.planDesign(S, { ...spec });
+          const fits = CT.specFitsReq(spec, e, req);
+          if (!fits.ok || e.yield < 0.35 || e.unitCost > req.maxPrice * 0.85) continue;
+          if (e.rdDays > devDays * 0.95) continue;
+          if (e.unitCost < bestCost) { bestCost = e.unitCost; best = { spec, eval: e }; }
+        }
+      }
+    }
+    return best;
+  }
+
+  function tryBidContracts() {
+    if (mode === 'rusher') return; // rusher chases bleeding-edge speed instead of disciplined OEM contracts
+    const cs = s.contracts;
+    if (!cs || !cs.tenders?.length) return;
+    const yfNow = CT.yearFrac(S.day);
+    const open = (cs.tenders as Tender[])
+      .filter((t) => t.status === 'open')
+      .sort((a, b) => (b.templateId === 'ibn_pc_1980' ? 1 : 0) - (a.templateId === 'ibn_pc_1980' ? 1 : 0) || (b.templateId ? 1 : 0) - (a.templateId ? 1 : 0));
+    if (!open.length) return;
+    const availLines = Math.max(2, CT.effectiveFoundryLines(S));
+    const maxActive = mode === 'follower' ? 1 : 2;
+    for (const tender of open) {
+      const isHist = !!tender.templateId;
+      if (cs.active.length >= (tender.templateId === 'ibn_pc_1980' ? 3 : isHist ? maxActive : (yfNow < 1982 ? 0 : 1))) continue;
+      const isLandmark = tender.templateId === 'ibn_pc_1980' || tender.templateId === 'atarri_1977' || tender.templateId === 'nintendu_1983';
+      const cl = cs.clients?.[tender.clientId];
+      if (cl && cl.rep < 25) continue;
+      const dailyReq = tender.unitsTotal / Math.max(1, tender.durationDays);
+      // 1) Try reusing a shipping retail chip on non-exclusive contracts
+      const canUseProd = tender.kind !== 'exclusive' && tender.kind !== 'semi_custom';
+      const matchingProd = canUseProd
+        ? s.products.find((p: any) => p.status === 'sale' && p.contractId === undefined && CT.specFitsReq(p.spec, C.evalDesign(p.spec, CT.gameYf(S), C.waferSize(S)), tender.req).ok)
+        : undefined;
+      if (matchingProd) {
+        const capDay = availLines * (100 / 30) * matchingProd.dpw * matchingProd.yield * 0.75;
+        if (capDay >= dailyReq * 0.95) {
+          const prodEval = C.evalDesign(matchingProd.spec, CT.gameYf(S), C.waferSize(S));
+          for (const sla of [false, true]) for (const mult of [0.88, 0.82]) {
+            const unitPrice = Math.max(matchingProd.unitCost * 1.12, tender.req.maxPrice * mult);
+            if (unitPrice > tender.req.maxPrice) continue;
+            const bid = { tenderId: tender.id, targetType: 'product' as const, targetId: matchingProd.id, unitPrice, nreShare: 0, strictSla: sla };
+            const eb = CT.evaluateBid(S, tender, matchingProd.spec, prodEval, bid);
+            if (eb.wins) { D({ t: 'bidContract', bid }); return; }
+          }
+        }
+      }
+      // 2) Design bespoke/new chip ONLY when free project capacity & wafer throughput handle it safely
+      if (mode === 'follower') continue;
+      const contractProjs = s.projects.filter((p: any) => p.contractId !== undefined).length;
+      if (contractProjs >= 1 && tender.templateId !== 'ibn_pc_1980') continue;
+      const maxSlots = tender.templateId === 'ibn_pc_1980' ? PROJECT_SLOTS : PROJECT_SLOTS - 1;
+      if (s.projects.length >= maxSlots) continue;
+      const cand = tenderSpec(tender.req, tender.devDays);
+      if (!cand) continue;
+      const estCapDay = Math.max(availLines, 6) * (100 / 30) * cand.eval.dpw * cand.eval.yield * 0.8;
+      if (tender.templateId !== 'ibn_pc_1980' && estCapDay < dailyReq * 0.9) continue;
+      const needCash = cand.eval.rdCost * 0.14;
+      if (s.company.cash < needCash && (!isLandmark || C.loanLimit(S) - s.company.debt < needCash)) continue;
+      if (isLandmark && s.company.cash < needCash) D({ t: 'loan', v: needCash - s.company.cash + 5e5 });
+      for (const sla of [false, true]) for (const nre of [Math.min(0.25, tender.maxNreShare * 0.5), 0]) for (const mult of [0.85, 0.78]) {
+        const unitPrice = Math.max(cand.eval.unitCost * 1.14, tender.req.maxPrice * mult);
+        if (unitPrice > tender.req.maxPrice) continue;
+        cand.spec.name = (tender.templateId ? tender.clientId.toUpperCase() : 'CTR') + '-' + (s.stats.cpusDeveloped + s.projects.length + 1);
+        const bid = { tenderId: tender.id, targetType: 'new' as const, spec: cand.spec, unitPrice, nreShare: nre, strictSla: sla };
+        const eb = CT.evaluateBid(S, tender, cand.spec, cand.eval, bid);
+        if (eb.wins) { D({ t: 'bidContract', bid }); return; }
+      }
+    }
+  }
+
   const lead = mode === 'rusher' ? 1 : mode === 'oracle' ? 0.3 : mode === 'follower' ? -0.25 : mode === 'naive' ? 99 : 0;
   function researchCands(minCash: (cost: number) => number) {
     const out: [string, string, number][] = [];
     const yf = CT.yearFrac(S.day);
     for (const cat of TECH_CATS) for (const it of TECH_LISTS[cat]) {
-      if (it.id === 'SOI' || it.id === 'risc' || it.id === 'deeppipe') continue; // the bot stays on the Intel-style path
+      if (it.id === 'SOI' || it.id === 'deeppipe') continue;
+      if (it.id === 'risc' && (mode !== 'fabless_pro' || yf < 2005)) continue;
       const l = mode === 'rusher' && cat !== 'node' && cat !== 'arch' ? 0 : lead;
       if (yf < it.year - l) continue;
       const inf = C.researchInfo(S, cat, it.id);
@@ -76,24 +194,59 @@ export function makeBot(S: GameState, mode: BotMode): () => void {
     return out.sort((a, b) => a[2] - b[2]);
   }
 
+  function managePlatform(yfNow: number) {
+    const c = s.company;
+    if (s.platform) {
+      const wantSdk = c.cash > 25e6 ? Math.round(C.labRef() * 0.6) : 0;
+      if (Math.abs((s.platform.sdkBudget || 0) - wantSdk) > 50_000) D({ t: 'sdkBudget', v: wantSdk });
+      const defSock = s.platform.sockets?.find((sk: any) => sk.id === s.platform.defaultSocketId);
+      if (defSock && !defSock.hasChipset && yfNow >= 1988 && c.cash > CT.chipsetCost(S) * 4) D({ t: 'buildChipset', sid: defSock.id });
+      const banUntil = s.reg?.rebatesRestrictedUntil || 0;
+      if (!s.platform.coopMdf && yfNow >= 1992 && S.day >= banUntil && c.cash > 80e6) D({ t: 'coopMdf', on: true });
+      if (s.platform.secWaveFired && c.cash > 20e6) {
+        const unpatched = s.products.find((p: any) => p.status === 'sale' && !s.platform.patchedIds.includes(p.id));
+        if (unpatched) D({ t: 'patchMicrocode', pid: unpatched.id });
+      }
+    }
+    if (mode === 'fabless_pro') {
+      if (yfNow >= 2002 && s.fab.lines > 0 && c.cash > 20e6) {
+        D({ t: 'sellAllFabs' });
+        D({ t: 'foundryPartner', partner: 'tsmc_like' });
+        D({ t: 'orderFoundry', n: Math.max(24, Math.round((s.fab.used || 12) * 1.6)) });
+      }
+      if (s.foundry?.bizModel === 'fabless') {
+        const eff = CT.effectiveFoundryLines(S, yfNow);
+        if ((s.fab.used || 0) > eff * 0.72 && s.foundry.quotaLines < 350 && c.cash > C.lineCost(S) * 0.2) {
+          const addQ = Math.max(8, Math.round(s.foundry.quotaLines * 0.35));
+          D({ t: 'orderFoundry', n: Math.min(350, s.foundry.quotaLines + addQ) });
+        }
+        if (!s.foundry.ipPublished && (s.researched.feat?.risc || s.products.length >= 4)) {
+          D({ t: 'publishIp', on: true });
+        }
+      }
+    }
+  }
+
   return function act() {
     const c = s.company;
     if (mode === 'passive') return;
     if (mode === 'naive') {
-      if (s.rnd?.auto !== false) D({ t: 'staff', v: s.rnd.staff, auto: false }); // never hires
+      if (s.rnd?.auto !== false) D({ t: 'staff', v: s.rnd.staff, auto: false });
       const cn = researchCands((cost) => cost * 2);
       if (cn.length) D({ t: 'research', cat: cn[0][0], id: cn[0][1] });
       if (s.day - lastDesign > 730) { const r0 = D({ t: 'design', spec: { ...C.defaultSpec(S), name: 'N-' + s.day } }); if (r0.ok) lastDesign = s.day; }
       return;
     }
-    // 0.0.3b: scandals — recall when affordable, otherwise keychains; play a leak as viral marketing.
-    const inc = s.fun?.inc;
-    if (inc) D({ t: 'incident', c: inc.id === 'fdiv' ? (inc.cost < c.cash * 0.25 ? 'recall' : 'keychain') : (inc.cost < c.cash * 0.05 ? 'viral' : 'ignore') });
+    const reg = s.reg?.active;
+    if (reg) D({ t: 'regulator', c: reg.id === 'antitrust' ? 'settle' : (c.cash > reg.fine * 1.5 ? 'settle' : 'license') });
     if (mode === 'default') { if (s.day === 1) D({ t: 'design', spec: { ...C.defaultSpec(S), name: 'NOVA-1' } }); return; }
-    // 0.0.3b: equip the engineers (≈ $3k per engineer-month) — +29% productivity for +16% cost.
+
+    const yfNow = CT.yearFrac(S.day);
+    managePlatform(yfNow);
+
     const eq = Math.round((s.rnd?.staff || 0) * 3000 / 1e5) * 1e5;
     if (Math.abs(c.rdBudget - eq) > Math.max(1e5, eq * 0.15)) D({ t: 'rdBudget', v: eq });
-    if (mode === 'follower') { // selectively license newer tech/nodes while keeping royalties under 3%
+    if (mode === 'follower') {
       const bestNodeIdx = C.bestTech(S).node.idx;
       for (const cat of TECH_CATS) for (const it of TECH_LISTS[cat]) {
         const inf = C.researchInfo(S, cat, it.id);
@@ -102,49 +255,59 @@ export function makeBot(S: GameState, mode: BotMode): () => void {
       }
     }
     const cands = researchCands((cost) => cost * 1.2 + 2.5e6);
-    if (cands.length) D({ t: 'research', cat: cands[0][0], id: cands[0][1] });
-    // 0.0.1b: process R&D costs billions, so a competent player saves up for the next node instead of over-expanding.
-    const nextNode = NODES.find((n) => !s.researched.node[n.id] && !s.researching.some((r: any) => r.id === n.id) && CT.yearFrac(S.day) >= n.year - lead);
+    if (cands.length && !(mode === 'follower' && s.researching.length >= 2 && c.cash < 400e6)) D({ t: 'research', cat: cands[0][0], id: cands[0][1] });
+    const nextNode = NODES.find((n) => !s.researched.node[n.id] && !s.researching.some((r: any) => r.id === n.id) && yfNow >= n.year - lead);
     const saving = !!nextNode && !s.researching.length && c.cash < nextNode.cost * 1.2 + 2.5e6;
-    if (saving && C.loanLimit(S) - c.debt > nextNode!.cost) { // borrow for the next node rather than fall a generation behind
+    if (saving && C.loanLimit(S) - c.debt > nextNode!.cost) {
       D({ t: 'loan', v: nextNode!.cost * 1.2 + 2.5e6 - c.cash });
       const r2 = researchCands((cost) => cost * 1.05);
       const nn = r2.find((x) => x[0] === 'node' && x[1] === nextNode!.id);
       if (nn) D({ t: 'research', cat: 'node', id: nn[1] });
     }
-    // 0.0.2b: a new core takes 3–4 years, so a competent player keeps one core project in flight and fills the
-    // gaps with derivatives (shrinks / clock bumps / budget cuts of a shipped core, ~1–1.5 years).
-    const cores = s.projects.filter((p: any) => !p.est.derivative).length;
-    const yfNow = CT.yearFrac(S.day);
-    // 0.0.3b/0.0.4b: flagship cadence by era (start to start): ~3.3 years in the 80s, 2.5 in the 90s,
-    // 2.2 from 2000 (tick-tock). Only rusher pushes every 1.5 years; follower matches historical cadence.
+
+    tryBidContracts();
+
+    const cores = s.projects.filter((p: any) => !p.est.derivative && p.contractId === undefined).length;
     const G = (process.env.BOT_GAP || (mode === 'rusher' ? '540,540,540' : '1200,900,800')).split(',').map(Number);
     const coreGap = yfNow < 1990 ? G[0] : yfNow < 2000 ? G[1] : G[2];
-    let plan: [string, boolean] | null = null;
-    if (cores < 2 && s.projects.length < PROJECT_SLOTS && s.day - lastCore > coreGap) plan = ['flag', false];
-    else if (s.projects.length < Math.min(3, PROJECT_SLOTS) && s.day - lastDesign > 365 && s.products.length) plan = [flip++ % 2 ? 'budget' : 'flag', true];
+    const derivPool: ProductKind[] = mode === 'follower'
+      ? ['budget', 'flag']
+      : (yfNow >= 2008 ? ['budget', 'laptop', 'mobile', 'server', 'flag'] : yfNow >= 1995 ? ['budget', 'laptop', 'server', 'flag'] : yfNow >= 1990 ? ['budget', 'laptop', 'flag'] : ['budget', 'flag']);
+    let plan: [ProductKind, boolean] | null = null;
+    if (cores < 2 && s.projects.length < PROJECT_SLOTS && s.day - lastCore > coreGap) {
+      const flagKind: ProductKind = yfNow >= 2008 && flip % 3 === 1 ? 'laptop' : 'flag';
+      plan = [flagKind, false];
+    } else if (s.projects.length < Math.min(3, PROJECT_SLOTS) && s.day - lastDesign > 365 && s.products.length) {
+      plan = [derivPool[flip++ % derivPool.length], true];
+    }
     const committed0 = s.projects.reduce((a: number, p: any) => a + Math.max(0, p.est.rdCost - p.spent), 0);
     if (plan && c.cash > committed0 * 0.3 && s.day % 90 < 30) {
-      const sp = bestDesign(plan[0] as any, plan[1]);
+      const sp = bestDesign(plan[0], plan[1]);
       const rd = sp ? C.planDesign(S, { ...sp }).rdCost : 0;
       const committed = s.projects.reduce((a: number, p: any) => a + Math.max(0, p.est.rdCost - p.spent), 0);
-      if (sp && c.cash < (rd + committed) * 0.3 + (saving ? nextNode!.cost * 0.5 : 0)) { /* 0.0.1b: can't fund a design yet */ }
+      if (sp && c.cash < (rd + committed) * 0.3 + (saving ? nextNode!.cost * 0.5 : 0)) { /* save up */ }
       else if (sp) { sp.name = 'NOVA-' + (s.stats.cpusDeveloped + s.projects.length + 1); const r = D({ t: 'design', spec: sp }); if (r.ok) { lastDesign = s.day; if (!plan[1]) lastCore = s.day; } }
     }
-    const util = (s.fab.used || 0) / s.fab.lines;
-    const minSellUtil = mode === 'follower' ? 0.2 : 0.45;
-    if (util > 0.9 && c.cash > C.lineCost(S) * 3 + 8e6 + (saving ? nextNode!.cost * 1.2 : 0)) D({ t: 'expand', n: Math.max(1, Math.min(Math.round(s.fab.lines * 0.25), Math.floor((c.cash * 0.4) / C.lineCost(S)))) }); // 0.0.3b: never sink more than 40% of cash into one expansion
-    else if (util < minSellUtil && s.fab.lines > 6 && s.day > 2000) D({ t: 'sell', n: Math.floor(s.fab.lines * 0.15) });
+
+    if (s.foundry?.bizModel !== 'fabless' && s.fab.lines > 0) {
+      const util = (s.fab.used || 0) / s.fab.lines;
+      const minSellUtil = mode === 'follower' ? 0.2 : 0.45;
+      if (util > 0.9 && s.fab.lines < 450 && c.cash > C.lineCost(S) * 4 + 10e6 + (saving ? nextNode!.cost * 1.2 : 0)) {
+        const addN = Math.max(1, Math.min(40, Math.round(s.fab.lines * 0.2), Math.floor((c.cash * 0.3) / C.lineCost(S))));
+        D({ t: 'expand', n: addN });
+      } else if (util < minSellUtil && s.fab.lines > 6 && s.day > 2000 && !(s.contracts?.active?.length)) {
+        D({ t: 'sell', n: Math.floor(s.fab.lines * 0.15) });
+      }
+    }
+
     if (s.day % 90 < 30) s.products.forEach((p: any) => { if (p.status === 'sale') D({ t: 'price', pid: p.id, v: C.bestPrice(S, p, p.price) }); });
     const sale = s.products.filter((p: any) => p.status === 'sale');
-    if (sale.length > 4) D({ t: 'disc', pid: sale[0].id });
+    if (sale.length > (mode === 'follower' ? 4 : 5)) D({ t: 'disc', pid: sale[0].id });
     if (!s.campaign && c.cash > 40e6) {
       const ms = MARKETING.filter((m: any) => CT.gameYear(S) >= m.year && C.campaignCost(S, m) < c.cash * 0.05);
       if (ms.length) D({ t: 'campaign', id: ms[ms.length - 1].id });
     }
-    // 0.0.1b: a design burns tens of millions a month; slow projects down (cheaper per day) and borrow enough when cash runs thin.
     const burn = s.projects.reduce((a: number, p: any) => a + p.baseDaily * p.invest * 30, 0);
-    // 0.0.3b: crunch (×2 money for ≤ +15 % speed, Brooks's law) only pays for the rusher; the others keep the normal pace.
     const hi = mode === 'rusher' ? 2 : +(process.env.BOT_INV || 1);
     s.projects.forEach((p: any) => { const v = c.cash < burn * 2 ? 0.5 : c.cash > burn * 36 ? hi : 1; if (p.invest !== v) D({ t: 'invest', pid: p.id, v }); });
     if (c.cash < Math.max(1.6e6, burn)) D({ t: 'loan', v: Math.min(C.loanLimit(S) - c.debt, Math.max(8e6, burn * 2)) });
