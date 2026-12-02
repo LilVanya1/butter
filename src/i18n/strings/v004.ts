@@ -155,4 +155,6 @@ export const V004_STRINGS = {
   "reg_patent_license": ["Кросс-лицензия ({pct}% выручки на 4 г.)","Cross-license ({pct}% revenue royalty for 4 yrs)"],
   "reg_patent_countersue": ["Встречный иск ({legal} юристам, шанс на победу)","Countersue ({legal} legal fee, chance to recover)"],
   "reg_deadline": ["Автоматическое решение при бездействии: {d}","Auto-enforcement deadline: {d}"],
+  "c_cooling": ["Охлаждение (расход покупателя)","Cooling (buyer platform cost)"],
+  "c_coolSys": ["+ кулер {c} = {tot} (с системой)","+ {c} cooler = {tot} (system total)"],
 } as const;

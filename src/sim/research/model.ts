@@ -7,6 +7,7 @@ import {
 import type { TechCat } from '../../types/ids';
 import type { GameState, ResearchJob, RndState } from '../../types/state';
 
+import { clamp } from '../math';
 import { spend } from '../economy/spend';
 import { baseCost, findTech, techKey } from './catalog';
 
@@ -84,10 +85,22 @@ export function jobSpeed(S: GameState, j: ResearchJob, staff: number): number {
   return base * equipMult(S);
 }
 
-/** Days left at the current staffing (planned, before any hidden delay). */
+/** Visible completion target for an active research job (switches to true risk target once `days` is reached or delayed). */
+export function jobTarget(j: ResearchJob): number {
+  return j.delayed || j.progress >= j.days ? j.days * (j.risk || 1) : j.days;
+}
+
+/** Normalized completion fraction in [0, 1] matching the active target denominator. */
+export function jobFrac(j: ResearchJob): number {
+  return clamp(j.progress / Math.max(1e-9, jobTarget(j)), 0, 1);
+}
+
+/** Days left at the current staffing; never returns 0 while an active job remains unfinished. */
 export function jobEta(S: GameState, j: ResearchJob, staff: number): number {
   const v = jobSpeed(S, j, staff);
-  return v > 0 ? Math.ceil(Math.max(0, j.days - j.progress) / v) : Infinity;
+  if (v <= 0) return Infinity;
+  const rem = jobTarget(j) - j.progress;
+  return rem <= 0 ? 1 : Math.max(1, Math.ceil(rem / v));
 }
 
 /** Engineers the current research needs for full speed. */

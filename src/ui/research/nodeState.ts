@@ -1,4 +1,4 @@
-import { maturity, researchInfo } from '../../sim';
+import { jobFrac, maturity, researchInfo } from '../../sim';
 import type { TechCat } from '../../types/ids';
 import type { GameState } from '../../types/state';
 
@@ -22,7 +22,7 @@ export function nodeView(S: GameState, cat: TechCat, id: string): NodeView {
   else if (queuePos >= 0) state = 'queued';
   else if (inf.reason === 'prereq' || inf.reason === 'node' || inf.reason === 'proc') state = 'locked';
   else state = inf.quote.ahead > 0.05 ? 'ahead' : 'avail';
-  return { state, inf, stage, frac: job ? Math.min(1, job.progress / (job.days * (job.delayed ? job.risk || 1 : 1))) : 0, queuePos };
+  return { state, inf, stage, frac: job ? jobFrac(job) : 0, queuePos };
 }
 
 export const STATE_STYLE: Record<NodeState, { fill: string; stroke: string; text: string; dash?: string }> = {

@@ -144,6 +144,7 @@ function Confirm({ sh, bump }: { sh: Shell; bump: () => void }) {
       <div className="flex justify-end gap-2">
         <button
           className="btn"
+          data-testid="confirm-no"
           onClick={() => {
             sh.modal = null;
             sh.block = false;
@@ -152,7 +153,7 @@ function Confirm({ sh, bump }: { sh: Shell; bump: () => void }) {
         >
           {t('no')}
         </button>
-        <button className="btn primary" onClick={() => sh.confirmYes?.()}>
+        <button className="btn primary" data-testid="confirm-yes" onClick={() => sh.confirmYes?.()}>
           {t('yes')}
         </button>
       </div>

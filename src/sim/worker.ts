@@ -33,7 +33,12 @@ self.onmessage = (e: MessageEvent<In>) => {
   const now = performance.now();
   if (m.type === 'load') { S = m.S; S._events = []; seq = m.seq; acc = 0; post(now); }
   else if (m.type === 'run') { paused = m.paused; speed = m.speed; }
-  else if (m.type === 'cmd' && S) { dispatch(S, m.cmd); seq = m.seq; post(now); }
+  else if (m.type === 'cmd' && S) {
+    dispatch(S, m.cmd);
+    if (S._events?.length) { pending.push(...S._events); S._events = []; }
+    seq = m.seq;
+    post(now);
+  }
   else if (m.type === 'step' && S) {
     const ev = step(S, m.days);
     if (ev.length) pending.push(...ev);
@@ -53,6 +58,7 @@ setInterval(() => {
   acc -= n;
   const ev = step(S, n);
   if (ev.length) pending.push(...ev);
-  const urgent = ev.some((x) => x.type === 'gameOver' || x.type === 'newYear' || x.type === 'toast');
+  if (ev.some((x) => x.type === 'gameOver' || x.type === 'regulator')) paused = true;
+  const urgent = ev.some((x) => x.type === 'gameOver' || x.type === 'newYear' || x.type === 'toast' || x.type === 'regulator');
   if (urgent || now - lastPost > (speed >= 40 ? 450 : 250)) post(now);
 }, 16);

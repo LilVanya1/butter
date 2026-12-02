@@ -3,7 +3,7 @@ import { worldEventOf } from '../../data/world';
 import { HEAT } from '../../data/economy';
 import { t } from '../../i18n/t';
 import { techName } from '../../i18n/names';
-import { badges, fmtDate, fmtMoney, fmtNum, fmtPerf, frontier, frontierChip, gameYf, monthlyNet, rivalActive, score, valuation } from '../../sim';
+import { badges, fmtDate, fmtMoney, fmtNum, fmtPerf, frontier, frontierChip, gameYf, jobFrac, monthlyNet, rivalActive, score, valuation } from '../../sim';
 import { getLang } from '../../i18n/lang';
 import { frontierName } from '../../data/frontier';
 import { newsText } from '../../i18n/news';
@@ -98,8 +98,8 @@ export function OverviewTab() {
           {S.researching.map((r) => (
             <div key={r.cat + r.id} className="flex items-center gap-2 my-1">
               <b className="min-w-[110px]">{techName(r.cat, r.id)}</b>
-              <Bar frac={r.progress / r.days} tone="violet" />
-              <span>{Math.min(99, Math.floor((r.progress / r.days) * 100))}%</span>
+              <Bar frac={jobFrac(r)} tone="violet" />
+              <span>{Math.min(99, Math.floor(jobFrac(r) * 100))}%</span>
             </div>
           ))}
           {!S.projects.length && !S.researching.length ? <p className="text-muted">{t('none')}</p> : null}

@@ -19,15 +19,22 @@ const CT = await import('../../src/sim');
 const { resetEngine } = await import('../../src/ui/game/engine');
 const { resetShell, TABS } = await import('../../src/ui/game/store');
 
+interface CtBridge {
+  state: () => import('../../src/types/state').GameState | null;
+  step: (days?: number) => Promise<void>;
+  dispatch: (c: import('../../src/types/commands').Command) => { ok: boolean; reason?: string };
+}
+
 describe('UI integration (App, tabs, research, design, saves, regulators, i18n)', () => {
   beforeEach(() => {
     localStorage.clear();
+    localStorage.setItem('chipTycoon.test', '1');
     setLang('ru');
     resetEngine();
     resetShell();
   });
 
-  it('creates a new game, visits every tab on ru and en, researches and designs a CPU', async () => {
+  it('creates a new game, verifies cooling prices/chipset/last-line Fabless, researches and designs a CPU', async () => {
     const user = userEvent.setup();
     render(<App />);
 
@@ -37,6 +44,7 @@ describe('UI integration (App, tabs, research, design, saves, regulators, i18n)'
     await user.click(screen.getByTestId('new-start'));
 
     expect(screen.getByTestId('tab-overview')).toBeInTheDocument();
+    const bridge = (globalThis as unknown as { __ctTest: CtBridge }).__ctTest;
 
     // Visit all 10 tabs in Russian without crashes or raw placeholders
     for (const tab of TABS) {
@@ -56,18 +64,58 @@ describe('UI integration (App, tabs, research, design, saves, regulators, i18n)'
     await user.click(screen.getByTestId('view-tree'));
     expect(screen.getByTestId('tech-tree')).toBeInTheDocument();
 
-    // Design tab: co-development on 6um (actively researching), verify 6-axis SVG radar renders, launch a CPU project
+    // Design tab: verify cooling updates temp, cooler CostBreakdown row, and recommended price across coolers
     await user.click(screen.getByTestId('tab-design'));
     expect(screen.getByTestId('design-radar')).toBeInTheDocument();
     expect(screen.getByTestId('design-cooling')).toBeInTheDocument();
     expect(screen.getByTestId('design-socket')).toBeInTheDocument();
+
+    const S = bridge.state()!;
+    const priceBox = screen.getByTestId('design-sug-price').textContent;
+    const heatBox = screen.getByTestId('design-heat').textContent;
+    await user.selectOptions(screen.getByTestId('design-cooling'), 'passive');
+    const heatPassive = screen.getByTestId('design-heat').textContent;
+    expect(heatPassive).not.toBe(heatBox);
+    expect(document.body.textContent).not.toContain('+ $10 кулер');
+    await user.selectOptions(screen.getByTestId('design-cooling'), 'tower');
+    const priceTower = screen.getByTestId('design-sug-price').textContent;
+    const heatTower = screen.getByTestId('design-heat').textContent;
+    expect(heatTower).not.toBe(heatBox);
+    expect(priceTower).not.toBe(priceBox);
+    expect(document.body.textContent).toContain('+ кулер $42.00');
+
+    // On sub-$100 / hot 2004 desktop era, passive / box / tower produce 3 distinct formatted recommended prices
+    const savedDay = S.day;
+    S.day = Math.round((2004 - 1971) * 365);
+    await bridge.step(0);
+    await user.selectOptions(screen.getByTestId('design-cooling'), 'passive');
+    const p04Pass = screen.getByTestId('design-sug-price').textContent;
+    await user.selectOptions(screen.getByTestId('design-cooling'), 'box');
+    const p04Box = screen.getByTestId('design-sug-price').textContent;
+    await user.selectOptions(screen.getByTestId('design-cooling'), 'tower');
+    const p04Tower = screen.getByTestId('design-sug-price').textContent;
+    expect(new Set([p04Pass, p04Box, p04Tower]).size).toBe(3);
+    S.day = savedDay;
+    await user.selectOptions(screen.getByTestId('design-cooling'), 'box');
+    await bridge.step(0);
+
+    // Creating a new socket + testing insufficient-cash chipset toast vs funded success
+    await user.click(screen.getByTestId('design-new-socket'));
+    const savedCash = S.company.cash;
+    S.company.cash = 10;
+    await user.click(screen.getByTestId('design-build-chipset'));
+    expect(document.body.textContent).toContain('Не хватает денег');
+    S.company.cash = savedCash;
+    await user.click(screen.getByTestId('design-build-chipset'));
+    expect(document.body.textContent).toContain('Свой чипсет ✓');
+
     await user.selectOptions(screen.getByTestId('design-node'), '6um');
     expect((screen.getByTestId('design-node') as HTMLSelectElement).value).toBe('6um');
     await user.click(screen.getByTestId('design-start'));
     await user.click(screen.getByTestId('tab-progress'));
     expect(screen.getByTestId('tab-progress').textContent).toContain('1');
 
-    // Save to slot 1 via TopBar and verify Saves dialog shows, loads, and clears it
+    // Save to slot 1 via TopBar and verify Saves dialog shows it
     await user.click(screen.getByTestId('btn-save'));
     expect(localStorage.getItem('chipTycoon.slot.1')).toBeTruthy();
     await user.click(screen.getByTestId('btn-saves'));
@@ -75,7 +123,7 @@ describe('UI integration (App, tabs, research, design, saves, regulators, i18n)'
     expect(screen.getByTestId('load-slot-1')).toBeInTheDocument();
     await user.click(screen.getByTestId('saves-close'));
 
-    // Switch language to English via Settings and verify all tabs still render cleanly
+    // Switch language to English via Settings
     await user.click(screen.getByTestId('btn-settings'));
     expect(screen.getByTestId('settings-dialog')).toBeInTheDocument();
     await user.click(screen.getByTestId('lang-en'));
@@ -83,16 +131,91 @@ describe('UI integration (App, tabs, research, design, saves, regulators, i18n)'
 
     expect(screen.getByTestId('tab-overview').textContent).toContain('Overview');
     expect(screen.getByTestId('tab-design').textContent).toContain('CPU Design');
+
+    // Factory tab: test Fabless confirm dialog cancel + selling last line 1 -> 0 transitions cleanly to Fabless
     await user.click(screen.getByTestId('tab-factory'));
     expect(screen.getByTestId('biz-idm')).toBeInTheDocument();
     expect(screen.getByTestId('btn-spinoff-fabs')).toBeInTheDocument();
     expect(screen.getByTestId('toggle-ip-licensing')).toBeInTheDocument();
+    await user.click(screen.getByTestId('biz-fabless'));
+    expect(screen.getByTestId('confirm-yes')).toBeInTheDocument();
+    await user.click(screen.getByTestId('confirm-no'));
     for (let i = 0; i < 4; i++) await user.click(screen.getByTestId('btn-sell-lines'));
+    expect(S.fab.lines).toBe(0);
+    expect(S.foundry?.bizModel).toBe('fabless');
     expect(screen.getByTestId('foundry-partner')).toBeInTheDocument();
+    await user.click(screen.getByTestId('btn-order-foundry'));
     for (const tab of TABS) {
       await user.click(screen.getByTestId(`tab-${tab}`));
       expect(document.body.textContent).not.toMatch(/\{[a-zA-Z_]+\}/);
     }
+  });
+
+  it('never displays 0 days ETA on delayed 97% research and finishes cleanly across UI tabs', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByTestId('menu-new'));
+    await user.click(screen.getByTestId('new-diff-easy'));
+    await user.click(screen.getByTestId('new-start'));
+
+    const bridge = (globalThis as unknown as { __ctTest: CtBridge }).__ctTest;
+    bridge.dispatch({ t: 'staff', v: 30, auto: false });
+    await user.click(screen.getByTestId('tab-research'));
+    await user.click(screen.getByTestId('tech-node-6um'));
+    await user.click(screen.getByTestId('tech-start'));
+
+    const S = bridge.state()!;
+    S.rnd!.staff = 30;
+    const job = S.researching[0];
+    job.days = 100;
+    job.risk = 1.2;
+    job.progress = 116.4; // 97% of true target 120d
+    job.delayed = true;
+
+    await bridge.step(0);
+    const barEta = screen.getByTestId('job-eta-node-6um').textContent || '';
+    const panelProg = screen.getByTestId('tech-job-progress').textContent || '';
+    expect(barEta).not.toMatch(/\b0 дн\./);
+    expect(panelProg).toContain('97 %');
+    expect(panelProg).not.toContain('≈0 дн.');
+
+    await user.click(screen.getByTestId('tab-overview'));
+    expect(document.body.textContent).toContain('97%');
+
+    const etaLeft = CT.jobEta(S, job, S.rnd!.staff);
+    expect(etaLeft).toBeGreaterThanOrEqual(1);
+    await bridge.step(Math.max(15, Math.ceil(etaLeft) + 5));
+    expect(S.researched.node['6um']).toBe(true);
+    expect(S.researching.length).toBe(0);
+  });
+
+  it('shows microcode patch error toast when cash is short and patches successfully in Spectre wave', async () => {
+    const user = userEvent.setup();
+    const S = CT.newGame({ difficulty: 'normal', seed: 711, histRivals: false });
+    S.day = 365 * 48; // 2019
+    S.researched.arch.ooo = true;
+    CT.initPlatform(S).secWaveFired = true;
+    S.products.push({
+      id: 55, name: 'SpecChip', brand: '', spec: { ...CT.defaultSpec(S), arch: ['ooo'], feat: [] }, perf: 900,
+      power: 80, temp: 62, ipc: 2, transistors: 1e9, yield: 0.85, unitCost: 70, dpw: 100, waferCost: 4000, atp: 15,
+      price: 450, lines: 0, status: 'sale', stock: 1000, launch: S.day, sold: 0, revenue: 0, profit: 0,
+      pop: 1, rep: 1, avgSales: 20, noSaleDays: 0, seg: {}, peakShare: 0, heatLevel: 0, incidents: 0, rdCost: 1e6, monthSold: 0, invWarn: false,
+    });
+    S.company.cash = 100_000;
+    localStorage.setItem('chipTycoon.slot.1', CT.serialize(S));
+
+    render(<App />);
+    await user.click(screen.getByTestId('menu-load'));
+    await user.click(screen.getByTestId('load-slot-1'));
+
+    await user.click(screen.getByTestId('tab-products'));
+    await user.click(screen.getByTestId('prod-patch-55'));
+    expect(document.body.textContent).toContain('Не хватает денег');
+
+    const live = (globalThis as unknown as { __ctTest: CtBridge }).__ctTest.state()!;
+    live.company.cash = 10_000_000;
+    await user.click(screen.getByTestId('prod-patch-55'));
+    expect(document.body.textContent).toContain('микрокод ✓');
   });
 
   it('renders About dialog list items safely from menu', async () => {

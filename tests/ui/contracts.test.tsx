@@ -17,7 +17,11 @@ const { resetEngine } = await import('../../src/ui/game/engine');
 const { resetShell } = await import('../../src/ui/game/store');
 
 interface TestBridge {
-  state: () => { contracts?: { tenders: { id: number; status: string }[]; active: { id: number }[] } } | null;
+  state: () => {
+    company: { cash: number };
+    contracts?: { tenders: { id: number; status: string }[]; active: { id: number; unitsDelivered: number }[]; history: { id: number; status: string }[] };
+    projects: { id: number }[];
+  } | null;
   step: (days?: number) => Promise<void>;
 }
 
@@ -30,14 +34,13 @@ describe('ContractsTab & Negotiation Modal UI integration', () => {
     resetShell();
   });
 
-  it('opens Contracts tab, pre-fills Design from tender, negotiates sliders, wins contract, and can abandon', async () => {
+  it('opens Contracts tab, pre-fills Design from tender, submits winning bid, advances contract, and can abandon', async () => {
     const user = userEvent.setup();
     render(<App />);
     await user.click(screen.getByTestId('menu-new'));
     await user.click(screen.getByTestId('new-diff-easy'));
     await user.click(screen.getByTestId('new-start'));
 
-    // Step forward so a procedural tender opens cleanly
     const bridge = (globalThis as unknown as { __ctTest: TestBridge }).__ctTest;
     await bridge.step(150);
 
@@ -47,17 +50,30 @@ describe('ContractsTab & Negotiation Modal UI integration', () => {
     const firstTender = bridge.state()?.contracts?.tenders.find((t) => t.status === 'open');
     expect(firstTender).toBeDefined();
 
-    // Open negotiation modal
+    // Pre-fill Design from tender so the draft matches tender specs cleanly
+    await user.click(screen.getByTestId(`design-for-${firstTender!.id}`));
+    expect(screen.getByTestId('design-start')).toBeInTheDocument();
+
+    // Return to Contracts, open negotiation modal, submit bid against the matching draft
+    await user.click(screen.getByTestId('tab-contracts'));
     await user.click(screen.getByTestId(`bid-open-${firstTender!.id}`));
     expect(screen.getByTestId('contract-modal')).toBeInTheDocument();
+    await user.selectOptions(screen.getByTestId('bid-target-type'), 'new');
+    expect(screen.getByTestId('bid-submit')).toBeEnabled();
 
-    // Verify negotiation controls render
-    expect(screen.getByTestId('bid-target-type')).toBeInTheDocument();
-    expect(screen.getByTestId('bid-submit')).toBeInTheDocument();
+    await user.click(screen.getByTestId('bid-submit'));
+    expect(screen.queryByTestId('contract-modal')).not.toBeInTheDocument();
 
-    // Switch language or cancel cleanly, and pre-fill design
-    await user.click(screen.getByText('Отмена'));
-    await user.click(screen.getByText('Спроектировать под ТЗ'));
-    expect(screen.getByTestId('design-start')).toBeInTheDocument();
+    const active = bridge.state()?.contracts?.active || [];
+    expect(active.length).toBe(1);
+    expect(bridge.state()?.projects.length).toBe(1);
+    expect(screen.getByTestId(`contract-${active[0].id}`)).toBeInTheDocument();
+
+    // Abandon active contract via confirmation modal -> lands in history
+    await user.click(screen.getByTestId(`abandon-contract-${active[0].id}`));
+    expect(screen.getByTestId('confirm-yes')).toBeInTheDocument();
+    await user.click(screen.getByTestId('confirm-yes'));
+    expect(bridge.state()?.contracts?.active.length).toBe(0);
+    expect(bridge.state()?.contracts?.history[0]?.status).toBe('abandoned');
   });
 });

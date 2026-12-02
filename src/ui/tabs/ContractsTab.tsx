@@ -3,7 +3,8 @@ import { getLang } from '../../i18n/lang';
 import { t } from '../../i18n/t';
 import { CONTRACT_CLIENTS } from '../../data/contracts';
 import { PACKAGES } from '../../data/packages';
-import { defaultSpec, fmtMoney, fmtNum, fmtPct, fmtPerf, initContracts, pkgMatchesClass } from '../../sim';
+import { nodeById, pkgById, transById } from '../../data/lookup';
+import { defaultSpec, evalDesign, fmtMoney, fmtNum, fmtPct, fmtPerf, gameYf, initContracts, maxFreq, pkgMatchesClass, waferSize } from '../../sim';
 import type { Tender } from '../../types/contracts';
 import { Bar, Card } from '../chrome/Kit';
 import { dispatch } from '../game/engine';
@@ -26,6 +27,20 @@ export function ContractsTab() {
     if (tender.req.minCores && S.researched.arch.mc) sp.cores = Math.max(sp.cores, tender.req.minCores);
     const matchingPkg = PACKAGES.filter((p) => S.researched.pkg[p.id] && pkgMatchesClass(p.id, tender.req.pkgClass)).slice(-1)[0];
     if (matchingPkg) sp.pkg = matchingPkg.id;
+    const yf = gameYf(S);
+    const w = waferSize(S);
+    const fmax = maxFreq(nodeById(sp.node), transById(sp.trans));
+    const maxA = pkgById(sp.pkg).maxArea;
+    // Tune frequency/area/cooling within unlocked limits so the prefilled draft satisfies tender bounds where possible
+    for (let i = 0; i < 6; i++) {
+      const ev = evalDesign(sp, yf, w);
+      if (ev.perf < tender.req.minPerf && sp.freq < fmax * 0.98) sp.freq = +(Math.min(fmax * 0.98, sp.freq * 1.15)).toPrecision(3);
+      else if (ev.perf < tender.req.minPerf && sp.area < maxA) sp.area = Math.min(maxA, Math.round(sp.area * 1.25));
+      else break;
+    }
+    const evPow = evalDesign(sp, yf, w);
+    if (evPow.temp > tender.req.maxTemp) sp.cooling = 'tower';
+    if (evPow.power > tender.req.maxPower) sp.freq = +(Math.max(0.1, sp.freq * Math.sqrt(tender.req.maxPower / Math.max(0.1, evPow.power)) * 0.9)).toPrecision(3);
     sp.name = (tender.clientId.toUpperCase().slice(0, 4) + '-' + Math.round(tender.yearOpen)).slice(0, 24);
     sh.draft = sp;
     sh.tab = 'design';
@@ -46,7 +61,7 @@ export function ContractsTab() {
                   <p className="text-xs text-muted m-0 mt-0.5">{lang === 'ru' ? td.descRu : td.descEn}</p>
                 </div>
                 <div className="flex gap-1.5">
-                  <button className="btn" onClick={() => prefillDesign(td)}>{t('ct_designFor')}</button>
+                  <button className="btn" data-testid={'design-for-' + td.id} onClick={() => prefillDesign(td)}>{t('ct_designFor')}</button>
                   <button className="btn primary" data-testid={'bid-open-' + td.id} onClick={() => setBidTender(td)}>{t('ct_bid')}</button>
                 </div>
               </div>
@@ -75,6 +90,7 @@ export function ContractsTab() {
                   </div>
                   <button
                     className="btn danger"
+                    data-testid={'abandon-contract-' + c.id}
                     onClick={() => ask(sh, t('ct_confirmAbandon', { title }), () => {
                       dispatch(S, { t: 'abandonContract', cid: c.id });
                       bump();

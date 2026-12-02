@@ -9,7 +9,7 @@ import { dispatch } from '../game/engine';
 import type { GameState, Product } from '../../types/state';
 import { Bar, Card } from '../chrome/Kit';
 import { Badges } from './OverviewTab';
-import { ask, useShell } from '../game/store';
+import { ask, fail, useShell } from '../game/store';
 
 export function ProductsTab() {
   const { sh, bump } = useShell();
@@ -39,7 +39,7 @@ export function ProductsTab() {
         {!S.products.length ? <p className="text-muted">{t('noProducts')}</p> : null}
       </Card>
       {list.map((p) => (
-        <ProductCard key={p.id} S={S} p={p} onChange={bump} ask={(text, yes) => ask(sh, text, yes, bump)} />
+        <ProductCard key={p.id} S={S} p={p} onChange={bump} ask={(text, yes) => ask(sh, text, yes, bump)} onFail={(r) => fail(sh, r, bump)} />
       ))}
     </>
   );
@@ -50,11 +50,13 @@ function ProductCard({
   p,
   onChange,
   ask: askFn,
+  onFail,
 }: {
   S: GameState;
   p: Product;
   onChange: () => void;
   ask: (text: string, yes: () => void) => void;
+  onFail: (r: { ok: boolean; reason?: string }) => void;
 }) {
   const [price, setP] = useState(String(Math.round(p.price * 100) / 100));
   useEffect(() => {
@@ -150,7 +152,11 @@ function ProductCard({
           {S.platform?.patchedIds.includes(p.id) ? (
             <span className="text-good text-[11px]">{t('patchedBadge')}</span>
           ) : (
-            <button className="btn" onClick={() => { dispatch(S, { t: 'patchMicrocode', pid: p.id }); onChange(); }}>
+            <button
+              className="btn"
+              data-testid={'prod-patch-' + p.id}
+              onClick={() => onFail(dispatch(S, { t: 'patchMicrocode', pid: p.id }))}
+            >
               {t('patchMicro')}
             </button>
           )}

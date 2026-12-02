@@ -61,7 +61,7 @@ export function TechPanel({ S, L, sel, onSelect }: { S: GameState; L: Layout; se
       {v.state === 'fresh' ? <p className="text-good my-1">{t('rw_stageHint')}</p> : null}
       {job ? (
         <div className="my-2 p-2 rounded-lg border border-[#4b3d7a] bg-[#1a1636]">
-          <div className="flex justify-between"><b>{t('rw_progress', { p: Math.floor(v.frac * 100), d: Number.isFinite(jobEta(S, job, al[ji])) ? jobEta(S, job, al[ji]) : '∞' })}</b>{job.delayed ? <span className="text-warn">{t('rw_delayed')}</span> : null}</div>
+          <div className="flex justify-between" data-testid="tech-job-progress"><b>{t('rw_progress', { p: Math.floor(v.frac * 100), d: Number.isFinite(jobEta(S, job, al[ji])) ? jobEta(S, job, al[ji]) : '∞' })}</b>{job.delayed ? <span className="text-warn">{t('rw_delayed')}</span> : null}</div>
           <div className="bar w-full mt-1"><i className="bg-violet" style={{ width: (v.frac * 100).toFixed(1) + '%' }} /></div>
           <div className="text-muted mt-1">{t('rw_teamN', { n: Math.round(al[ji]) })} / {Math.ceil(job.nominal || 1)} · {t('rw_speed', { v: jobSpeed(S, job, al[ji]).toFixed(2) })} · {fmtMoney(job.matSpent || 0)} / {fmtMoney(job.mat || 0)}</div>
           <div className="flex gap-1.5 mt-2">

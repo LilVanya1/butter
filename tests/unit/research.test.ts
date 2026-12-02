@@ -4,7 +4,7 @@ import { ENGINEER_SALARY } from '../../src/data/research';
 import { dispatch } from '../../src/sim/commands';
 import { defaultSpec } from '../../src/sim/design/defaults';
 import { derivLimit, planDesign, startDesign } from '../../src/sim/projects/actions';
-import { allocate, equipMult, etaRange, jobEta, jobSpeed, maturity, staffDay, techQuote } from '../../src/sim/research/model';
+import { allocate, equipMult, etaRange, jobEta, jobFrac, jobSpeed, jobTarget, maturity, staffDay, techQuote } from '../../src/sim/research/model';
 import { researchInfo } from '../../src/sim/research/actions';
 import { step } from '../../src/sim/tick/day';
 import { newGame } from '../../src/sim/tick/new-game';
@@ -103,5 +103,49 @@ describe('0.0.3b research model, staffing, licensing, and co-dev design', () => 
     expect(est.transistors).toBeGreaterThan(derivLimit(parent));
     expect(est.errors).toContain('derivTooBig');
     expect(researchInfo(S, 'node', '6um').done).toBe(true);
+  });
+
+  it('never returns 0 days ETA on delayed or risk-adjusted jobs past planned days, and completes cleanly', () => {
+    const S = newGame({ difficulty: 'normal', seed: 25, histRivals: false, name: 'EtaLab', founder: 'F' });
+    S.company.cash = 100e6;
+    dispatch(S, { t: 'staff', v: 30, auto: false });
+    S.rnd!.staff = 30;
+    expect(dispatch(S, { t: 'research', cat: 'node', id: '6um' }).ok).toBe(true);
+
+    const job = S.researching[0];
+    job.days = 100;
+    job.risk = 1.2; // true target = 120 days
+
+    // Before reaching planned days (progress 50 < 100): hidden delay stays concealed
+    job.progress = 50;
+    expect(jobTarget(job)).toBe(100);
+    expect(jobEta(S, job, 30)).toBeGreaterThanOrEqual(40);
+
+    // Step across planned 100d mark -> delayed flips true and ETA reflects true remaining risk work (~97% case!)
+    job.progress = 120 * 0.97; // 116.4 -> 97% done
+    job.delayed = true;
+    expect(jobTarget(job)).toBeCloseTo(120, 6);
+    expect(jobFrac(job)).toBeCloseTo(0.97, 3);
+    const eta97 = jobEta(S, job, 30);
+    expect(eta97).toBeGreaterThanOrEqual(1);
+
+    // Even when overrun is tiny (risk = 1.005 -> need <= days + 1 without `delayed` news), ETA stays >= 1 (never 0!)
+    job.delayed = false;
+    job.risk = 1.005;
+    job.progress = 100.1;
+    expect(jobFrac(job)).toBeLessThan(1);
+    expect(jobEta(S, job, 30)).toBeGreaterThanOrEqual(1);
+
+    // Stepping forward finishes the delayed research and removes it from active list
+    let safety = 0;
+    while (S.researching.length > 0 && safety < 20) {
+      step(S, 1);
+      if (S.researching.length > 0) {
+        expect(jobEta(S, S.researching[0], S.rnd!.staff)).toBeGreaterThanOrEqual(1);
+      }
+      safety++;
+    }
+    expect(S.researched.node['6um']).toBe(true);
+    expect(S.researching.length).toBe(0);
   });
 });

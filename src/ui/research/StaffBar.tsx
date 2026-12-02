@@ -2,7 +2,7 @@
 import { ENGINEER_SALARY, EQUIP_PER_ENG_MONTH } from '../../data/research';
 import { techName } from '../../i18n/names';
 import { t } from '../../i18n/t';
-import { allocate, equipMult, fmtMoney, jobEta, jobSpeed, rnd, staffNeed, techKey } from '../../sim';
+import { allocate, equipMult, fmtMoney, jobEta, jobFrac, jobSpeed, rnd, staffNeed, techKey } from '../../sim';
 import { dispatch } from '../game/engine';
 import type { GameState } from '../../types/state';
 import { fail, useShell } from '../game/store';
@@ -50,13 +50,13 @@ export function StaffBar({ S, onSelect }: { S: GameState; onSelect: (k: string) 
             <div className="text-[10px] uppercase tracking-wide text-muted mb-1">{t('rw_active')} · {S.researching.length}/12</div>
             {!S.researching.length ? <p className="text-muted m-0">{t('rw_empty')}</p> : null}
             {S.researching.map((j, i) => {
-              const fr = Math.min(1, j.progress / (j.days * (j.delayed ? j.risk || 1 : 1)));
+              const fr = jobFrac(j);
               const eta = jobEta(S, j, al[i]);
               return (
                 <div key={j.cat + j.id} className="flex items-center gap-2 py-0.5">
                   <button className="text-left min-w-[150px] max-w-[190px] truncate bg-transparent border-0 text-ink cursor-pointer p-0 hover:text-accent" onClick={() => onSelect(techKey(j.cat, j.id))}>{techName(j.cat, j.id)}</button>
                   <span className="bar"><i className={j.delayed ? 'bg-warn' : 'bg-violet'} style={{ width: (fr * 100).toFixed(1) + '%' }} /></span>
-                  <span className="text-[11px] w-[120px] text-right text-muted">{Math.round(al[i])}/{Math.ceil(j.nominal || 1)} · ×{jobSpeed(S, j, al[i]).toFixed(2)} · {Number.isFinite(eta) ? eta + ' ' + t('days') : '∞'}</span>
+                  <span className="text-[11px] w-[120px] text-right text-muted" data-testid={'job-eta-' + j.cat + '-' + j.id}>{Math.round(al[i])}/{Math.ceil(j.nominal || 1)} · ×{jobSpeed(S, j, al[i]).toFixed(2)} · {Number.isFinite(eta) ? eta + ' ' + t('days') : '∞'}</span>
                   <button className="btn px-1.5 py-0" title={t('rw_up')} onClick={() => run({ t: 'rmove', cat: j.cat, id: j.id, d: -1 })}>↑</button>
                   <button className="btn px-1.5 py-0" title={t('rw_down')} onClick={() => run({ t: 'rmove', cat: j.cat, id: j.id, d: 1 })}>↓</button>
                 </div>

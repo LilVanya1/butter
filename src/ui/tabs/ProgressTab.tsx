@@ -36,7 +36,7 @@ export function ProgressTab() {
             {p.waiting ? <p className="text-warn text-[11px]">⏳ {t('waitingNode', { n: techName('node', p.spec.node) })}</p> : null}
             <div className="flex gap-2 items-center flex-wrap">
               {t('progress')}: <Bar frac={p.progress / p.days} /> <b>{Math.floor((p.progress / p.days) * 100)}%</b> ·{' '}
-              {t('eta', { d: Math.ceil((p.days - p.progress) / speed) })} · {t('spent')}: {fmtMoney(p.spent)}
+              {t('eta', { d: Math.max(1, Math.ceil((p.days - p.progress) / speed)) })} · {t('spent')}: {fmtMoney(p.spent)}
             </div>
             <Kpis>
               <Kpi label={t('performance')} value={fmtPerf(e.perf)} />

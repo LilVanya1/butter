@@ -54,7 +54,9 @@ function spawnProcTender(S: GameState, yf: number): void {
   if (openCount >= 2 || S.day < cs.nextGenDay) return;
   cs.nextGenDay = S.day + 180 + Math.floor(contractHash(S, S.day) * 180);
 
-  const pool = ['oem_pc', 'cloud_dc', 'industrial', 'aerospace', 'automotors'];
+  const pool = yf >= 1995
+    ? ['oem_pc', 'cloud_dc', 'industrial', 'aerospace', 'automotors']
+    : ['oem_pc', 'industrial', 'aerospace', 'automotors'];
   const cid = hasSanctionsCrisis(S) && contractHash(S, S.day + 11) < 0.65
     ? (contractHash(S, S.day + 13) < 0.5 ? 'aerospace' : 'industrial')
     : pool[Math.floor(contractHash(S, S.day + 7) * pool.length)];

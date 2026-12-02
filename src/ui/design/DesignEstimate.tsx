@@ -30,7 +30,7 @@ export function DesignEstimate({ c }: { c: DesignCtx }) {
           />
           <Kpi label={t('ipc')} value={e.ipc.toFixed(2)} />
           <Kpi label={t('power')} value={e.power.toFixed(e.power < 10 ? 2 : 1) + ' W'} />
-          <Kpi label={t('heat')} value={e.temp.toFixed(0) + ' °C'} tone={e.temp >= HEAT.l3 ? 'neg' : e.temp >= HEAT.l1 ? 'warn' : undefined} />
+          <Kpi label={t('heat')} value={<span data-testid="design-heat">{e.temp.toFixed(0) + ' °C'}</span>} tone={e.temp >= HEAT.l3 ? 'neg' : e.temp >= HEAT.l1 ? 'warn' : undefined} />
           <Kpi label={t('yield')} value={fmtPct(e.yield)} tone={e.yield < 0.4 ? 'neg' : undefined} />
           <Kpi label={t('unitCost') + ' ($ 2026)'} value={fmtMoney(e.unitCost)} />
           <Kpi label={t('c_full')} value={fmtMoney(e.fullUnitCost)} />
@@ -49,15 +49,20 @@ export function DesignEstimate({ c }: { c: DesignCtx }) {
             label={t('sugPrice')}
             value={
               <>
-                {fmtMoney(sug)}{' '}
+                <span data-testid="design-sug-price">{fmtMoney(sug)}</span>{' '}
                 <small className="text-muted text-[11px]">
                   {t('nominalHint', { v: fmtMoney(toNominal(sug, gameYf(S))), y: gameYear(S) })}
                 </small>
+                {(e.coolingCost || 0) > 0 ? (
+                  <small className="block text-muted text-[10px] font-normal">
+                    {t('c_coolSys', { c: fmtMoney(e.coolingCost || 0), tot: fmtMoney(sug + (e.coolingCost || 0)) })}
+                  </small>
+                ) : null}
               </>
             }
           />
         </Kpis>
-        <CostBreakdown e={e} yf={gameYf(S)} year={gameYear(S)} />
+        <CostBreakdown e={e} sug={sug} yf={gameYf(S)} year={gameYear(S)} />
         <DesignRadarSvg c={c} />
         <p className="text-muted text-[11px]">{t('usd2026Note')}</p>
         <ul className="list-none p-0">

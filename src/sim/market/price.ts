@@ -4,8 +4,7 @@ import { gameYf } from '../calendar';
 import { x86Mult, x86Share } from '../x86/bonus';
 import { logInterp } from '../math';
 import { attract, segDemand } from './demand';
-import { offers } from './offers';
-import { appealVec } from '../design/features';
+import { offers, specOfferFactors } from './offers';
 import type { DesignSpec } from '../../types/design';
 
 const SHARP = 2.2;
@@ -17,11 +16,16 @@ export function estimateDemand(S: GameState, prod: DemandProbe, exclude?: { id?:
   const list = offers(S, yf);
   let total = 0;
   const skip = exclude || prod;
+  const factors = prod.spec ? specOfferFactors(S, prod.spec, prod.id, yf) : null;
   const me = {
     perf: prod.perf, price: prod.price, power: prod.power, temp: prod.temp, brand: S.company.brand,
     age: 0, pop: 1, rep: 1, boost: S.campaign ? S.campaign.boost : 0,
-    x86: prod.spec && prod.spec.isa === 'risc' ? 1 : x86Mult(S, x86Share(S, 'you'), yf),
-    fx: prod.spec ? appealVec(prod.spec, yf) : undefined,
+    x86: factors ? factors.x86 : x86Mult(S, x86Share(S, 'you'), yf),
+    fx: factors ? factors.fx : undefined,
+    coolCost: factors?.coolCost,
+    platFx: factors?.platFx,
+    ecoFx: factors?.ecoFx,
+    relFx: factors?.relFx,
   };
   activeSegments(yf).forEach((seg) => {
     let W = 0;
@@ -35,7 +39,7 @@ export function estimateDemand(S: GameState, prod: DemandProbe, exclude?: { id?:
 
 /**
  * 0.0.2b: profit-maximising launch price for a design that is not on sale yet (the 💡 suggestion in the design tab).
- * Uses the same demand model as the market (rival shelf, x86, features), so the suggestion is never a money-loser.
+ * Uses the same demand model as the market (rival shelf, x86, features, cooling, platform fit).
  */
 export function optimalPrice(S: GameState, d: { perf: number; power: number; temp: number; unitCost: number; spec?: DesignSpec }): number {
   return bestPrice(S, { id: -1, perf: d.perf, power: d.power, temp: d.temp, unitCost: d.unitCost, spec: d.spec } as unknown as Product);
@@ -45,14 +49,39 @@ export function bestPrice(S: GameState, prod: Product, fallback?: number): numbe
   const yf = gameYf(S);
   const lo = Math.max(0.05, prod.unitCost * 1.15);
   const hi = Math.max(lo * 1.01, logInterp(PRICE_REF, yf) * 3);
+  const evalProfit = (pr: number) => {
+    const tmp = { perf: prod.perf, price: pr, power: prod.power, temp: prod.temp, id: prod.id, spec: prod.spec };
+    return (pr - prod.unitCost) * estimateDemand(S, tmp, prod);
+  };
   let best = fallback || lo;
   let bestV = -1;
+  let bestI = 0;
   const n = 36;
+  const grid: number[] = [];
   for (let i = 0; i <= n; i++) {
     const pr = lo * Math.pow(hi / lo, i / n);
-    const tmp = { perf: prod.perf, price: pr, power: prod.power, temp: prod.temp, id: prod.id, spec: prod.spec };
-    const v = (pr - prod.unitCost) * estimateDemand(S, tmp, prod);
-    if (v > bestV) { bestV = v; best = pr; }
+    grid.push(pr);
+    const v = evalProfit(pr);
+    if (v > bestV) { bestV = v; best = pr; bestI = i; }
   }
+  // Smooth golden-section refinement inside the best coarse bracket so small TCO shifts ($10 cooler) update price.
+  let a = grid[Math.max(0, bestI - 1)];
+  let b = grid[Math.min(n, bestI + 1)];
+  const phi = (Math.sqrt(5) - 1) / 2;
+  let x1 = b - phi * (b - a);
+  let x2 = a + phi * (b - a);
+  let f1 = evalProfit(x1);
+  let f2 = evalProfit(x2);
+  for (let k = 0; k < 18; k++) {
+    if (f1 > f2) {
+      b = x2; x2 = x1; f2 = f1;
+      x1 = b - phi * (b - a); f1 = evalProfit(x1);
+    } else {
+      a = x1; x1 = x2; f1 = f2;
+      x2 = a + phi * (b - a); f2 = evalProfit(x2);
+    }
+  }
+  if (f1 > bestV) { bestV = f1; best = x1; }
+  if (f2 > bestV) { best = x2; }
   return best;
 }

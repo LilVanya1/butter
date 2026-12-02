@@ -13,8 +13,9 @@ const TABS = ['overview', 'research', 'design', 'progress', 'products', 'contrac
 
 interface CtTestBridge {
   mode: () => string;
-  state: () => { day: number; projects: unknown[]; researching: unknown[] } | null;
+  state: () => { day: number; projects: unknown[]; researching: unknown[]; fab: { lines: number }; foundry?: { bizModel: string }; contracts?: { active: unknown[] } } | null;
   step: (days?: number) => Promise<void>;
+  dispatch: (c: unknown) => { ok: boolean; reason?: string };
 }
 
 function watchErrors(page: Page): string[] {
@@ -33,6 +34,7 @@ test('worker mode, all 10 tabs (ru/en), research, design, charts, and responsive
   await page.reload();
 
   await page.getByTestId('menu-new').click();
+  await page.getByTestId('new-diff-easy').click();
   await page.getByTestId('new-start').click();
   await expect(page.locator('header')).toContainText('1971');
 
@@ -40,45 +42,82 @@ test('worker mode, all 10 tabs (ru/en), research, design, charts, and responsive
   expect(mode).toBe('worker');
 
   const d0 = await date(page);
-  await page.evaluate(() => (window as unknown as { __ctTest: CtTestBridge }).__ctTest.step(400));
+  await page.evaluate(() => (window as unknown as { __ctTest: CtTestBridge }).__ctTest.step(10));
   expect(await date(page)).not.toBe(d0);
   await page.getByTestId('btn-pause').click();
   await expect(page.getByTestId('achievements')).toBeVisible();
 
-  // Research tree + starting a tech + chronology view
+  // Design CPU + verify cooling selector changes heat/cooler TCO/recommended price, socket/chipset work, launch starter CPU
+  await page.getByTestId('tab-design').click();
+  await expect(page.getByTestId('design-radar')).toBeVisible();
+  await expect(page.getByTestId('design-radar').locator('polygon')).toHaveCount(5);
+  await expect(page.getByTestId('design-cooling')).toBeVisible();
+  const priceBox = await page.getByTestId('design-sug-price').textContent();
+  const heatBox = await page.getByTestId('design-heat').textContent();
+  await page.getByTestId('design-cooling').selectOption('passive');
+  const heatPassive = await page.getByTestId('design-heat').textContent();
+  expect(heatPassive).not.toBe(heatBox);
+  await page.getByTestId('design-cooling').selectOption('tower');
+  const priceTower = await page.getByTestId('design-sug-price').textContent();
+  const heatTower = await page.getByTestId('design-heat').textContent();
+  expect(heatTower).not.toBe(heatBox);
+  expect(priceTower).not.toBe(priceBox);
+  await expect(page.getByText('+ кулер $42.00')).toBeVisible();
+  await page.getByTestId('design-cooling').selectOption('box');
+
+  await page.getByTestId('design-new-socket').click();
+  await page.getByTestId('design-build-chipset').click();
+  await expect(page.getByText('Свой чипсет ✓')).toBeVisible();
+  await page.getByTestId('design-start').click();
+  await expect(page.getByTestId('tab-progress')).toContainText('1');
+
+  // Research tree + starting a tech + verifying ETA >= 1 day + chronology view (then cancel expensive ahead-of-time 6um)
   await page.getByTestId('tab-research').click();
   expect(await page.locator('svg g.cursor-pointer title').count()).toBeGreaterThan(30);
   await page.getByTestId('tech-node-6um').click();
   await page.getByTestId('tech-start').click();
   await expect(page.getByTestId('tech-cancel')).toBeVisible();
+  const etaTxt = await page.getByTestId('job-eta-node-6um').textContent();
+  expect(etaTxt || '').not.toMatch(/\b0 дн\./);
   await page.getByTestId('view-chrono').click();
   await expect(page.getByTestId('chronology')).toBeVisible();
   await page.getByTestId('view-tree').click();
+  await page.getByTestId('tech-cancel').click();
 
-  // Design CPU + verify 6-axis SVG radar & cooling/socket controls + check Progress badge
-  await page.getByTestId('tab-design').click();
-  await expect(page.getByTestId('design-radar')).toBeVisible();
-  await expect(page.getByTestId('design-radar').locator('polygon')).toHaveCount(5);
-  await expect(page.getByTestId('design-cooling')).toBeVisible();
-  await page.getByTestId('design-start').click();
-  await expect(page.getByTestId('tab-progress')).toContainText('1');
+  // Step ahead ~300 days: starter CPU launches onto Market and procedural tenders open
+  await page.evaluate(() => (window as unknown as { __ctTest: CtTestBridge }).__ctTest.step(300));
+  await page.getByTestId('tab-market').click();
+  const wsSummary = page.locator('details summary').first();
+  await expect(wsSummary).toBeVisible();
+  await wsSummary.click();
 
-  // Contracts tab: at 400+ days a procedural tender is open and negotiation modal opens cleanly
+  // Contracts tab: pre-fill from tender -> submit winning bid -> verify active contract
   await page.getByTestId('tab-contracts').click();
   await expect(page.getByTestId('contracts-tab')).toBeVisible();
+  const designForBtn = page.locator('[data-testid^="design-for-"]').first();
+  await expect(designForBtn).toBeVisible();
+  await designForBtn.click();
+  await page.getByTestId('tab-contracts').click();
   const openBtn = page.locator('[data-testid^="bid-open-"]').first();
-  await expect(openBtn).toBeVisible();
   await openBtn.click();
   await expect(page.getByTestId('contract-modal')).toBeVisible();
-  await page.getByRole('button', { name: 'Отмена' }).click();
+  await page.getByTestId('bid-target-type').selectOption('new');
+  await expect(page.getByTestId('bid-submit')).toBeEnabled();
+  await page.getByTestId('bid-submit').click();
+  await expect(page.locator('[data-testid^="contract-"]').first()).toBeVisible();
 
-  // Factory tab: check Phase 3 business model & fab spin-off controls
+  // Factory tab: check Phase 3 foundry switch AND selling down to 0 lines auto-switches to Fabless
   await page.getByTestId('tab-factory').click();
   await expect(page.getByTestId('biz-idm')).toBeVisible();
   await expect(page.getByTestId('btn-spinoff-fabs')).toBeVisible();
   await page.getByTestId('biz-foundry').click();
   await expect(page.getByTestId('btn-lease-lines')).toBeVisible();
   await page.getByTestId('biz-idm').click();
+  for (let i = 0; i < 4; i++) await page.getByTestId('btn-sell-lines').click();
+  await expect(page.getByTestId('foundry-partner')).toBeVisible();
+  const fabSt = await page.evaluate(() => (window as unknown as { __ctTest: CtTestBridge }).__ctTest.state());
+  expect(fabSt?.fab.lines).toBe(0);
+  expect(fabSt?.foundry?.bizModel).toBe('fabless');
 
   // Visit all 10 tabs in Russian and verify zero horizontal overflow
   for (const tab of TABS) {

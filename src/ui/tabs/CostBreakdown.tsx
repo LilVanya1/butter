@@ -5,14 +5,14 @@ import { fmtMoney, fmtNum, fmtPct, toNominal } from '../../sim';
 import type { DesignEval } from '../../types/design';
 
 /** 0.0.1b: per-chip cost breakdown. Every amount is 2026 $; hover shows the same amount in dollars of the game year. */
-export function CostBreakdown({ e, yf, year }: { e: DesignEval; yf: number; year: number }) {
+export function CostBreakdown({ e, sug, yf, year }: { e: DesignEval; sug?: number; yf: number; year: number }) {
   const money = (v: number) => (
     <span className="cursor-help underline decoration-dotted" title={t('nominalHint', { v: fmtMoney(toNominal(v, yf)), y: year })}>
       {fmtMoney(v)}
     </span>
   );
   const per = getLang() === 'en' ? ' /cm²' : ' /см²';
-  const margin = e.suggestedPrice - e.unitCost;
+  const margin = (sug ?? e.suggestedPrice) - e.unitCost;
   const breakeven = margin > 0 ? Math.ceil(e.rdCost / margin) : 0;
   const rows: [string, React.ReactNode, boolean?][] = [
     [t('c_waferMarket'), money(e.waferPrice || 0)],
@@ -24,6 +24,7 @@ export function CostBreakdown({ e, yf, year }: { e: DesignEval; yf: number; year
     [t('c_die'), money(e.dieCost)],
     [t('c_pkg'), money(e.pkgCost || 0)],
     [t('c_test'), money(e.testCost || 0)],
+    [t('c_cooling'), money(e.coolingCost || 0)],
     [t('c_unit'), money(e.unitCost), true],
     [t('c_full'), money(e.fullUnitCost), true],
     [t('c_rd'), money(e.rdCost), true],

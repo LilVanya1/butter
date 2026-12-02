@@ -5,7 +5,9 @@ import { marketDay } from '../../src/sim/market/day';
 import { bestPrice, estimateDemand, optimalPrice } from '../../src/sim/market/price';
 import { newGame } from '../../src/sim/tick/new-game';
 import { dispatch } from '../../src/sim/commands';
+import { evalDesign } from '../../src/sim/design/eval';
 import { defaultSpec } from '../../src/sim/design/defaults';
+import { specOfferFactors } from '../../src/sim/market/offers';
 import type { Product } from '../../src/types/state';
 
 function makeProduct(S: ReturnType<typeof newGame>, price = 400): Product {
@@ -89,5 +91,46 @@ describe('market demand, pricing, and daily clearing', () => {
     expect(opt).toBeGreaterThan(p.unitCost * 1.14);
     expect(bp).toBeGreaterThan(p.unitCost * 1.14);
     expect(dispatch(S, { t: 'rdBudget', v: 0 }).ok).toBe(true);
+  });
+
+  it('estimateDemand and optimalPrice account for cooling cost, thermal limits, and platform fit across coolers', () => {
+    const S = newGame({ difficulty: 'normal', seed: 11, histRivals: true, name: 'CoolCo', founder: 'F' });
+    // Even in 1973 when temp < 85 °C on passive/box/tower, cooler TCO ($0/$10/$42) and chassis fit must shift demand & price
+    const optFor = (cooling: 'passive' | 'box' | 'tower') => {
+      const spec = { ...defaultSpec(S), cooling };
+      const e = evalDesign(spec, 1973, 50.8);
+      return {
+        cooling,
+        e,
+        factors: specOfferFactors(S, spec, -1, 1973),
+        sug: optimalPrice(S, { perf: e.perf, power: e.power, temp: e.temp, unitCost: e.unitCost, spec }),
+        dem: estimateDemand(S, { perf: e.perf, price: 95, power: e.power, temp: e.temp, id: -1, spec }),
+      };
+    };
+    const pPass = optFor('passive');
+    const pBox = optFor('box');
+    const pTower = optFor('tower');
+
+    expect(pPass.factors.coolCost).toBe(0);
+    expect(pBox.factors.coolCost).toBe(10);
+    expect(pTower.factors.coolCost).toBe(42);
+    expect(pPass.dem).toBeGreaterThan(pBox.dem);
+    expect(pBox.dem).toBeGreaterThan(pTower.dem);
+    expect(new Set([pPass.sug.toFixed(2), pBox.sug.toFixed(2), pTower.sug.toFixed(2)]).size).toBe(3);
+
+    // Hot modern chip: cooling drops temp below 85 °C and changes both temperature and optimalPrice substantially
+    const hotS = newGame({ difficulty: 'normal', seed: 12, histRivals: false, name: 'HotCo', founder: 'F' });
+    hotS.day = Math.round((2010 - 1971) * 365);
+    const hotSpecBase = {
+      ...defaultSpec(hotS),
+      node: '45nm', trans: 'CMOS', pkg: 'LGA', freq: 3400, area: 190, cores: 4,
+      l1: 64, l2: 256, l3: 8192, arch: ['bp', 'ss', 'ooo', 'simd', 'mc'], mem: 'ddr3', fpu: true, feat: ['cache', 'cachectl', 'fpu', 'imc'],
+    };
+    const eHotPass = evalDesign({ ...hotSpecBase, cooling: 'passive' }, 2010, 300);
+    const eHotTower = evalDesign({ ...hotSpecBase, cooling: 'tower' }, 2010, 300);
+    expect(eHotPass.temp).toBeGreaterThan(eHotTower.temp);
+    const hotSugPass = optimalPrice(hotS, { ...eHotPass, spec: { ...hotSpecBase, cooling: 'passive' } });
+    const hotSugTower = optimalPrice(hotS, { ...eHotTower, spec: { ...hotSpecBase, cooling: 'tower' } });
+    expect(hotSugTower).not.toBeCloseTo(hotSugPass, 1);
   });
 });

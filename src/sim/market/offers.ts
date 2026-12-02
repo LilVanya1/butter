@@ -1,11 +1,58 @@
 import { activeSegments } from '../../data/segments';
 import { coolerById } from '../../data/sockets';
+import type { DesignSpec } from '../../types/design';
 import type { GameState, Product, Rival, RivalProduct } from '../../types/state';
 import { gameYf } from '../calendar';
 import { histNonX86, x86Mult, x86Share } from '../x86/bonus';
 import { rivalEco, rivalEmb } from '../rivals/init';
 import { appealVec } from '../design/features';
 import { pkgChassisFit, socketAppealMult, toolchainMult } from '../platform/actions';
+
+export interface SpecOfferFactors {
+  fx: Record<string, number>;
+  coolCost: number;
+  platFx: Record<string, number>;
+  ecoFx: Record<string, number>;
+  relFx: Record<string, number>;
+  x86: number;
+}
+
+/** Platform, ecosystem, cooling, security and x86 demand factors shared by shipped products and Design estimates. */
+export function specOfferFactors(S: GameState, spec: DesignSpec, prodId?: number, yf = gameYf(S)): SpecOfferFactors {
+  const segs = activeSegments(yf);
+  const myX86 = x86Mult(S, x86Share(S, 'you'), yf);
+  const tc = toolchainMult(S);
+  const mdf = !!(S.platform?.coopMdf && yf >= 1991);
+  const patchedIds = S.platform?.patchedIds || [];
+  const secWave = !!S.platform?.secWaveFired;
+  const platFx: Record<string, number> = {};
+  const ecoFx: Record<string, number> = {};
+  const relFx: Record<string, number> = {};
+  const cool = spec.cooling ? coolerById(spec.cooling) : null;
+  const coolCost = cool ? cool.cost : (yf >= 1995 ? 10 : 0);
+  const hasOoo = !!(spec.arch && spec.arch.includes('ooo'));
+  const hasSec = !!(spec.feat && spec.feat.includes('sec'));
+  const hasNx = !!(spec.feat && spec.feat.includes('nx'));
+  const isPatched = prodId !== undefined && patchedIds.includes(prodId);
+  segs.forEach((sg) => {
+    platFx[sg.id] = pkgChassisFit(spec.pkg, spec.cooling, sg.id) * socketAppealMult(S, spec.socketId, sg.id);
+    let eco = sg.id === 'emb' ? 1 : tc;
+    if (mdf && (sg.id === 'mid' || sg.id === 'low' || sg.id === 'laptop')) eco *= 1.09;
+    ecoFx[sg.id] = eco;
+    let rel = spec.strictVal && (sg.id === 'server' || sg.id === 'emb') ? 1.06 : 1;
+    if (hasNx && yf >= 2005 && sg.id === 'server') rel *= 1.04;
+    if (secWave && hasOoo && !hasSec && !isPatched && sg.id === 'server') rel *= 0.88;
+    relFx[sg.id] = rel;
+  });
+  return {
+    fx: appealVec(spec, yf),
+    coolCost,
+    platFx,
+    ecoFx,
+    relFx,
+    x86: spec.isa === 'risc' ? 1 : myX86,
+  };
+}
 
 export interface Offer {
   owner: string;
@@ -36,38 +83,14 @@ export interface Offer {
 export function offers(S: GameState, yf = gameYf(S)): Offer[] {
   const list: Offer[] = [];
   const boost = S.campaign ? S.campaign.boost : 0;
-  const myX86 = x86Mult(S, x86Share(S, 'you'), yf);
-  const segs = activeSegments(yf);
-  const tc = toolchainMult(S);
-  const mdf = S.platform?.coopMdf && yf >= 1991;
-  const patchedIds = S.platform?.patchedIds || [];
-  const secWave = !!S.platform?.secWaveFired;
   S.products.forEach((p) => {
     if (p.status === 'recalled' || p.status === 'contract') return;
     if (p.status === 'disc' && p.stock < 1) return;
-    const platFx: Record<string, number> = {};
-    const ecoFx: Record<string, number> = {};
-    const relFx: Record<string, number> = {};
-    const cool = p.spec.cooling ? coolerById(p.spec.cooling) : null;
-    const coolCost = cool ? cool.cost : (yf >= 1995 ? 10 : 0);
-    const hasOoo = !!(p.spec.arch && p.spec.arch.includes('ooo'));
-    const hasSec = !!(p.spec.feat && p.spec.feat.includes('sec'));
-    const hasNx = !!(p.spec.feat && p.spec.feat.includes('nx'));
-    const isPatched = patchedIds.includes(p.id);
-    segs.forEach((sg) => {
-      platFx[sg.id] = pkgChassisFit(p.spec.pkg, p.spec.cooling, sg.id) * socketAppealMult(S, p.spec.socketId, sg.id);
-      let eco = sg.id === 'emb' ? 1 : tc;
-      if (mdf && (sg.id === 'mid' || sg.id === 'low' || sg.id === 'laptop')) eco *= 1.09;
-      ecoFx[sg.id] = eco;
-      let rel = p.spec.strictVal && (sg.id === 'server' || sg.id === 'emb') ? 1.06 : 1;
-      if (hasNx && yf >= 2005 && sg.id === 'server') rel *= 1.04;
-      if (secWave && hasOoo && !hasSec && !isPatched && sg.id === 'server') rel *= 0.88;
-      relFx[sg.id] = rel;
-    });
+    const f = specOfferFactors(S, p.spec, p.id, yf);
     list.push({
       owner: 'you', p, perf: p.perf, price: p.price, power: p.power, temp: p.temp, brand: S.company.brand,
-      age: S.day - p.launch, pop: p.pop, rep: p.rep, boost, x86: p.spec.isa === 'risc' ? 1 : myX86,
-      fx: appealVec(p.spec, yf), coolCost, platFx, ecoFx, relFx,
+      age: S.day - p.launch, pop: p.pop, rep: p.rep, boost,
+      x86: f.x86, fx: f.fx, coolCost: f.coolCost, platFx: f.platFx, ecoFx: f.ecoFx, relFx: f.relFx,
     });
   });
   S.rivals.forEach((r) => {
