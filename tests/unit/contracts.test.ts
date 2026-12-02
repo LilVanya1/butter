@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { dispatch, replay } from '../../src/sim/commands';
 import { serialize } from '../../src/sim/save/codec';
 import { offers } from '../../src/sim/market/offers';
-import { evaluateBid, pkgMatchesClass, specFitsReq } from '../../src/sim/contracts/eval';
+import { eligibleProductsForTender, evaluateBid, pkgMatchesClass, rivalBenchmark, specFitsReq } from '../../src/sim/contracts/eval';
 import { defaultSpec } from '../../src/sim/design/defaults';
 import { evalDesign } from '../../src/sim/design/eval';
 import { newGame } from '../../src/sim/tick/new-game';
@@ -221,5 +221,72 @@ describe('Phase 1 contracts, tenders, semi-custom, second-source, and anti-explo
     expect(S.contracts!.active.length).toBe(0);
     expect(S.contracts!.history[0].status).toBe('breached');
     expect(S.company.cash).toBeLessThan(cashWithAdv);
+  });
+
+  it('allows one catalog CPU to supply multiple non-exclusive OEM contracts and enforces COTS 0% NRE + rival bidding', () => {
+    const S = newGame({ difficulty: 'easy', seed: 108, histRivals: true, name: 'OemCo', founder: 'F' });
+    S.company.cash = 500_000_000;
+    S.fab.lines = 20;
+    S.researched.node['3um'] = true;
+    S.researched.trans.HMOS = true;
+    S.researched.pkg.DIP = true;
+
+    // Design & release a qualifying commercial CPU while IBN PC tender is still open (start in 1979 so it ships in 1981!)
+    const preSpec = { ...defaultSpec(S), name: 'OEM-CPU', node: '3um', trans: 'HMOS', pkg: 'DIP', freq: 5, area: 33 };
+    fastForwardToYear(S, 1979);
+    expect(dispatch(S, { t: 'design', spec: preSpec }).ok).toBe(true);
+    dispatch(S, { t: 'invest', pid: S.projects[0].id, v: 2.5 });
+    fastForwardToYear(S, 1981);
+    while (S.projects.length > 0) step(S, 5);
+
+    const ibn = S.contracts!.tenders.find((t) => t.templateId === 'ibn_pc_1980' && t.status === 'open')!;
+    expect(ibn).toBeDefined();
+    expect(ibn.maxNreShare).toBe(0);
+
+    // Rival catalog chips compete directly in IBN PC 1980 benchmark!
+    const rb = rivalBenchmark(S, ibn);
+    expect(rb.rivalBids.length).toBeGreaterThan(0);
+    expect(rb.bestChipName).toBeTruthy();
+
+    const prod = S.products.find((p) => p.name === 'OEM-CPU')!;
+    expect(prod).toBeDefined();
+
+    const cs = initContracts(S);
+    const oem2 = {
+      id: 981, clientId: 'industrial', clientName: 'OmniControl', kind: 'fixed' as const,
+      titleRu: 'OEM 2', titleEn: 'OEM 2', descRu: 'd', descEn: 'd',
+      yearOpen: 1981, openDay: S.day, expiresDay: S.day + 400, devDays: 300, durationDays: 730, unitsTotal: 2_000_000,
+      req: { minPerf: 0.25, maxPower: 5, maxTemp: 82, maxPrice: 80, pkgClass: 'compact' as const },
+      maxNreShare: 0, status: 'open' as const,
+    };
+    const excl = { ...oem2, id: 982, kind: 'exclusive' as const, maxNreShare: 0.3 };
+    cs.tenders.push(oem2, excl);
+
+    // Bind OEM-CPU to IBN PC -> still eligible for second non-exclusive OEM contract (`oem2`), blocked for `excl`
+    const b1 = dispatch(S, { t: 'bidContract', bid: { tenderId: ibn.id, targetType: 'product', targetId: prod.id, unitPrice: 75, nreShare: 0, strictSla: true } });
+    expect(b1).toMatchObject({ ok: true, won: true });
+    expect(eligibleProductsForTender(S, oem2).some((x) => x.id === prod.id)).toBe(true);
+    expect(eligibleProductsForTender(S, excl).some((x) => x.id === prod.id)).toBe(false);
+
+    const b2 = dispatch(S, { t: 'bidContract', bid: { tenderId: oem2.id, targetType: 'product', targetId: prod.id, unitPrice: 72, nreShare: 0, strictSla: false } });
+    expect(b2).toMatchObject({ ok: true, won: true });
+
+    // Both active OEM contracts deliver units concurrently from the same catalog CPU
+    step(S, 30);
+    const a1 = cs.active.find((x) => x.tenderId === ibn.id)!;
+    const a2 = cs.active.find((x) => x.tenderId === oem2.id)!;
+    expect(a1.unitsDelivered).toBeGreaterThan(0);
+    expect(a2.unitsDelivered).toBeGreaterThan(0);
+
+    // Unattended tender past expiration is awarded to best competing rival chip and earns cash/units sold
+    const unbid = { ...oem2, id: 983, status: 'open' as const, winnerName: undefined, expiresDay: S.day + 10, openDay: S.day - 100 };
+    cs.tenders.push(unbid);
+    step(S, 25);
+    const settled = cs.tenders.find((t) => t.id === 983)!;
+    expect(settled.status).toBe('awarded_rival');
+    expect(settled.winnerChip).toBeTruthy();
+    const rc = cs.rivalActive!.find((x) => x.chipName === settled.winnerChip)!;
+    expect(rc).toBeDefined();
+    expect(rc.cashDay).toBeGreaterThan(0);
   });
 });

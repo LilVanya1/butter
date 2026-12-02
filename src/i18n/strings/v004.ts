@@ -157,4 +157,12 @@ export const V004_STRINGS = {
   "reg_deadline": ["Автоматическое решение при бездействии: {d}","Auto-enforcement deadline: {d}"],
   "c_cooling": ["Охлаждение (расход покупателя)","Cooling (buyer platform cost)"],
   "c_coolSys": ["+ кулер {c} = {tot} (с системой)","+ {c} cooler = {tot} (system total)"],
+  "ct_badge_oem": ["Серийный OEM · без NRE","Serial OEM · no NRE"],
+  "ct_badge_custom": ["Заказной · NRE до {p}%","Custom · NRE up to {p}%"],
+  "ct_oemNoNre": ["Серийный OEM (с полки): заказчик покупает готовый чип и не оплачивает NRE (0%).","Off-the-shelf OEM tender: client pays per chip with 0% upfront NRE."],
+  "ct_rivalBids": ["Чипы соперников в тендере: {list}","Competing rival chips: {list}"],
+  "ct_noRivalFit": ["У соперников нет подходящего серийного чипа — минимальный порог рынка.","No rival chip currently meets these specs (minimum market bar)."],
+  "ct_noProdsYet": ["(Нет выпущенных CPU — подайте черновик из Дизайна)","(No shipped CPUs yet — bid with Design draft)"],
+  "ct_prodsLocked": ["(Все выпущенные CPU заняты эксклюзивными контрактами)","(All shipped CPUs are bound to exclusive contracts)"],
+  "ct_wonByRival": ["Выиграл {r} ({chip})","Won by {r} ({chip})"],
 } as const;

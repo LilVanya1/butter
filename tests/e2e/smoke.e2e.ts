@@ -101,6 +101,8 @@ test('worker mode, all 10 tabs (ru/en), research, design, charts, and responsive
   const openBtn = page.locator('[data-testid^="bid-open-"]').first();
   await openBtn.click();
   await expect(page.getByTestId('contract-modal')).toBeVisible();
+  await expect(page.getByTestId('bid-product-select')).toBeVisible();
+  await expect(page.getByTestId('bid-rival-list')).toBeVisible();
   await page.getByTestId('bid-target-type').selectOption('new');
   await expect(page.getByTestId('bid-submit')).toBeEnabled();
   await page.getByTestId('bid-submit').click();

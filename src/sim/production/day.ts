@@ -19,8 +19,9 @@ export function productionDay(S: GameState): void {
   });
   const autos = active.filter((p) => p.lines === 0);
   const need = autos.map((p) => {
-    const ac = p.contractId !== undefined ? S.contracts?.active.find((x) => x.id === p.contractId && x.status === 'active') : undefined;
-    const cDaily = ac ? Math.min(ac.unitsTotal / Math.max(1, ac.durationDays), Math.max(0, ac.unitsTotal - ac.unitsDelivered)) : 0;
+    const cDaily = (S.contracts?.active || [])
+      .filter((x) => x.status === 'active' && x.productId === p.id)
+      .reduce((sum, ac) => sum + Math.min(ac.unitsTotal / Math.max(1, ac.durationDays), Math.max(0, ac.unitsTotal - ac.unitsDelivered)), 0);
     const target = Math.max(p.avgSales * 60, cDaily * 30, 5);
     const deficit = Math.max(0, target - p.stock);
     return deficit / Math.max(1e-9, p.dpw * p.yield) / perLineDay / 20;

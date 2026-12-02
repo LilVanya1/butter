@@ -45,6 +45,15 @@ export interface Tender {
   secondSourceRival?: string;
   status: TenderStatus;
   winnerName?: string;
+  winnerChip?: string;
+}
+
+export interface RivalContractEntry {
+  rivalId: string;
+  chipName: string;
+  endDay: number;
+  cashDay: number;
+  unitsDay: number;
 }
 
 export interface ContractBidInput {
@@ -102,4 +111,5 @@ export interface ContractsState {
   nextGenDay: number;
   firedHist: string[];
   nextId?: number;
+  rivalActive?: RivalContractEntry[];
 }

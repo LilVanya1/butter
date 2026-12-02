@@ -4,7 +4,7 @@ import { t } from '../../i18n/t';
 import { CONTRACT_CLIENTS } from '../../data/contracts';
 import { PACKAGES } from '../../data/packages';
 import { nodeById, pkgById, transById } from '../../data/lookup';
-import { defaultSpec, evalDesign, fmtMoney, fmtNum, fmtPct, fmtPerf, gameYf, initContracts, maxFreq, pkgMatchesClass, waferSize } from '../../sim';
+import { defaultSpec, fmtMoney, fmtNum, fmtPct, fmtPerf, initContracts, maxFreq, pkgMatchesClass, planDesign, rivalBenchmark } from '../../sim';
 import type { Tender } from '../../types/contracts';
 import { Bar, Card } from '../chrome/Kit';
 import { dispatch } from '../game/engine';
@@ -12,7 +12,7 @@ import { ask, useShell } from '../game/store';
 import { ContractNegotiateModal } from './ContractNegotiateModal';
 
 export function ContractsTab() {
-  const { sh, bump } = useShell('month');
+  const { sh, bump } = useShell();
   const S = sh.S!;
   const lang = getLang();
   const cs = initContracts(S);
@@ -27,18 +27,17 @@ export function ContractsTab() {
     if (tender.req.minCores && S.researched.arch.mc) sp.cores = Math.max(sp.cores, tender.req.minCores);
     const matchingPkg = PACKAGES.filter((p) => S.researched.pkg[p.id] && pkgMatchesClass(p.id, tender.req.pkgClass)).slice(-1)[0];
     if (matchingPkg) sp.pkg = matchingPkg.id;
-    const yf = gameYf(S);
-    const w = waferSize(S);
     const fmax = maxFreq(nodeById(sp.node), transById(sp.trans));
     const maxA = pkgById(sp.pkg).maxArea;
-    // Tune frequency/area/cooling within unlocked limits so the prefilled draft satisfies tender bounds where possible
-    for (let i = 0; i < 6; i++) {
-      const ev = evalDesign(sp, yf, w);
-      if (ev.perf < tender.req.minPerf && sp.freq < fmax * 0.98) sp.freq = +(Math.min(fmax * 0.98, sp.freq * 1.15)).toPrecision(3);
-      else if (ev.perf < tender.req.minPerf && sp.area < maxA) sp.area = Math.min(maxA, Math.round(sp.area * 1.25));
+    // Tune frequency/area/cooling within unlocked limits using planDesign (same stamped eval as ContractNegotiateModal)
+    for (let i = 0; i < 8; i++) {
+      const ev = planDesign(S, { ...sp });
+      if (ev.perf >= tender.req.minPerf) break;
+      if (sp.freq < fmax * 0.97) sp.freq = +(Math.min(fmax * 0.98, sp.freq * 1.15)).toPrecision(3);
+      else if (sp.area < maxA) sp.area = Math.min(maxA, Math.max(sp.area + 2, Math.round(sp.area * 1.25)));
       else break;
     }
-    const evPow = evalDesign(sp, yf, w);
+    const evPow = planDesign(S, { ...sp });
     if (evPow.temp > tender.req.maxTemp) sp.cooling = 'tower';
     if (evPow.power > tender.req.maxPower) sp.freq = +(Math.max(0.1, sp.freq * Math.sqrt(tender.req.maxPower / Math.max(0.1, evPow.power)) * 0.9)).toPrecision(3);
     sp.name = (tender.clientId.toUpperCase().slice(0, 4) + '-' + Math.round(tender.yearOpen)).slice(0, 24);
@@ -52,12 +51,20 @@ export function ContractsTab() {
       <Card title={t('ct_openTenders')}>
         {!openTenders.length ? <p className="text-muted text-xs">{t('ct_noTenders')}</p> : null}
         <div className="flex flex-col gap-2">
-          {openTenders.map((td) => (
+          {openTenders.map((td) => {
+            const rb = rivalBenchmark(S, td);
+            const rivalTxt = rb.rivalBids.length
+              ? t('ct_rivalBids', { list: rb.rivalBids.slice(0, 3).map((b) => `${b.rivalName} ${b.chipName} (${fmtMoney(b.unitPrice)})`).join(' · ') })
+              : t('ct_noRivalFit');
+            return (
             <div key={td.id} className="border border-line rounded p-2.5 bg-bg2" data-testid={'tender-' + td.id}>
               <div className="flex justify-between items-start gap-2 flex-wrap">
                 <div>
                   <b className="text-blue">{lang === 'ru' ? td.titleRu : td.titleEn}</b>{' '}
-                  <span className="text-[11px] px-1.5 py-0.5 rounded bg-[#1d283a] text-[#8fd0ff]">{t('ct_kind_' + td.kind)}</span>
+                  <span className="text-[11px] px-1.5 py-0.5 rounded bg-[#1d283a] text-[#8fd0ff]">{t('ct_kind_' + td.kind)}</span>{' '}
+                  <span className="text-[11px] px-1.5 py-0.5 rounded bg-[#17202e] text-muted">
+                    {td.maxNreShare > 0 ? t('ct_badge_custom', { p: Math.round(td.maxNreShare * 100) }) : t('ct_badge_oem')}
+                  </span>
                   <p className="text-xs text-muted m-0 mt-0.5">{lang === 'ru' ? td.descRu : td.descEn}</p>
                 </div>
                 <div className="flex gap-1.5">
@@ -70,8 +77,10 @@ export function ContractsTab() {
                 <span>{t('ct_volume', { units: fmtNum(td.unitsTotal), years: (td.durationDays / 365).toFixed(1), dev: td.devDays })}</span>
                 <span>{t('ct_expires', { d: Math.max(0, td.expiresDay - S.day) })}</span>
               </div>
+              <p className="text-[11px] text-muted m-0 mt-1">{rivalTxt}</p>
             </div>
-          ))}
+            );
+          })}
         </div>
       </Card>
 
@@ -132,10 +141,16 @@ export function ContractsTab() {
         </Card>
         <Card title={t('ct_history')}>
           <div className="flex flex-col gap-1 text-xs">
-            {cs.history.slice(0, 10).map((h) => (
-              <div key={h.id} className="flex justify-between">
+            {cs.history.slice(0, 8).map((h) => (
+              <div key={'h-' + h.id} className="flex justify-between">
                 <span>{h.clientName} · {lang === 'ru' ? h.titleRu : h.titleEn}</span>
                 <span className={h.status === 'completed' ? 'text-good' : 'text-bad'}>{h.status}</span>
+              </div>
+            ))}
+            {cs.tenders.filter((x) => x.status === 'awarded_rival').slice(0, 6).map((x) => (
+              <div key={'r-' + x.id} className="flex justify-between text-muted">
+                <span>{x.clientName} · {lang === 'ru' ? x.titleRu : x.titleEn}</span>
+                <span className="text-warn">{t('ct_wonByRival', { r: x.winnerName || '', chip: x.winnerChip || 'CPU' })}</span>
               </div>
             ))}
           </div>

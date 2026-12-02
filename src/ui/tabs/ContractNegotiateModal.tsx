@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { getLang } from '../../i18n/lang';
 import { t } from '../../i18n/t';
-import { defaultSpec, evalDesign, evaluateBid, fmtMoney, fmtPerf, gameYf, pkgMatchesClass, planDesign, waferSize } from '../../sim';
+import {
+  defaultSpec, eligibleProductsForTender, eligibleProjectsForTender, evalDesign, evaluateBid,
+  fmtMoney, fmtPerf, gameYf, pkgMatchesClass, planDesign, waferSize,
+} from '../../sim';
 import type { ContractBidInput, Tender } from '../../types/contracts';
 import type { DesignSpec } from '../../types/design';
 import type { GameState } from '../../types/state';
@@ -18,16 +21,17 @@ export function ContractNegotiateModal({
   onClose: () => void;
 }) {
   const { sh, bump } = useShell();
+  const liveS = sh.S || S;
   const lang = getLang();
-  const prods = S.products.filter((p) => p.status !== 'recalled' && p.contractId === undefined);
-  const projs = S.projects.filter((p) => p.contractId === undefined);
-  const draft: DesignSpec = sh.draft ? { ...sh.draft } : { ...defaultSpec(S) };
-  if (tender.req.needFpu && S.researched.feat.fpu) draft.fpu = true;
-  if (tender.req.needIgpu && S.researched.feat.igpu) draft.igpu = true;
-  if (tender.req.minCores && S.researched.arch.mc) draft.cores = Math.max(draft.cores, tender.req.minCores);
+  const prods = eligibleProductsForTender(liveS, tender);
+  const projs = eligibleProjectsForTender(liveS, tender);
+  const draft: DesignSpec = sh.draft ? { ...sh.draft } : { ...defaultSpec(liveS) };
+  if (tender.req.needFpu && liveS.researched.feat.fpu) draft.fpu = true;
+  if (tender.req.needIgpu && liveS.researched.feat.igpu) draft.igpu = true;
+  if (tender.req.minCores && liveS.researched.arch.mc) draft.cores = Math.max(draft.cores, tender.req.minCores);
   if (!pkgMatchesClass(draft.pkg, tender.req.pkgClass)) {
     const fallback = tender.req.pkgClass === 'compact' ? 'BGA' : 'PGA';
-    if (S.researched.pkg[fallback]) draft.pkg = fallback;
+    if (liveS.researched.pkg[fallback]) draft.pkg = fallback;
   }
 
   const defType: ContractBidInput['targetType'] = prods.length ? 'product' : projs.length ? 'project' : 'new';
@@ -37,12 +41,12 @@ export function ContractNegotiateModal({
   const [nreShare, setNreShare] = useState<number>(Math.min(0.25, tender.maxNreShare));
   const [strictSla, setStrictSla] = useState<boolean>(false);
 
-  const yf = gameYf(S);
-  const w = waferSize(S);
+  const yf = gameYf(liveS);
+  const w = waferSize(liveS);
   const selProd = targetType === 'product' ? prods.find((p) => p.id === targetId) || prods[0] : undefined;
   const selProj = targetType === 'project' ? projs.find((p) => p.id === targetId) || projs[0] : undefined;
   const activeSpec = targetType === 'product' ? selProd?.spec : targetType === 'project' ? selProj?.spec : draft;
-  const specEval = activeSpec ? (targetType === 'new' ? planDesign(S, { ...activeSpec }) : evalDesign(activeSpec, yf, w)) : undefined;
+  const specEval = activeSpec ? (targetType === 'new' ? planDesign(liveS, { ...activeSpec }) : evalDesign(activeSpec, yf, w)) : undefined;
 
   const bid: ContractBidInput = {
     tenderId: tender.id,
@@ -53,7 +57,7 @@ export function ContractNegotiateModal({
     nreShare: targetType === 'product' ? 0 : nreShare,
     strictSla,
   };
-  const res = activeSpec && specEval ? evaluateBid(S, tender, activeSpec, specEval, bid) : null;
+  const res = activeSpec && specEval ? evaluateBid(liveS, tender, activeSpec, specEval, bid) : null;
   const title = lang === 'ru' ? tender.titleRu : tender.titleEn;
 
   return (
@@ -79,7 +83,7 @@ export function ContractNegotiateModal({
               <option value="new">{t('ct_targetDraft')}</option>
             </select>
             {targetType === 'product' && prods.length ? (
-              <select className="field" value={selProd?.id || ''} onChange={(e) => setTargetId(+e.target.value)}>
+              <select className="field" data-testid="bid-product-select" value={selProd?.id || ''} onChange={(e) => setTargetId(+e.target.value)}>
                 {prods.map((p) => <option key={p.id} value={p.id}>{p.name} ({fmtPerf(p.perf)}, {p.power.toFixed(0)}W)</option>)}
               </select>
             ) : null}
@@ -87,6 +91,11 @@ export function ContractNegotiateModal({
               <select className="field" value={selProj?.id || ''} onChange={(e) => setTargetId(+e.target.value)}>
                 {projs.map((p) => <option key={p.id} value={p.id}>{p.name} ({fmtPerf(p.est.perf)})</option>)}
               </select>
+            ) : null}
+            {!prods.length ? (
+              <span className="text-[11px] text-muted">
+                {t(liveS.products.some((p) => p.status !== 'recalled') ? 'ct_prodsLocked' : 'ct_noProdsYet')}
+              </span>
             ) : null}
           </div>
 
@@ -120,6 +129,8 @@ export function ContractNegotiateModal({
                 className="w-48"
               />
             </label>
+          ) : tender.maxNreShare === 0 ? (
+            <div className="text-[11px] text-muted">{t('ct_oemNoNre')}</div>
           ) : null}
 
           <label className="flex gap-2 items-center">
@@ -130,6 +141,11 @@ export function ContractNegotiateModal({
           {res ? (
             <div className="bg-bg2 border border-line rounded p-2">
               <div>{t('ct_bidScore', { sc: res.score.toFixed(2), th: res.threshold.toFixed(2) })}</div>
+              <div className="text-[11px] text-muted mt-0.5" data-testid="bid-rival-list">
+                {res.rivalBids.length
+                  ? t('ct_rivalBids', { list: res.rivalBids.slice(0, 3).map((b) => `${b.rivalName} ${b.chipName} (${fmtMoney(b.unitPrice)} · ${b.score.toFixed(2)})`).join(' · ') })
+                  : t('ct_noRivalFit')}
+              </div>
               {!res.fits.ok ? (
                 <p className="text-bad m-0 mt-1">{res.fits.reasons.map((r) => t('e_' + r)).join(' ')}</p>
               ) : res.repBlocked ? (
@@ -150,7 +166,7 @@ export function ContractNegotiateModal({
             data-testid="bid-submit"
             disabled={!res || !res.fits.ok || res.repBlocked}
             onClick={() => {
-              const r = dispatch(S, { t: 'bidContract', bid });
+              const r = dispatch(liveS, { t: 'bidContract', bid });
               if (!r.ok) fail(sh, r, bump);
               else { onClose(); bump(); }
             }}

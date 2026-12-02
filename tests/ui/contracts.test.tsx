@@ -58,6 +58,12 @@ describe('ContractsTab & Negotiation Modal UI integration', () => {
     await user.click(screen.getByTestId('tab-contracts'));
     await user.click(screen.getByTestId(`bid-open-${firstTender!.id}`));
     expect(screen.getByTestId('contract-modal')).toBeInTheDocument();
+    expect(screen.getByTestId('bid-target-type')).toBeInTheDocument();
+    // Serial OEM tenders have 0% NRE and render competing rival chip info cleanly
+    expect(screen.getByTestId('bid-rival-list')).toBeInTheDocument();
+    if (firstTender!.maxNreShare === 0) {
+      expect(screen.queryByTestId('bid-nre-slider')).not.toBeInTheDocument();
+    }
     await user.selectOptions(screen.getByTestId('bid-target-type'), 'new');
     expect(screen.getByTestId('bid-submit')).toBeEnabled();
 
@@ -75,5 +81,61 @@ describe('ContractsTab & Negotiation Modal UI integration', () => {
     await user.click(screen.getByTestId('confirm-yes'));
     expect(bridge.state()?.contracts?.active.length).toBe(0);
     expect(bridge.state()?.contracts?.history[0]?.status).toBe('abandoned');
+  });
+
+  it('shows shipped catalog CPUs immediately on ContractsTab even after mid-month release and across multiple fixed OEM tenders', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByTestId('menu-new'));
+    await user.click(screen.getByTestId('new-diff-easy'));
+    await user.click(screen.getByTestId('new-start'));
+
+    const bridge = (globalThis as unknown as { __ctTest: TestBridge & { dispatch: (c: unknown) => { ok: boolean } } }).__ctTest;
+    const S = bridge.state()! as unknown as import('../../src/types/state').GameState;
+    S.researched.node['3um'] = true;
+    S.researched.trans.HMOS = true;
+    S.company.cash = 100_000_000;
+
+    // Start viewing ContractsTab BEFORE any CPU has shipped
+    await user.click(screen.getByTestId('tab-contracts'));
+    expect(screen.getByTestId('contracts-tab')).toBeInTheDocument();
+
+    // Ship a catalog CPU mid-month while staying on ContractsTab
+    const { defaultSpec } = await import('../../src/sim');
+    const spec = { ...defaultSpec(S), name: 'OEM-READY-1', node: '3um', trans: 'HMOS', pkg: 'DIP', freq: 5, area: 33 };
+    bridge.dispatch({ t: 'design', spec });
+    while ((bridge.state()?.projects.length || 0) > 0) await bridge.step(5);
+
+    // Ensure two fixed OEM tenders are open
+    const { initContracts } = await import('../../src/sim');
+    const cs = initContracts(S);
+    cs.tenders.push(
+      {
+        id: 7701, clientId: 'oem_pc', clientName: 'Global OEM', kind: 'fixed',
+        titleRu: 'OEM-1', titleEn: 'OEM-1', descRu: 'd', descEn: 'd',
+        yearOpen: 1972, openDay: S.day, expiresDay: S.day + 400, devDays: 300, durationDays: 700, unitsTotal: 1_000_000,
+        req: { minPerf: 0.2, maxPower: 5, maxTemp: 82, maxPrice: 80, pkgClass: 'compact' }, maxNreShare: 0, status: 'open',
+      },
+      {
+        id: 7702, clientId: 'industrial', clientName: 'OmniControl', kind: 'fixed',
+        titleRu: 'OEM-2', titleEn: 'OEM-2', descRu: 'd', descEn: 'd',
+        yearOpen: 1972, openDay: S.day, expiresDay: S.day + 400, devDays: 300, durationDays: 700, unitsTotal: 1_000_000,
+        req: { minPerf: 0.2, maxPower: 5, maxTemp: 82, maxPrice: 80, pkgClass: 'compact' }, maxNreShare: 0, status: 'open',
+      },
+    );
+    await bridge.step(1);
+
+    // First OEM tender sees OEM-READY-1 directly in shipped CPU selector
+    await user.click(screen.getByTestId('bid-open-7701'));
+    expect(screen.getByTestId('bid-product-select').textContent).toContain('OEM-READY-1');
+    expect(screen.queryByTestId('bid-nre-slider')).not.toBeInTheDocument();
+    await user.click(screen.getByTestId('bid-submit'));
+    expect(bridge.state()?.contracts?.active.length).toBe(1);
+
+    // Second fixed OEM tender ALSO sees OEM-READY-1 (multi-client COTS supply!)
+    await user.click(screen.getByTestId('bid-open-7702'));
+    expect(screen.getByTestId('bid-product-select').textContent).toContain('OEM-READY-1');
+    await user.click(screen.getByTestId('bid-submit'));
+    expect(bridge.state()?.contracts?.active.length).toBe(2);
   });
 });

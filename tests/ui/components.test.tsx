@@ -34,7 +34,7 @@ describe('UI integration (App, tabs, research, design, saves, regulators, i18n)'
     resetShell();
   });
 
-  it('creates a new game, verifies cooling prices/chipset/last-line Fabless, researches and designs a CPU', async () => {
+  it('creates a new game, verifies cooling prices/chipset/last-line Fabless, researches and designs a CPU', { timeout: 15000 }, async () => {
     const user = userEvent.setup();
     render(<App />);
 

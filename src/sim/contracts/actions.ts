@@ -10,7 +10,7 @@ import { planDesign, startDesign } from '../projects/actions';
 import { bestPrice } from '../market/price';
 import { news } from '../tick/news';
 import { fmtMoney } from '../format';
-import { evaluateBid, resolveBidTargetEval } from './eval';
+import { eligibleProductsForTender, eligibleProjectsForTender, evaluateBid, isExclusiveContractKind, resolveBidTargetEval } from './eval';
 import { ensureClient, initContracts, nextContractId } from './init';
 
 function archiveContract(S: GameState, c: ActiveContract): void {
@@ -47,14 +47,14 @@ export function grantSecondSource(S: GameState, c: ActiveContract, prod: Product
 export function contractOnLaunch(S: GameState, p: Project, prod: Product): void {
   if (!p.contractId) return;
   const cs = initContracts(S);
-  const c = cs.active.find((x) => x.id === p.contractId && x.status === 'active');
-  if (!c) return;
-  c.productId = prod.id;
-  prod.contractId = c.id;
-  if (c.kind === 'exclusive' || c.kind === 'semi_custom') {
-    prod.status = 'contract';
+  const bound = cs.active.filter((x) => x.status === 'active' && (x.id === p.contractId || x.projectId === p.id));
+  if (!bound.length) return;
+  prod.contractId = bound[0].id;
+  for (const c of bound) {
+    c.productId = prod.id;
+    if (isExclusiveContractKind(c.kind)) prod.status = 'contract';
+    if (c.kind === 'second_source') grantSecondSource(S, c, prod);
   }
-  if (c.kind === 'second_source') grantSecondSource(S, c, prod);
 }
 
 export function breachContract(S: GameState, cid: number, reason: 'breached' | 'abandoned'): { ok: boolean; penalty: number } {
@@ -73,12 +73,16 @@ export function breachContract(S: GameState, cid: number, reason: 'breached' | '
     const prod = S.products.find((x) => x.id === c.productId);
     if (prod) {
       if (prod.status === 'contract') prod.status = 'disc';
-      prod.contractId = undefined;
+      const stillBound = cs.active.find((x) => x.status === 'active' && x.id !== c.id && x.productId === prod.id);
+      prod.contractId = stillBound ? stillBound.id : undefined;
     }
   }
   if (c.projectId !== undefined) {
     const proj = S.projects.find((x) => x.id === c.projectId);
-    if (proj) proj.contractId = undefined;
+    if (proj) {
+      const stillBound = cs.active.find((x) => x.status === 'active' && x.id !== c.id && x.projectId === proj.id);
+      proj.contractId = stillBound ? stillBound.id : undefined;
+    }
   }
   archiveContract(S, c);
   news(S, 'contract_breach', { client: c.clientName, title: c.titleEn, cost: fmtMoney(penalty) }, 'bad');
@@ -96,11 +100,11 @@ export function bidContract(S: GameState, bid: ContractBidInput): { ok: boolean;
   if (!tender || tender.status !== 'open') return { ok: false, reason: 'tenderClosed' };
 
   if (bid.targetType === 'product') {
-    const p = S.products.find((x) => x.id === bid.targetId);
-    if (!p || p.status === 'recalled' || p.contractId !== undefined) return { ok: false, reason: 'badTarget' };
+    const p = eligibleProductsForTender(S, tender).find((x) => x.id === bid.targetId);
+    if (!p) return { ok: false, reason: 'badTarget' };
   } else if (bid.targetType === 'project') {
-    const pr = S.projects.find((x) => x.id === bid.targetId);
-    if (!pr || pr.contractId !== undefined) return { ok: false, reason: 'badTarget' };
+    const pr = eligibleProjectsForTender(S, tender).find((x) => x.id === bid.targetId);
+    if (!pr) return { ok: false, reason: 'badTarget' };
   } else if (!bid.spec) {
     return { ok: false, reason: 'badTarget' };
   }
@@ -120,9 +124,13 @@ export function bidContract(S: GameState, bid: ContractBidInput): { ok: boolean;
   if (!scored.wins) {
     tender.status = 'awarded_rival';
     tender.winnerName = scored.bestRival || 'Competitor';
+    tender.winnerChip = scored.bestChipName;
     const cl = ensureClient(S, tender.clientId, tender.clientName);
     cl.rep = clamp(cl.rep - 2, 0, 100);
-    news(S, 'contract_lost', { client: tender.clientName, title: tender.titleEn, rival: tender.winnerName }, 'warn');
+    news(S, 'contract_lost', {
+      client: tender.clientName, title: tender.titleEn,
+      rival: scored.bestChipName ? `${tender.winnerName} (${scored.bestChipName})` : tender.winnerName,
+    }, 'warn');
     return { ok: true, won: false };
   }
 

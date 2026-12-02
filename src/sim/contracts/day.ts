@@ -54,9 +54,9 @@ function spawnProcTender(S: GameState, yf: number): void {
   if (openCount >= 2 || S.day < cs.nextGenDay) return;
   cs.nextGenDay = S.day + 180 + Math.floor(contractHash(S, S.day) * 180);
 
-  const pool = yf >= 1995
-    ? ['oem_pc', 'cloud_dc', 'industrial', 'aerospace', 'automotors']
-    : ['oem_pc', 'industrial', 'aerospace', 'automotors'];
+  const pool = ['oem_pc', 'industrial', 'aerospace'];
+  if (yf >= 1976) pool.push('automotors');
+  if (yf >= 1995) pool.push('cloud_dc');
   const cid = hasSanctionsCrisis(S) && contractHash(S, S.day + 11) < 0.65
     ? (contractHash(S, S.day + 13) < 0.5 ? 'aerospace' : 'industrial')
     : pool[Math.floor(contractHash(S, S.day + 7) * pool.length)];
@@ -67,8 +67,8 @@ function spawnProcTender(S: GameState, yf: number): void {
 
   let kind: ContractKind = 'fixed';
   if (cid === 'aerospace') kind = 'cost_plus';
-  else if (cid === 'cloud_dc') kind = h > 0.5 ? 'semi_custom' : 'exclusive';
-  else if (cid === 'oem_pc' && h > 0.65) kind = 'exclusive';
+  else if (cid === 'cloud_dc') kind = yf >= 2014 && h > 0.45 ? 'semi_custom' : (h > 0.65 ? 'exclusive' : 'fixed');
+  else if (cid === 'oem_pc' && h > 0.72) kind = 'exclusive';
 
   const scale = cid === 'aerospace' ? 0.45 : cid === 'industrial' || cid === 'automotors' ? 0.35 : cid === 'cloud_dc' ? 0.7 : 0.6;
   const minPerf = Math.max(0.05, +(fr * scale * (0.8 + 0.35 * h)).toPrecision(3));
@@ -106,7 +106,7 @@ function spawnProcTender(S: GameState, yf: number): void {
       minCores: cid === 'cloud_dc' && yf >= 2006 ? 4 : undefined,
     },
     costPlusMargin: kind === 'cost_plus' ? 0.3 : undefined,
-    maxNreShare: kind === 'semi_custom' ? 0.5 : 0.25,
+    maxNreShare: kind === 'semi_custom' ? 0.5 : kind === 'cost_plus' ? 0.35 : kind === 'exclusive' ? 0.25 : 0,
     status: 'open',
   };
   cs.tenders.unshift(tender);
@@ -138,12 +138,43 @@ function finishContract(S: GameState, c: ActiveContract): void {
     const p = S.products.find((x) => x.id === c.productId);
     if (p) {
       if (p.status === 'contract') p.status = 'disc';
-      p.contractId = undefined;
+      const stillBound = cs.active.find((x) => x.status === 'active' && x.id !== c.id && x.productId === p.id);
+      p.contractId = stillBound ? stillBound.id : undefined;
     }
   }
   cs.active = cs.active.filter((x) => x.id !== c.id);
   cs.history.unshift(c);
   if (cs.history.length > CONTRACT_ARCHIVE_LIMIT) cs.history.length = CONTRACT_ARCHIVE_LIMIT;
+}
+
+function awardRivalTender(S: GameState, t: Tender): void {
+  const rb = rivalBenchmark(S, t);
+  const top = rb.rivalBids[0];
+  if (!top) {
+    t.status = 'expired';
+    return;
+  }
+  t.status = 'awarded_rival';
+  t.winnerName = top.rivalName;
+  t.winnerChip = top.chipName;
+  const r = S.rivals.find((x) => x.id === top.rivalId && !x.dead);
+  if (r) {
+    r.brand = clamp(r.brand + 1.2, 0, 100);
+    const unitsDay = t.unitsTotal / Math.max(1, t.durationDays);
+    const margin = Math.max(0, top.unitPrice - top.unitCost);
+    const cs = initContracts(S);
+    if (!cs.rivalActive) cs.rivalActive = [];
+    cs.rivalActive.push({
+      rivalId: r.id,
+      chipName: top.chipName,
+      endDay: S.day + t.durationDays,
+      cashDay: unitsDay * margin * 0.25,
+      unitsDay,
+    });
+  }
+  news(S, 'contract_lost', {
+    client: t.clientName, title: t.titleEn, rival: `${top.rivalName} (${top.chipName})`,
+  }, 'rival');
 }
 
 export function contractsDay(S: GameState, yf = gameYf(S)): void {
@@ -152,12 +183,28 @@ export function contractsDay(S: GameState, yf = gameYf(S)): void {
   spawnProcTender(S, yf);
 
   cs.tenders.forEach((t) => {
-    if (t.status === 'open' && S.day > t.expiresDay) {
-      const { bestRival } = rivalBenchmark(S, t);
-      t.status = bestRival ? 'awarded_rival' : 'expired';
-      t.winnerName = bestRival;
+    if (t.status !== 'open') return;
+    if (S.day > t.expiresDay) {
+      awardRivalTender(S, t);
+    } else if (!t.templateId && S.day > t.openDay + Math.round((t.expiresDay - t.openDay) * 0.8)) {
+      const rb = rivalBenchmark(S, t);
+      if (rb.rivalBids[0] && rb.rivalBids[0].score >= 0.92) awardRivalTender(S, t);
     }
   });
+
+  if (cs.rivalActive?.length) {
+    cs.rivalActive = cs.rivalActive.filter((rc) => {
+      if (S.day > rc.endDay) return false;
+      const r = S.rivals.find((x) => x.id === rc.rivalId && !x.dead);
+      if (!r) return false;
+      r.cash += rc.cashDay;
+      r.monthRev += rc.cashDay;
+      r.monthUnits += rc.unitsDay;
+      const qp = r.products.find((q) => q.name === rc.chipName);
+      if (qp) qp.sold += rc.unitsDay;
+      return true;
+    });
+  }
 
   const rl = royaltyRate(S);
   for (const c of cs.active.slice()) {
