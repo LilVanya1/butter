@@ -15,6 +15,7 @@ vi.mock('../../src/sim/worker?worker&inline', () => ({
 }));
 
 const { App } = await import('../../src/App');
+const CT = await import('../../src/sim');
 const { resetEngine } = await import('../../src/ui/game/engine');
 const { resetShell, TABS } = await import('../../src/ui/game/store');
 
@@ -118,5 +119,26 @@ describe('UI integration (App, tabs, research, design, saves, incidents, i18n)',
     expect(keychainBtn).toBeDefined();
     await user.click(keychainBtn!);
     expect(screen.queryByTestId('incident')).not.toBeInTheDocument();
+  });
+
+  it('renders RegulatorDialog for antitrust / patent suits and resolves choices cleanly', async () => {
+    const user = userEvent.setup();
+    const S = CT.newGame({ difficulty: 'normal', seed: 944, histRivals: false });
+    S.company.cash = 200_000_000;
+    CT.initRegulators(S).active = {
+      id: 'patent', subId: 'pat_ui', rivalName: 'Intol', untilDay: S.day + 60, fine: 15_000_000, royaltyPct: 0.015,
+    };
+    localStorage.setItem('chipTycoon.slot.1', CT.serialize(S));
+
+    render(<App />);
+    await user.click(screen.getByTestId('menu-load'));
+    await user.click(screen.getByTestId('load-slot-1'));
+
+    const dlg = screen.getByTestId('regulator');
+    expect(dlg).toBeInTheDocument();
+    expect(dlg.textContent).toContain('Intol');
+
+    await user.click(screen.getByTestId('reg-choice-license'));
+    expect(screen.queryByTestId('regulator')).not.toBeInTheDocument();
   });
 });

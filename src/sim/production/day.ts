@@ -1,3 +1,4 @@
+import { crisisHoldingMult } from '../../data/crises';
 import { WAFERS_PER_LINE_MONTH } from '../../data/economy';
 import type { GameState } from '../../types/state';
 import { gameYf } from '../calendar';
@@ -48,5 +49,5 @@ export function productionDay(S: GameState): void {
   let inv = 0;
   S.products.forEach((p) => { inv += p.stock * p.unitCost; });
   S.inventoryValue = inv;
-  spend(S, 'holding', inv * 0.0004);
+  spend(S, 'holding', inv * 0.0004 * crisisHoldingMult(S));
 }

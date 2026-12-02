@@ -44,6 +44,7 @@ export type Command =
   | { t: 'foundryPartner'; partner: 'tsmc_like' | 'umc_like' | 'glo_like' }
   | { t: 'orderFoundry'; n: number }
   | { t: 'leaseLines'; n: number }
-  | { t: 'publishIp'; on: boolean };
+  | { t: 'publishIp'; on: boolean }
+  | { t: 'regulator'; c: string };
 
 export type CommandType = Command['t'];

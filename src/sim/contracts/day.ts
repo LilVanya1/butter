@@ -1,4 +1,5 @@
 import { CONTRACT_ARCHIVE_LIMIT, CONTRACT_CLIENTS, HIST_TENDERS, TENDER_MAX_OPEN } from '../../data/contracts';
+import { hasSanctionsCrisis } from '../../data/crises';
 import type { ActiveContract, ContractKind, Tender } from '../../types/contracts';
 import type { GameState } from '../../types/state';
 import { gameYf } from '../calendar';
@@ -54,7 +55,9 @@ function spawnProcTender(S: GameState, yf: number): void {
   cs.nextGenDay = S.day + 180 + Math.floor(contractHash(S, S.day) * 180);
 
   const pool = ['oem_pc', 'cloud_dc', 'industrial', 'aerospace', 'automotors'];
-  const cid = pool[Math.floor(contractHash(S, S.day + 7) * pool.length)];
+  const cid = hasSanctionsCrisis(S) && contractHash(S, S.day + 11) < 0.65
+    ? (contractHash(S, S.day + 13) < 0.5 ? 'aerospace' : 'industrial')
+    : pool[Math.floor(contractHash(S, S.day + 7) * pool.length)];
   const clDef = CONTRACT_CLIENTS[cid];
   const cl = ensureClient(S, cid, clDef.nameEn);
   const fr = frontier(yf);

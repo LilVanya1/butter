@@ -178,10 +178,10 @@ console.log('Fun (0.0.3b)');
   check('fun hash is deterministic and in [0, 1)', fh1 === fh2 && fh1 >= 0 && fh1 < 1);
 }
 
-console.log('Full games to 2030 (expected 0.0.4b Phase 3 scores)');
+console.log('Full games to 2030 (expected 0.0.4b Phase 4 scores)');
 const games: [Diff, number, BotMode, string, number][] = quick
-  ? [['normal', 12345, 'bot', 'end', 2688965]]
-  : [['normal', 12345, 'bot', 'end', 2688965], ['easy', 7, 'bot', 'end', 3233702], ['hard', 2026, 'bot', 'end', 2019351], ['normal', 7, 'naive', 'bankrupt', 2525]];
+  ? [['normal', 12345, 'bot', 'end', 2649427]]
+  : [['normal', 12345, 'bot', 'end', 2649427], ['easy', 7, 'bot', 'end', 3491288], ['hard', 2026, 'bot', 'end', 2013596], ['normal', 7, 'naive', 'bankrupt', 2525]];
 let normalGame: GameState | null = null;
 for (const [d, seed, mode, reason, score] of games) {
   const r = play(d, seed, mode);

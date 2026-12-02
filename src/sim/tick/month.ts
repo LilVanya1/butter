@@ -3,6 +3,7 @@ import { segShare, SEGMENTS } from '../../data/segments';
 import { TAX_RATE } from '../../data/economy';
 import { platformMonthly } from '../platform/actions';
 import { foundryMonthly } from '../foundry/actions';
+import { regulatorsMonthly } from '../regulators/actions';
 import type { GameState, MonthBucket } from '../../types/state';
 import { gameYf } from '../calendar';
 import { clamp } from '../math';
@@ -108,6 +109,7 @@ export function monthEnd(S: GameState, prev: { y: number; m: number }): void {
   snapshot(S);
   platformMonthly(S, yf);
   foundryMonthly(S, yf);
+  regulatorsMonthly(S, yf);
   funMonthly(S);
 }
 

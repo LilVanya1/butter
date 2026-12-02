@@ -1,4 +1,5 @@
 import { DEMAND } from '../../data/demand';
+import { hasShortageCrisis } from '../../data/crises';
 import { WAFERS_PER_LINE_MONTH } from '../../data/economy';
 import { NODES } from '../../data/nodes';
 import type { BizModel, FoundryPartnerId, FoundryState } from '../../types/platform';
@@ -37,7 +38,7 @@ export function partnerDef(id: FoundryPartnerId | undefined) {
 }
 
 export function isFoundryShortage(S: GameState, yf = gameYf(S)): boolean {
-  return (yf >= 2020.25 && yf < 2023.25) || (S.foundry?.shortageMult !== undefined && S.foundry.shortageMult < 1);
+  return hasShortageCrisis(S) || (yf >= 2020.25 && yf < 2023.25) || (S.foundry?.shortageMult !== undefined && S.foundry.shortageMult < 1);
 }
 
 /** Effective virtual/physical production lines available for the player's own chips. */

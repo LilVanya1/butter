@@ -11,6 +11,7 @@ import { funInit } from '../fun';
 import { initContracts } from '../contracts/init';
 import { initFoundry } from '../foundry/actions';
 import { initPlatform } from '../platform/actions';
+import { initRegulators } from '../regulators/actions';
 import { FEATS } from '../../data/features';
 import { MEMGENS } from '../../data/memgen';
 import { PROCS } from '../../data/process';
@@ -52,6 +53,7 @@ function migrate5to6(S: GameState): void {
   initContracts(S);
   initPlatform(S);
   initFoundry(S);
+  initRegulators(S);
 }
 
 export class SaveError extends Error {
@@ -96,7 +98,7 @@ export function deserialize(json: string | { app?: string; format?: number; vers
   if (S.researched && S.researched.arch && !S.researched.arch.mc && (S.researched.arch.smt || yearFrac(S.day) >= 2001)) S.researched.arch.mc = true;
   if ((o.format || 1) < 4) migrate3to4(S);
   if ((o.format || 1) < 5 || !S.rnd) migrate4to5(S);
-  if ((o.format || 1) < 6 || !S.contracts || !S.platform || !S.foundry) migrate5to6(S);
+  if ((o.format || 1) < 6 || !S.contracts || !S.platform || !S.foundry || !S.reg) migrate5to6(S);
   S.events = S.events || [];
   S.news = S.news || [];
   // 0.0.1b: world events now have stable ids; old saves only stored an array index.

@@ -47,3 +47,23 @@ export interface FoundryState {
   ipRevenueTotal: number;
   shortageMult?: number;
 }
+
+export type RegulatorKind = 'antitrust' | 'patent';
+
+export interface RegulatorEvent {
+  id: RegulatorKind;
+  subId: string;
+  rivalName?: string;
+  untilDay: number;
+  fine: number;
+  royaltyPct: number;
+}
+
+export interface RegulatorState {
+  monthsOver70: number;
+  antitrustFired: number;
+  rebatesRestrictedUntil?: number;
+  patentFired: number;
+  lastPatentDay?: number;
+  active: RegulatorEvent | null;
+}

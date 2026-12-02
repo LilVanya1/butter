@@ -41,3 +41,5 @@ export { ensureClient, initContracts } from './contracts/init';
 export { chipRadarAxes, type RadarAxes } from './market/axes';
 export { initPlatform, socketById, chipsetCost, createSocket, buildChipset, setSdkBudget, setCoopMdf, patchMicrocode, toolchainMult } from './platform/actions';
 export { FOUNDRY_PARTNERS, initFoundry, effectiveFoundryLines, fablessWaferMult, isFoundryShortage, setBizModel, sellAllFabs, setFoundryPartner, orderFoundry, leaseLines, toggleIpLicensing } from './foundry/actions';
+export { REGULATOR_CHOICES, initRegulators, regulatorsMonthly, resolveRegulator } from './regulators/actions';
+export { crisisHoldingMult, hasGlutCrisis, hasSanctionsCrisis, hasShortageCrisis } from '../data/crises';

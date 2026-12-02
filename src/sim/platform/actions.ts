@@ -89,6 +89,7 @@ export function setSdkBudget(S: GameState, v: number): void {
 
 export function setCoopMdf(S: GameState, on: boolean): { ok: boolean; reason?: string } {
   if (on && gameYf(S) < 1991) return { ok: false, reason: 'earlyMdf' };
+  if (on && S.reg?.rebatesRestrictedUntil && S.day < S.reg.rebatesRestrictedUntil) return { ok: false, reason: 'rebatesBan' };
   const pf = initPlatform(S);
   pf.coopMdf = !!on;
   return { ok: true };

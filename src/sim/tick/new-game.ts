@@ -2,6 +2,7 @@ import { funInit } from '../fun';
 import { initContracts } from '../contracts/init';
 import { initFoundry } from '../foundry/actions';
 import { initPlatform } from '../platform/actions';
+import { initRegulators } from '../regulators/actions';
 import { START_STAFF } from '../../data/research';
 import { HIST_COMPANIES } from '../../data/history/companies';
 import { VERSION } from '../../data/meta';
@@ -68,6 +69,7 @@ export function newGame(opt: NewGameOpt = {}): GameState {
   initContracts(S);
   initPlatform(S);
   initFoundry(S);
+  initRegulators(S);
   S.setup = { seed, difficulty: S.difficulty, histRivals: S.histRivals, name: S.company.name, founder: S.company.founder, logo: { ...S.company.logo }, version: VERSION };
   S.log = [];
   if (S.histRivals) x86Init(S);

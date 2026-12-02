@@ -15,6 +15,7 @@ import { resolveIncident, unlock } from './fun';
 import { abandonContract, bidContract } from './contracts/actions';
 import { leaseLines, orderFoundry, sellAllFabs, setBizModel, setFoundryPartner, toggleIpLicensing } from './foundry/actions';
 import { buildChipset, createSocket, patchMicrocode, setCoopMdf, setSdkBudget } from './platform/actions';
+import { resolveRegulator } from './regulators/actions';
 
 export type CmdResult = { ok: boolean; reason?: string; [k: string]: unknown };
 
@@ -57,6 +58,7 @@ function apply(S: GameState, c: Command): CmdResult {
     case 'orderFoundry': return orderFoundry(S, c.n);
     case 'leaseLines': return leaseLines(S, c.n);
     case 'publishIp': return toggleIpLicensing(S, c.on);
+    case 'regulator': return resolveRegulator(S, c.c);
   }
 }
 
@@ -102,7 +104,7 @@ const NAMES: Record<Command['t'], string> = {
   bidContract: 'cmd_bidContract', abandonContract: 'cmd_abandonContract',
   sdkBudget: 'cmd_sdkBudget', coopMdf: 'cmd_coopMdf', newSocket: 'cmd_newSocket', buildChipset: 'cmd_buildChipset', patchMicrocode: 'cmd_patchMicrocode',
   bizModel: 'cmd_bizModel', sellAllFabs: 'cmd_sellAllFabs', foundryPartner: 'cmd_foundryPartner',
-  orderFoundry: 'cmd_orderFoundry', leaseLines: 'cmd_leaseLines', publishIp: 'cmd_publishIp',
+  orderFoundry: 'cmd_orderFoundry', leaseLines: 'cmd_leaseLines', publishIp: 'cmd_publishIp', regulator: 'cmd_regulator',
 };
 export function commandKey(c: Command): string {
   return NAMES[c.t];
