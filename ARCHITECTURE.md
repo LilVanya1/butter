@@ -125,14 +125,18 @@ src/
     charts/
       draw.ts                   линейный график и «пончик» на canvas
       Charts.tsx                React-обёртки LineChart / DonutChart
+      Spark.tsx                 SVG-спарклайн для KPI (0.0.5b)
     chrome/
-      Kit.tsx                   Card, Kpi, Bar — мелкие общие блоки
+      Kit.tsx                   Card, Kpi, Badge, Seg, Stack, Tip, Bar — общие блоки (токены 0.0.5b)
+      Icons.tsx                 единый набор SVG-иконок вместо эмодзи (0.0.5b)
+      TipLayer.tsx              одна фиксированная подсказка для любых data-tip (0.0.5b)
       Logo.tsx                  логотип компании (фигура + буква)
       Modal.tsx                 Box — рамка модального окна
     screens/
       MenuScreen.tsx            главное меню
       NewGameScreen.tsx         создание компании: имя, логотип, сложность, исторические конкуренты
-      GameScreen.tsx            верхняя панель, вкладки, лог событий, горячие клавиши
+      GameScreen.tsx            каркас 0.0.5b: HUD (game/TopBar), левая навигация по 4 отделам (game/TabNav),
+                                нижний тикер (game/NewsLog), горячие клавиши (game/useHotkeys)
       GameOverDialog.tsx        итог партии
       Dialogs.tsx               переключатель модалок: об игре, настройки, подтверждение
       SavesDialog.tsx           слоты сохранений, экспорт / импорт JSON

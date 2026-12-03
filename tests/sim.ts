@@ -53,7 +53,7 @@ const sc = (S: GameState) => Math.round((S as any).gameOver?.score || 0);
 const pct = (x: number) => (x * 100).toFixed(1) + '%';
 
 console.log('Data');
-check('VERSION 0.0.4b', VERSION.startsWith('0.0.4b'), VERSION);
+check('VERSION 0.0.5b', VERSION.startsWith('0.0.5b'), VERSION);
 check('save format 6', SAVE_FORMAT === 6);
 check('21 historical companies', HIST_COMPANIES.length === 21, String(HIST_COMPANIES.length));
 check('206 historical chips', HIST_CHIPS.length === 206, String(HIST_CHIPS.length));
