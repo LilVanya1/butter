@@ -6,7 +6,8 @@ import { V002_STRINGS } from './strings/v002';
 import { V003_STRINGS } from './strings/v003';
 import { V004_STRINGS } from './strings/v004';
 import { V005_STRINGS } from './strings/v005';
+import { FOUNDER_STRINGS } from './strings/founders';
 
-export const STR = { ...MENU_STRINGS, ...GAME_STRINGS, ...MARKET_STRINGS, ...NEWS_STRINGS, ...V002_STRINGS, ...V003_STRINGS, ...V004_STRINGS, ...V005_STRINGS };
+export const STR = { ...MENU_STRINGS, ...GAME_STRINGS, ...MARKET_STRINGS, ...NEWS_STRINGS, ...V002_STRINGS, ...V003_STRINGS, ...V004_STRINGS, ...V005_STRINGS, ...FOUNDER_STRINGS };
 
 export type StrKey = keyof typeof STR;

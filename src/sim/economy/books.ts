@@ -1,3 +1,4 @@
+import { fxAdd, fxMul } from '../founder';
 import { DIFFICULTY } from '../../data/difficulty';
 import { OVERHEAD_BASE, OVERHEAD_SHARE } from '../../data/economy';
 import { NODES } from '../../data/nodes';
@@ -17,7 +18,7 @@ export function labMult(S: GameState): number {
 }
 
 export function interestRate(S: GameState): number {
-  return diff(S).rate;
+  return diff(S).rate + fxAdd(S, 'rate');
 }
 
 export function revenue12(S: GameState): number {
@@ -43,7 +44,7 @@ export function valuation(S: GameState): number {
 }
 
 export function loanLimit(S: GameState): number {
-  return diff(S).loanBase + valuation(S) * 0.4;
+  return (diff(S).loanBase + valuation(S) * 0.4) * fxMul(S, 'loanLimit');
 }
 
 export function score(S: GameState): number {

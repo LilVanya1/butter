@@ -3,6 +3,7 @@ import { t } from '../../i18n/t';
 import { HIST_COMPANIES } from '../../data/history/companies';
 import { newGame } from '../../sim';
 import { Icon } from '../chrome/Icons';
+import { FounderPicker } from './FounderPicker';
 import { Logo } from '../chrome/Logo';
 import { bootGame, persistSettings, useShell, type Shell } from '../game/store';
 
@@ -69,6 +70,7 @@ export function NewGameScreen() {
             {t('startGame')} →
           </button>
         </section>
+        <FounderPicker value={sh.trait} onChange={(id) => { sh.trait = id; bump(); }} />
       </div>
     </div>
   );
@@ -80,7 +82,7 @@ function start(sh: Shell, bump: () => void) {
   const hist = (document.getElementById('n-hist') as HTMLInputElement).checked;
   sh.settings.histRivals = hist;
   persistSettings(sh);
-  bootGame(sh, newGame({ name, founder, difficulty: sh.difficulty, logo: { ...sh.logo }, histRivals: hist && !!HIST_COMPANIES }), bump);
+  bootGame(sh, newGame({ name, founder, difficulty: sh.difficulty, logo: { ...sh.logo }, trait: sh.trait, histRivals: hist && !!HIST_COMPANIES }), bump);
 }
 
 function Label({ text }: { text: string }) {

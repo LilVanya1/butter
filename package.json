@@ -17,6 +17,7 @@
     "probe": "tsx tests/probe.ts",
     "lint": "biome lint",
     "balance": "tsx tests/balance.ts",
+    "balance:founders": "tsx tests/founders-balance.ts",
     "e2e": "node scripts/build-e2e.mjs && playwright test",
     "test:all": "npm run lint && npx tsc --noEmit --pretty false && npm test && npm run build && npm run e2e"
   },

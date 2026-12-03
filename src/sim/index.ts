@@ -43,3 +43,5 @@ export { initPlatform, socketById, chipsetCost, createSocket, buildChipset, setS
 export { FOUNDRY_PARTNERS, initFoundry, effectiveFoundryLines, fablessWaferMult, isFoundryShortage, setBizModel, sellAllFabs, setFoundryPartner, orderFoundry, leaseLines, toggleIpLicensing } from './foundry/actions';
 export { REGULATOR_CHOICES, initRegulators, regulatorsMonthly, resolveRegulator } from './regulators/actions';
 export { crisisHoldingMult, hasGlutCrisis, hasSanctionsCrisis, hasShortageCrisis } from '../data/crises';
+export { FOUNDERS } from '../data/founders';
+export { founderFx } from './founder';

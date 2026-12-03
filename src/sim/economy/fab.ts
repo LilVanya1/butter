@@ -1,3 +1,4 @@
+import { fxMul } from '../founder';
 import { CAPEX_WSPM } from '../../data/demand';
 import { WAFERS_PER_LINE_MONTH } from '../../data/economy';
 import { NODES } from '../../data/nodes';
@@ -24,7 +25,7 @@ export function lineCostNode(node: ProcessNode): number {
 }
 
 export function lineCost(S: GameState): number {
-  return lineCostNode(bestNode(S));
+  return lineCostNode(bestNode(S)) * fxMul(S, 'lineCost');
 }
 
 export function lineOpexNode(node: ProcessNode, yf: number): number {
@@ -32,7 +33,7 @@ export function lineOpexNode(node: ProcessNode, yf: number): number {
 }
 
 export function lineOpex(S: GameState): number {
-  return lineOpexNode(bestNode(S), gameYf(S));
+  return lineOpexNode(bestNode(S), gameYf(S)) * fxMul(S, 'lineOpex');
 }
 
 export function capacity(S: GameState): number {

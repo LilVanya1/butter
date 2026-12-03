@@ -35,8 +35,12 @@ test('worker mode, all 10 tabs (ru/en), research, design, charts, and responsive
 
   await page.getByTestId('menu-new').click();
   await page.getByTestId('new-diff-easy').click();
+  await page.getByTestId('founder-physicist').click();
+  await expect(page.getByTestId('founder-detail')).toContainText('25');
   await page.getByTestId('new-start').click();
   await expect(page.locator('header')).toContainText('1971');
+  await page.getByTestId('tab-overview').click();
+  await expect(page.getByTestId('main')).toContainText('Физик');
 
   const mode = await page.evaluate(() => (window as unknown as { __ctTest: CtTestBridge }).__ctTest.mode());
   expect(mode).toBe('worker');

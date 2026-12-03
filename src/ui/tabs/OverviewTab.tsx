@@ -46,7 +46,7 @@ export function OverviewTab() {
           <Logo logo={c.logo} size={52} letter={c.name[0]} />
           <div className="min-w-0">
             <h1 className="text-[20px] font-bold m-0 truncate">{c.name}</h1>
-            <p className="text-muted m-0 text-[12px]">{c.founder} · {t(S.difficulty)} · {t('founded')} 1971</p>
+            <p className="text-muted m-0 text-[12px]">{c.founder} · {t('fnd_' + (c.trait || 'classic'))} · {t(S.difficulty)} · {t('founded')} 1971</p>
             <div className="flex items-center gap-2 w-[220px] text-[12px]" data-tip={t('brandLevel')}>
               <Icon name="marketing" size={14} className="text-muted" />
               <Bar frac={c.brand / 100} /> <b className="num">{c.brand.toFixed(0)}</b>

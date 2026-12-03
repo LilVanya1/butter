@@ -14,6 +14,8 @@ export interface Company {
   name: string;
   founder: string;
   logo: Logo;
+  /** 0.0.5b founder archetype id; absent in older saves = classic */
+  trait?: string;
   cash: number;
   debt: number;
   brand: number;
@@ -270,6 +272,7 @@ export interface GameSetup {
   histRivals: boolean;
   name: string;
   founder: string;
+  trait?: string;
   logo: Logo;
   version: string;
 }

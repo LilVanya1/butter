@@ -1,3 +1,4 @@
+import { fxMul } from '../founder';
 // 0.0.3b research model: engineers instead of slots, soft historical years (HoI4-style «ahead of time» penalty,
 // late-research bonus), costs paid as work progresses, schedule risk, maturity, licensing. Constants: data/research.ts.
 import {
@@ -82,7 +83,8 @@ export function jobSpeed(S: GameState, j: ResearchJob, staff: number): number {
   const n = j.nominal || 1;
   const r = staff / n;
   const base = r <= 1 ? r : Math.min(OVER_CAP, Math.pow(r, OVER_EXP));
-  return base * equipMult(S);
+  const fb = j.cat === 'node' || j.cat === 'trans' || j.cat === 'pkg' || j.cat === 'proc';
+  return base * equipMult(S) * fxMul(S, fb ? 'resFab' : 'resDesign');
 }
 
 /** Visible completion target for an active research job (switches to true risk target once `days` is reached or delayed). */
@@ -146,7 +148,7 @@ export function staffDay(S: GameState): void {
     spend(S, 'severance', fired * ENGINEER_SALARY * SEVERANCE_YEARS);
     R.staff = tgt;
   }
-  const pay = R.staff * ENGINEER_SALARY / 365;
+  const pay = R.staff * ENGINEER_SALARY * fxMul(S, 'salary') / 365;
   spend(S, 'staff', pay);
   S.stats.researchSpent += pay;
 }

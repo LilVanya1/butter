@@ -39,6 +39,7 @@ export interface Shell {
   draft: DesignSpec | null;
   logo: Logo;
   difficulty: DifficultyId;
+  trait: string;
   modal: 'settings' | 'saves' | 'about' | 'confirm' | 'over' | null;
   confirmText: string;
   confirmYes: (() => void) | null;
@@ -94,6 +95,7 @@ function fresh(): Shell {
     draft: null,
     logo: { shape: 'hexagon', h: 205, s: 75, l: 55 },
     difficulty: 'normal',
+    trait: 'classic',
     modal: null,
     confirmText: '',
     confirmYes: null,

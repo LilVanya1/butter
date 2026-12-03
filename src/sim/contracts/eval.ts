@@ -1,3 +1,4 @@
+import { fxAdd } from '../founder';
 import { HIST_CHIPS } from '../../data/history/chips';
 import type { ContractBidInput, PkgClass, Tender, TenderReq } from '../../types/contracts';
 import type { DesignEval, DesignSpec } from '../../types/design';
@@ -193,7 +194,7 @@ export function evaluateBid(S: GameState, tender: Tender, spec: DesignSpec, eval
     * Math.max(0.2, 1 - 0.12 * Math.max(0, evalRes.power / Math.max(0.1, tender.req.maxPower) - 0.85));
   const nreShare = clamp(bid.nreShare, 0, tender.maxNreShare);
   const readyBonus = bid.targetType === 'product' && (tender.kind === 'fixed' || tender.kind === 'second_source') ? 0.04 : 0;
-  const score = 0.45 * priceScore + 0.35 * techFit + 0.2 * (cl.rep / 100) - nreShare * 0.12 + (bid.strictSla ? 0.05 : 0) + readyBonus;
+  const score = 0.45 * priceScore + 0.35 * techFit + 0.2 * (cl.rep / 100) - nreShare * 0.12 + (bid.strictSla ? 0.05 : 0) + readyBonus + fxAdd(S, 'bid');
   const rb = rivalBenchmark(S, tender);
   const wins = fits.ok && !repBlocked && score >= rb.threshold;
   return {

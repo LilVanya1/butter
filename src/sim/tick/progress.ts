@@ -1,3 +1,4 @@
+import { fxMul } from '../founder';
 import { MARKETING } from '../../data/marketing';
 import type { GameState } from '../../types/state';
 import { spend } from '../economy/spend';
@@ -17,10 +18,10 @@ import { CRUNCH_MAX } from '../../data/economy';
 export function designSpeed(S: GameState, invest: number, started?: number): number {
   const lab = equipShare(S);
   if (S.realtimeFrom === undefined || (started !== undefined && started < S.realtimeFrom)) {
-    return Math.pow(invest, 0.75) * (1 + 0.25 * lab);
+    return Math.pow(invest, 0.75) * (1 + 0.25 * lab) * fxMul(S, 'designSpeed');
   }
   const crunch = invest >= 1 ? 1 + (CRUNCH_MAX - 1) * Math.min(1, (invest - 1) / 2) : Math.pow(invest, 0.75);
-  return crunch * (1 + 0.05 * lab);
+  return crunch * (1 + 0.05 * lab) * fxMul(S, 'designSpeed');
 }
 
 export function progressDay(S: GameState): void {
@@ -48,7 +49,7 @@ export function progressDay(S: GameState): void {
     S.campaign.left--;
     if (S.campaign.left <= 0) {
       const m = MARKETING.filter((x) => x.id === S.campaign!.id)[0];
-      c.brand = brandGain(c.brand, m ? m.brand / 2 : 0);
+      c.brand = brandGain(c.brand, (m ? m.brand / 2 : 0) * fxMul(S, 'brandGain'));
       news(S, 'campaign_end', { id: S.campaign.id });
       S.campaign = null;
     }

@@ -88,7 +88,7 @@ export function canReplay(S: GameState): boolean {
 
 /** Rebuild a game from its setup and command log, stepping day by day up to `untilDay` (default: last command). */
 export function replay(setup: GameSetup, log: LogEntry[], untilDay?: number): GameState {
-  const S = newGame({ difficulty: setup.difficulty, seed: setup.seed, histRivals: setup.histRivals, name: setup.name, founder: setup.founder, logo: setup.logo });
+  const S = newGame({ difficulty: setup.difficulty, seed: setup.seed, histRivals: setup.histRivals, name: setup.name, founder: setup.founder, logo: setup.logo, trait: setup.trait });
   for (const e of log) {
     if (e.d > S.day) step(S, e.d - S.day);
     if (S.gameOver && !S.endless && e.c.t !== 'endless') break;

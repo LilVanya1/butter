@@ -19,5 +19,6 @@ text specs and tokens live here as design source.
 | News: filters + symbol-tagged feed + command log | ✓ |
 | Main menu: continue card, era roadmap, hotkeys | ✓ |
 | Hotkeys Space / 1–5 / S / Esc | ✓ (+ `[` `]` sections, `L` log) |
-| New company: 12-shape emblem builder, 6 founder archetypes | ✗ not in 0.0.5b — gameplay/balance change, needs its own release |
+| Founder archetypes (6 + classic, balanced by `npm run balance:founders`) | ✓ |
+| 12-shape emblem builder | ✗ not done |
 | Regulator dialog with 3 options and deadline | ✗ existing dialog kept (restyled by tokens) |
