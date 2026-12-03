@@ -97,4 +97,18 @@ describe('simulation properties', () => {
     expect(S.log.length).toBe(1);
     expect(S.company.rdBudget).toBe(2000);
   });
+
+  it('designSpeed scales monotonically across the top 10% crunch slider even at full lab equipShare', () => {
+    const S = CT.newGame({ difficulty: 'normal', seed: 42, histRivals: true, name: 'P', founder: 'Q' } as never) as GameState;
+    S.rnd!.staff = 10;
+    S.company.rdBudget = 1_000_000;
+    expect(CT.equipShare(S)).toBe(1);
+    const sp250 = CT.designSpeed(S, 2.5, S.day);
+    const sp270 = CT.designSpeed(S, 2.7, S.day);
+    const sp285 = CT.designSpeed(S, 2.85, S.day);
+    const sp300 = CT.designSpeed(S, 3.0, S.day);
+    expect(sp270).toBeGreaterThan(sp250);
+    expect(sp285).toBeGreaterThan(sp270);
+    expect(sp300).toBeGreaterThan(sp285);
+  });
 });

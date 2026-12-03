@@ -7,16 +7,14 @@ import { TRANSISTORS } from '../../data/transistors';
 import { getLang } from '../../i18n/lang';
 import { techName } from '../../i18n/names';
 import { t } from '../../i18n/t';
-import { chipsetCost, derivLimit, gameYf, initPlatform, nodeAvailable, clamp, fmtFreq, fmtKB, fmtMoney, fmtNum } from '../../sim';
-import { dispatch } from '../game/engine';
-import { fail } from '../game/store';
+import { derivLimit, nodeAvailable, clamp, fmtFreq, fmtKB, fmtMoney, fmtNum } from '../../sim';
 import type { CoolingId } from '../../types/platform';
 import { Card } from '../chrome/Kit';
 import { nearest, retune, Slide } from './draft';
 import type { DesignCtx } from './context';
 
 export function DesignSpecForm({ c }: { c: DesignCtx }) {
-  const { S, sh, bump, d, spec, node, pk, fmax, cache, arch, am, F, parents, parent, mem, waitNode, set, e } = c;
+  const { S, bump, d, spec, node, pk, fmax, cache, arch, am, F, parents, parent, mem, waitNode, set, e } = c;
   return (
       <Card title={t('designNew')}>
         <div className="flex gap-2 flex-wrap items-center">
@@ -221,47 +219,6 @@ export function DesignSpecForm({ c }: { c: DesignCtx }) {
               <option key={cl.id} value={cl.id}>{getLang() === 'ru' ? cl.nameRu : cl.nameEn}</option>
             ))}
           </select>
-          <span className="text-muted">{t('socketLabel')}</span>
-          <select
-            className="field"
-            data-testid="design-socket"
-            value={d.socketId || initPlatform(S).defaultSocketId}
-            onChange={(ev) => set({ socketId: +ev.target.value })}
-          >
-            {initPlatform(S).sockets.map((sk) => (
-              <option key={sk.id} value={sk.id}>
-                {sk.name} ({sk.bus.toUpperCase()}{sk.hasChipset ? ' · ★' : ''})
-              </option>
-            ))}
-          </select>
-          <button
-            type="button"
-            className="btn text-xs py-0.5"
-            data-testid="design-new-socket"
-            onClick={() => {
-              const r = dispatch(S, { t: 'newSocket' }) as { ok: boolean; socket?: { id: number } };
-              if (r.ok && r.socket) set({ socketId: r.socket.id });
-            }}
-          >
-            {t('newSocketBtn')}
-          </button>
-          {(() => {
-            const pf = initPlatform(S);
-            const cur = pf.sockets.find((x) => x.id === (d.socketId || pf.defaultSocketId));
-            if (!cur) return null;
-            return cur.hasChipset ? (
-              <span className="text-good text-[11px]">{t('chipsetReady')}</span>
-            ) : (
-              <button
-                type="button"
-                data-testid="design-build-chipset"
-                className="btn text-xs py-0.5"
-                onClick={() => fail(sh, dispatch(S, { t: 'buildChipset', sid: cur.id }), bump)}
-              >
-                {t('chipsetBuild', { cost: fmtMoney(chipsetCost(gameYf(S))) })}
-              </button>
-            );
-          })()}
         </div>
         <div className="flex gap-3 flex-wrap items-center my-1.5 text-xs">
           {S.researched.arch.ss ? (

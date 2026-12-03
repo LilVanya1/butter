@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { setLang } from '../../src/i18n/lang';
@@ -108,6 +108,10 @@ describe('UI integration (App, tabs, research, design, saves, regulators, i18n)'
     S.company.cash = savedCash;
     await user.click(screen.getByTestId('design-build-chipset'));
     expect(document.body.textContent).toContain('Свой чипсет ✓');
+    expect(screen.getByTestId('sdk-budget-slider')).toBeInTheDocument();
+    expect(screen.getByTestId('coop-mdf-check')).toBeInTheDocument();
+    fireEvent.change(screen.getByTestId('sdk-budget-slider'), { target: { value: '1000000' } });
+    expect(S.platform?.sdkBudget).toBe(1_000_000);
 
     await user.selectOptions(screen.getByTestId('design-node'), '6um');
     expect((screen.getByTestId('design-node') as HTMLSelectElement).value).toBe('6um');
@@ -259,5 +263,60 @@ describe('UI integration (App, tabs, research, design, saves, regulators, i18n)'
 
     await user.click(screen.getByTestId('reg-choice-license'));
     expect(screen.queryByTestId('regulator')).not.toBeInTheDocument();
+  });
+
+  it('scales ProgressTab top-10% crunch speed monotonically, shows contract SKUs in Sale filter, and revises shipped CPUs', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByTestId('menu-new'));
+    await user.click(screen.getByTestId('new-diff-easy'));
+    await user.click(screen.getByTestId('new-start'));
+
+    const bridge = (globalThis as unknown as { __ctTest: CtBridge }).__ctTest;
+    const S = bridge.state()!;
+    S.company.cash = 200_000_000;
+    S.rnd!.staff = 10;
+    S.company.rdBudget = 1_000_000;
+
+    await user.click(screen.getByTestId('tab-design'));
+    await user.click(screen.getByTestId('design-start'));
+    await user.click(screen.getByTestId('tab-progress'));
+
+    const pid = S.projects[0].id;
+    const slider = screen.getByTestId(`proj-invest-${pid}`) as HTMLInputElement;
+    const readSpeed = () => {
+      const m = (screen.getByTestId(`proj-speed-${pid}`).textContent || '').match(/×([\d.]+)/g);
+      return m ? +m[m.length - 1].slice(1) : 0;
+    };
+    fireEvent.change(slider, { target: { value: '2.7' } });
+    const s27 = readSpeed();
+    fireEvent.change(slider, { target: { value: '2.85' } });
+    const s285 = readSpeed();
+    fireEvent.change(slider, { target: { value: '3' } });
+    const s30 = readSpeed();
+    expect(s285).toBeGreaterThan(s27);
+    expect(s30).toBeGreaterThan(s285);
+
+    for (let k = 0; k < 40 && S.projects.length > 0 && !S.gameOver; k++) await bridge.step(15);
+    expect(S.projects.length).toBe(0);
+    const prod = S.products[0];
+    prod.status = 'contract'; // verify 'contract' exclusive SKUs stay visible in Active/Sale filter
+
+    await user.click(screen.getByTestId('tab-products'));
+    await user.click(screen.getByText('В продаже'));
+    expect(screen.getByTestId(`prod-revise-${prod.id}`)).toBeInTheDocument();
+
+    const oldFreq = prod.spec.freq;
+    await user.click(screen.getByTestId(`prod-revise-${prod.id}`));
+    expect(screen.getByTestId('design-start')).toBeInTheDocument();
+    expect(document.body.textContent).toContain(`${prod.name}`);
+    const fmax = CT.maxFreq(
+      (await import('../../src/data/lookup')).nodeById(prod.spec.node),
+      (await import('../../src/data/lookup')).transById(prod.spec.trans),
+    );
+    expect(document.body.textContent).toMatch(/Rev\.2|Производная/);
+    expect((screen.queryAllByDisplayValue(/Rev\.2/).length)).toBeGreaterThan(0);
+    expect(S.products[0].spec.freq).toBe(oldFreq);
+    expect(fmax).toBeGreaterThanOrEqual(oldFreq);
   });
 });

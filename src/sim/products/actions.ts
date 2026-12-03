@@ -1,4 +1,5 @@
 import type { GameState, Product } from '../../types/state';
+import { effectiveFoundryLines } from '../foundry/actions';
 import { news } from '../tick/news';
 
 export function prodById(S: GameState, id: number): Product | undefined {
@@ -12,7 +13,8 @@ export function setPrice(S: GameState, id: number, price: number): void {
 
 export function setLines(S: GameState, id: number, n: number): void {
   const p = prodById(S, id);
-  if (p) p.lines = Math.max(0, Math.min(S.fab.lines, n | 0));
+  const cap = Math.floor(effectiveFoundryLines(S));
+  if (p) p.lines = Math.max(0, Math.min(cap, Math.round(+n || 0)));
 }
 
 export function discontinue(S: GameState, id: number): void {

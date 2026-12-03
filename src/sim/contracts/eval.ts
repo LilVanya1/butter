@@ -184,7 +184,7 @@ export interface BidScoreResult {
 export function evaluateBid(S: GameState, tender: Tender, spec: DesignSpec, evalRes: DesignEval, bid: ContractBidInput): BidScoreResult {
   const fits = specFitsReq(spec, evalRes, tender.req);
   const cl = ensureClient(S, tender.clientId, tender.clientName);
-  const repBlocked = cl.rep < 25 && tender.unitsTotal >= 5_000_000;
+  const repBlocked = cl.rep < 25 && (tender.unitsTotal >= 2_000_000 || isExclusiveContractKind(tender.kind) || tender.kind === 'second_source');
   const effPrice = tender.kind === 'cost_plus'
     ? Math.min(tender.req.maxPrice, evalRes.unitCost * (1 + (tender.costPlusMargin || 0.25)))
     : clamp(bid.unitPrice, tender.req.maxPrice * 0.85, tender.req.maxPrice * 1.15);

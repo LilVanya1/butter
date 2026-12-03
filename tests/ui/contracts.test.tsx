@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { setLang } from '../../src/i18n/lang';
@@ -137,5 +137,48 @@ describe('ContractsTab & Negotiation Modal UI integration', () => {
     expect(screen.getByTestId('bid-product-select').textContent).toContain('OEM-READY-1');
     await user.click(screen.getByTestId('bid-submit'));
     expect(bridge.state()?.contracts?.active.length).toBe(2);
+  });
+
+  it('allocates contract fab lines before and after launch on ContractsTab (including Fabless quota)', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByTestId('menu-new'));
+    await user.click(screen.getByTestId('new-diff-easy'));
+    await user.click(screen.getByTestId('new-start'));
+
+    const bridge = (globalThis as unknown as {
+      __ctTest: TestBridge & { dispatch: (c: unknown) => { ok: boolean } };
+    }).__ctTest;
+    const S = bridge.state()! as unknown as import('../../src/types/state').GameState;
+    S.company.cash = 100_000_000;
+    bridge.dispatch({ t: 'sellAllFabs' });
+    bridge.dispatch({ t: 'foundryPartner', id: 'tsmc_like' });
+    bridge.dispatch({ t: 'orderFoundry', n: 6 });
+
+    await bridge.step(100);
+    await user.click(screen.getByTestId('tab-contracts'));
+    const td = bridge.state()?.contracts?.tenders.find((t) => t.status === 'open');
+    expect(td).toBeDefined();
+
+    await user.click(screen.getByTestId(`design-for-${td!.id}`));
+    await user.click(screen.getByTestId('tab-contracts'));
+    await user.click(screen.getByTestId(`bid-open-${td!.id}`));
+    await user.selectOptions(screen.getByTestId('bid-target-type'), 'new');
+    await user.click(screen.getByTestId('bid-submit'));
+
+    const active = S.contracts!.active;
+    expect(active.length).toBe(1);
+    const cid = active[0].id;
+    const linesInp = screen.getByTestId(`contract-lines-${cid}`) as HTMLInputElement;
+    fireEvent.change(linesInp, { target: { value: '3' } });
+    expect(active[0].lines).toBe(3);
+
+    while ((bridge.state()?.projects.length || 0) > 0) await bridge.step(10);
+    const prod = S.products.find((p) => p.id === active[0].productId)!;
+    expect(prod).toBeDefined();
+    expect(prod.lines).toBe(3);
+
+    fireEvent.change(screen.getByTestId(`contract-lines-${cid}`), { target: { value: '5' } });
+    expect(prod.lines).toBe(5);
   });
 });

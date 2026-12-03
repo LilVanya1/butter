@@ -92,6 +92,7 @@ export interface ActiveContract {
   secondSourceRival?: string;
   secondSourceGranted?: boolean;
   lateDays: number;
+  lines?: number;
   status: ActiveContractStatus;
 }
 

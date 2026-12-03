@@ -4,7 +4,7 @@ import { t } from '../../i18n/t';
 import { CONTRACT_CLIENTS } from '../../data/contracts';
 import { PACKAGES } from '../../data/packages';
 import { nodeById, pkgById, transById } from '../../data/lookup';
-import { defaultSpec, fmtMoney, fmtNum, fmtPct, fmtPerf, initContracts, maxFreq, pkgMatchesClass, planDesign, rivalBenchmark } from '../../sim';
+import { defaultSpec, effectiveFoundryLines, fmtMoney, fmtNum, fmtPct, fmtPerf, initContracts, maxFreq, pkgMatchesClass, planDesign, prodById, rivalBenchmark } from '../../sim';
 import type { Tender } from '../../types/contracts';
 import { Bar, Card } from '../chrome/Kit';
 import { dispatch } from '../game/engine';
@@ -90,6 +90,9 @@ export function ContractsTab() {
           {cs.active.map((c) => {
             const frac = c.unitsDelivered / Math.max(1, c.unitsTotal);
             const title = lang === 'ru' ? c.titleRu : c.titleEn;
+            const capLines = Math.max(0, Math.floor(effectiveFoundryLines(S)));
+            const linkedProd = c.productId !== undefined ? prodById(S, c.productId) : undefined;
+            const curLines = linkedProd ? linkedProd.lines : (c.lines ?? 0);
             return (
               <div key={c.id} className="border border-line rounded p-2.5 bg-bg2" data-testid={'contract-' + c.id}>
                 <div className="flex justify-between items-center gap-2 flex-wrap">
@@ -111,6 +114,27 @@ export function ContractsTab() {
                 <div className="flex items-center gap-2 text-xs mt-1.5">
                   <Bar frac={frac} tone="green" />
                   <span>{t('ct_progress', { done: fmtNum(c.unitsDelivered), tot: fmtNum(c.unitsTotal), pct: fmtPct(frac) })}</span>
+                </div>
+                <div className="flex items-center gap-2 text-xs mt-1.5 flex-wrap">
+                  <span className="text-muted">{t('cmd_contractLines')}:</span>
+                  <input
+                    type="number"
+                    min={0}
+                    max={capLines}
+                    data-testid={'contract-lines-' + c.id}
+                    className="field w-16"
+                    value={curLines}
+                    onChange={(e) => {
+                      dispatch(S, { t: 'contractLines', cid: c.id, v: +e.target.value });
+                      bump();
+                    }}
+                  />
+                  <span className="text-muted">
+                    / {capLines}{' '}
+                    {linkedProd
+                      ? t('linesHint', { e: (linkedProd.prodLines || 0).toFixed(1) })
+                      : t('ct_linesReserved', { v: curLines })}
+                  </span>
                 </div>
                 {c.productId === undefined ? (
                   <p className={'text-xs m-0 mt-1 ' + (c.lateDays > 0 ? 'text-bad' : 'text-muted')}>

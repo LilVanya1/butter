@@ -8,6 +8,8 @@ import { evalDesign } from '../design/eval';
 import { waferSize } from '../economy/fab';
 import { planDesign, startDesign } from '../projects/actions';
 import { bestPrice } from '../market/price';
+import { effectiveFoundryLines } from '../foundry/actions';
+import { setLines } from '../products/actions';
 import { news } from '../tick/news';
 import { fmtMoney } from '../format';
 import { eligibleProductsForTender, eligibleProjectsForTender, evaluateBid, isExclusiveContractKind, resolveBidTargetEval } from './eval';
@@ -52,9 +54,20 @@ export function contractOnLaunch(S: GameState, p: Project, prod: Product): void 
   prod.contractId = bound[0].id;
   for (const c of bound) {
     c.productId = prod.id;
+    if (c.lines && c.lines > 0 && prod.lines === 0) setLines(S, prod.id, c.lines);
     if (isExclusiveContractKind(c.kind)) prod.status = 'contract';
     if (c.kind === 'second_source') grantSecondSource(S, c, prod);
   }
+}
+
+export function setContractLines(S: GameState, cid: number, v: number): void {
+  const cs = initContracts(S);
+  const c = cs.active.find((x) => x.id === cid && x.status === 'active');
+  if (!c) return;
+  const cap = Math.floor(effectiveFoundryLines(S));
+  const lines = Math.max(0, Math.min(cap, Math.round(+v || 0)));
+  c.lines = lines;
+  if (c.productId !== undefined) setLines(S, c.productId, lines);
 }
 
 export function breachContract(S: GameState, cid: number, reason: 'breached' | 'abandoned'): { ok: boolean; penalty: number } {

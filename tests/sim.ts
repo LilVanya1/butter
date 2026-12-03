@@ -178,10 +178,11 @@ console.log('Achievements (0.0.4b, humor removed)');
 //  - Phase 2 (2.70M): laptop (1990+), server (1995+), mobile (2007+) shifted ~45% of late-era demand and sdkLevel decayed without budget while legacy bot didn't target them.
 //  - Phase 3-4 (2.59M-2.69M): HBM/NPU research + crisis 2x inventory carrying + patent/antitrust settlements.
 //  - Phase 5 (4.50M after COTS 0% NRE vs custom rebalance + real rival chip bids): bot bids contracts (incl. IBN PC 1980), designs laptop/server/mobile SKUs, funds SDK/chipset/Co-op MDF, and manages regulators.
-console.log('Full games to 2030 (expected 0.0.4b Phase 5 calibrated scores)');
+//  - Phase 6 (4.90M after historical/procedural contracts realism rebalance & top-10% crunch speed fix): realistic 1971-2022 tender volumes & prices plus uncapped lab crunch multiplier.
+console.log('Full games to 2030 (expected 0.0.4b Phase 6 calibrated scores)');
 const games: [Diff, number, BotMode, string, number][] = quick
-  ? [['normal', 12345, 'bot', 'end', 4504494]]
-  : [['normal', 12345, 'bot', 'end', 4504494], ['easy', 7, 'bot', 'end', 5147791], ['hard', 2026, 'bot', 'end', 3716755], ['normal', 7, 'naive', 'bankrupt', 2581]];
+  ? [['normal', 12345, 'bot', 'end', 4897605]]
+  : [['normal', 12345, 'bot', 'end', 4897605], ['easy', 7, 'bot', 'end', 6454155], ['hard', 2026, 'bot', 'end', 4913349], ['normal', 7, 'naive', 'bankrupt', 2600]];
 let normalGame: GameState | null = null;
 for (const [d, seed, mode, reason, score] of games) {
   const r = play(d, seed, mode);

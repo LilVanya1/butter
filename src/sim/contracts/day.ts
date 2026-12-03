@@ -1,12 +1,14 @@
 import { CONTRACT_ARCHIVE_LIMIT, CONTRACT_CLIENTS, HIST_TENDERS, TENDER_MAX_OPEN } from '../../data/contracts';
 import { hasSanctionsCrisis } from '../../data/crises';
+import { DEMAND } from '../../data/demand';
+import { segById } from '../../data/lookup';
 import type { ActiveContract, ContractKind, Tender } from '../../types/contracts';
 import type { GameState } from '../../types/state';
 import { gameYf } from '../calendar';
-import { frontier } from '../design/price';
+import { frontier, segAnchor } from '../design/price';
 import { spend } from '../economy/spend';
 import { fmtMoney } from '../format';
-import { clamp } from '../math';
+import { clamp, logInterp } from '../math';
 import { royaltyRate } from '../research/actions';
 import { news } from '../tick/news';
 import { unlock } from '../achievements';
@@ -72,14 +74,32 @@ function spawnProcTender(S: GameState, yf: number): void {
 
   const scale = cid === 'aerospace' ? 0.45 : cid === 'industrial' || cid === 'automotors' ? 0.35 : cid === 'cloud_dc' ? 0.7 : 0.6;
   const minPerf = Math.max(0.05, +(fr * scale * (0.8 + 0.35 * h)).toPrecision(3));
-  const maxPower = cid === 'aerospace' || cid === 'industrial'
-    ? Math.max(4, Math.round(10 + Math.max(0, yf - 1985) * 0.8))
+  const segRef = segById(cid === 'aerospace' ? 'high' : cid === 'cloud_dc' ? 'server' : cid === 'oem_pc' ? 'mid' : 'emb');
+  const maxPower = cid === 'aerospace'
+    ? Math.max(2, +(Math.max(1.5, segById('emb').powHalf * 0.7)).toPrecision(2))
+    : cid === 'industrial' || cid === 'automotors'
+      ? Math.max(2, +(Math.max(1.5, segRef.powHalf * 0.85)).toPrecision(2))
+      : cid === 'cloud_dc'
+        ? Math.max(35, Math.round(segRef.powHalf * 0.95))
+        : Math.max(3, Math.round(Math.max(3, segRef.powHalf * 0.9)));
+  const anchor = segAnchor(segRef, yf);
+  const maxPrice = Math.max(18, Math.round(
+    cid === 'aerospace' ? anchor * (1.25 + 0.35 * h)
+      : cid === 'cloud_dc' ? anchor * (0.95 + 0.25 * h)
+        : cid === 'industrial' || cid === 'automotors' ? anchor * (1.1 + 0.4 * h)
+          : anchor * (0.75 + 0.2 * h),
+  ));
+  const durationDays = cid === 'aerospace' || cid === 'automotors' ? 1825 : 1460;
+  const worldDay = logInterp(DEMAND, yf);
+  const shareW = cid === 'aerospace'
+    ? 0.015 + h * 0.025
     : cid === 'cloud_dc'
-      ? Math.max(25, Math.round(60 + Math.max(0, yf - 1995) * 6))
-      : Math.max(5, Math.round(12 + Math.max(0, yf - 1985) * 2.5));
-  const maxPrice = cid === 'aerospace' ? 480 : cid === 'cloud_dc' ? 360 : cid === 'industrial' || cid === 'automotors' ? 65 : 165;
-  const unitsTotal = cid === 'aerospace' ? 350_000 : Math.round((4 + h * 14) * 1_000_000);
-  const devDays = yf < 1985 ? 365 : yf < 2000 ? 600 : 820;
+      ? 0.04 + h * 0.07
+      : cid === 'industrial' || cid === 'automotors'
+        ? 0.07 + h * 0.11
+        : 0.09 + h * 0.14;
+  const unitsTotal = Math.max(5_000, Math.round((worldDay * durationDays * shareW) / 1000) * 1000);
+  const devDays = yf < 1978 ? 320 : yf < 1985 ? 450 : yf < 2000 ? 680 : 880;
 
   const tender: Tender = {
     id: nextContractId(S),

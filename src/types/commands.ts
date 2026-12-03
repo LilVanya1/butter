@@ -34,6 +34,7 @@ export type Command =
   | { t: 'incident'; c: string }
   | { t: 'bidContract'; bid: ContractBidInput }
   | { t: 'abandonContract'; cid: number }
+  | { t: 'contractLines'; cid: number; v: number }
   | { t: 'sdkBudget'; v: number }
   | { t: 'coopMdf'; on: boolean }
   | { t: 'newSocket'; name?: string }

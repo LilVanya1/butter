@@ -3,8 +3,9 @@ import { HEAT } from '../../data/economy';
 import { activeSegments } from '../../data/segments';
 import { segName } from '../../i18n/names';
 import { techName } from '../../i18n/names';
+import { nodeById, transById } from '../../data/lookup';
 import { t } from '../../i18n/t';
-import { bestPrice, dateOf, fmtFreq, fmtMoney, fmtNum, fmtPct, fmtPerf, gameYear, gameYf } from '../../sim';
+import { bestPrice, dateOf, effectiveFoundryLines, fmtFreq, fmtMoney, fmtNum, fmtPct, fmtPerf, gameYear, gameYf, maxFreq } from '../../sim';
 import { dispatch } from '../game/engine';
 import type { GameState, Product } from '../../types/state';
 import { Bar, Card } from '../chrome/Kit';
@@ -14,10 +15,26 @@ import { ask, fail, useShell } from '../game/store';
 export function ProductsTab() {
   const { sh, bump } = useShell();
   const S = sh.S!;
+  const isActiveProd = (p: Product) => p.status === 'sale' || p.status === 'contract';
   const list = S.products
-    .filter((p) => sh.prodFilter === 'all' || (sh.prodFilter === 'sale' ? p.status === 'sale' : p.status !== 'sale'))
+    .filter((p) => sh.prodFilter === 'all' || (sh.prodFilter === 'sale' ? isActiveProd(p) : !isActiveProd(p)))
     .slice()
     .reverse();
+
+  function startRevision(p: Product) {
+    const sp = { ...p.spec, base: p.id };
+    const fmax = maxFreq(nodeById(sp.node), transById(sp.trans));
+    const m = p.name.match(/\s+Rev\.(\d+)$/i);
+    const rev = m ? +m[1] + 1 : 2;
+    const clean = p.name.replace(/\s+Rev\.\d+$/i, '');
+    sp.name = (clean + ' Rev.' + rev).slice(0, 24);
+    if (!sp.brand && p.brand) sp.brand = p.brand;
+    sp.freq = +Math.min(fmax, sp.freq * 1.1).toPrecision(3);
+    sh.draft = sp;
+    sh.tab = 'design';
+    bump();
+  }
+
   return (
     <>
       <Card title={t('tab_products')}>
@@ -39,7 +56,15 @@ export function ProductsTab() {
         {!S.products.length ? <p className="text-muted">{t('noProducts')}</p> : null}
       </Card>
       {list.map((p) => (
-        <ProductCard key={p.id} S={S} p={p} onChange={bump} ask={(text, yes) => ask(sh, text, yes, bump)} onFail={(r) => fail(sh, r, bump)} />
+        <ProductCard
+          key={p.id}
+          S={S}
+          p={p}
+          onChange={bump}
+          onRevise={() => startRevision(p)}
+          ask={(text, yes) => ask(sh, text, yes, bump)}
+          onFail={(r) => fail(sh, r, bump)}
+        />
       ))}
     </>
   );
@@ -49,12 +74,14 @@ function ProductCard({
   S,
   p,
   onChange,
+  onRevise,
   ask: askFn,
   onFail,
 }: {
   S: GameState;
   p: Product;
   onChange: () => void;
+  onRevise: () => void;
   ask: (text: string, yes: () => void) => void;
   onFail: (r: { ok: boolean; reason?: string }) => void;
 }) {
@@ -64,8 +91,9 @@ function ProductCard({
   }, [p.price]);
   const margin = p.price > 0 ? (p.price - p.unitCost) / p.price : 0;
   const y = gameYear(S);
+  const maxLines = Math.max(0, Math.floor(effectiveFoundryLines(S)));
   return (
-    <section className={'card ' + (p.status !== 'sale' ? 'opacity-80' : '')}>
+    <section className={'card ' + (p.status !== 'sale' && p.status !== 'contract' ? 'opacity-80' : '')}>
       <div className="flex justify-between gap-2 flex-wrap">
         <div>
           <b className="text-blue text-[15px]">{p.name}</b> {p.brand ? <span className="text-muted">{p.brand}</span> : null} <Badges S={S} p={p} />{' '}
@@ -97,6 +125,13 @@ function ProductCard({
               💡
             </button>
           ) : null}
+          <button
+            className="btn"
+            data-testid={'prod-revise-' + p.id}
+            onClick={onRevise}
+          >
+            {t('prodRevise')}
+          </button>
           {p.status === 'sale' ? (
             <button
               className="btn"
@@ -175,7 +210,7 @@ function ProductCard({
           <input
             type="number"
             min={0}
-            max={S.fab.lines}
+            max={maxLines}
             className="field w-16"
             value={p.lines}
             onChange={(e) => {

@@ -165,4 +165,9 @@ export const V004_STRINGS = {
   "ct_noProdsYet": ["(Нет выпущенных CPU — подайте черновик из Дизайна)","(No shipped CPUs yet — bid with Design draft)"],
   "ct_prodsLocked": ["(Все выпущенные CPU заняты эксклюзивными контрактами)","(All shipped CPUs are bound to exclusive contracts)"],
   "ct_wonByRival": ["Выиграл {r} ({chip})","Won by {r} ({chip})"],
+  "cmd_contractLines": ["Линии под контракт","Contract fab lines"],
+  "ct_linesReserved": ["{v} = бронь линий до релиза","{v} reserved until release"],
+  "ct_platformUnified": ["Сокеты, чипсет, SDK и Co-op OEM перенесены во вкладку «Проектирование».","Sockets, chipset, SDK & Co-op OEM moved to the CPU Design tab."],
+  "prodRevise": ["Ревизия →","Revise →"],
+  "plt_cardTitle": ["Платформа, сокет и экосистема (SDK / OEM)","Platform, Socket & Ecosystem (SDK / OEM)"],
 } as const;

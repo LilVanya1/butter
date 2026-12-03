@@ -20,7 +20,7 @@ export function designSpeed(S: GameState, invest: number, started?: number): num
     return Math.pow(invest, 0.75) * (1 + 0.25 * lab);
   }
   const crunch = invest >= 1 ? 1 + (CRUNCH_MAX - 1) * Math.min(1, (invest - 1) / 2) : Math.pow(invest, 0.75);
-  return Math.min(CRUNCH_MAX, crunch * (1 + 0.05 * lab));
+  return crunch * (1 + 0.05 * lab);
 }
 
 export function progressDay(S: GameState): void {

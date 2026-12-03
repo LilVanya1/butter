@@ -8,6 +8,7 @@ import { evalDesign } from '../../src/sim/design/eval';
 import { newGame } from '../../src/sim/tick/new-game';
 import { step } from '../../src/sim/tick/day';
 import { ensureClient, initContracts } from '../../src/sim/contracts/init';
+import { setContractLines } from '../../src/sim/contracts/actions';
 
 function fastForwardToYear(S: ReturnType<typeof newGame>, targetYear: number) {
   while (1971 + Math.floor(S.day / 365) < targetYear && !S.gameOver) {
@@ -288,5 +289,54 @@ describe('Phase 1 contracts, tenders, semi-custom, second-source, and anti-explo
     const rc = cs.rivalActive!.find((x) => x.chipName === settled.winnerChip)!;
     expect(rc).toBeDefined();
     expect(rc.cashDay).toBeGreaterThan(0);
+  });
+
+  it('spawns calibrated Busicom/Sega/PlayStation tenders, realistic 1972 procedural volume, and reserves lines for IDM & Fabless', () => {
+    const H = newGame({ difficulty: 'easy', seed: 109, histRivals: true, name: 'HistCon', founder: 'F' });
+    step(H, 90); // ~March 1971 -> Busicom 1971 opens
+    const busi = H.contracts!.tenders.find((t) => t.templateId === 'busicom_1971')!;
+    expect(busi).toBeDefined();
+    expect(busi.clientName).toBe('Busicom (Nippon Calc)');
+    expect(busi.unitsTotal).toBe(60_000);
+
+    // Reserve fab lines pre-launch in Fabless mode (fab.lines = 0) and verify launch applies them
+    H.company.cash = 100_000_000;
+    expect(dispatch(H, { t: 'sellAllFabs' }).ok).toBe(true);
+    dispatch(H, { t: 'foundryPartner', id: 'tsmc_like' });
+    expect(dispatch(H, { t: 'orderFoundry', n: 4 }).ok).toBe(true);
+    const sp = defaultSpec(H);
+    const won = dispatch(H, {
+      t: 'bidContract',
+      bid: { tenderId: busi.id, targetType: 'new', spec: sp, unitPrice: 180, nreShare: 0.4, strictSla: false },
+    });
+    expect(won).toMatchObject({ ok: true, won: true });
+    const cid = (won as { contractId: number }).contractId;
+    expect(dispatch(H, { t: 'contractLines', cid, v: 3 }).ok).toBe(true);
+    const ac = H.contracts!.active.find((x) => x.id === cid)!;
+    expect(ac.lines).toBe(3);
+
+    // Fast-forward past launch -> prod.lines inherits reserved 3 lines even with S.fab.lines === 0
+    while (ac.productId === undefined) step(H, 5);
+    const prod = H.products.find((p) => p.id === ac.productId)!;
+    expect(prod).toBeDefined();
+    expect(H.fab.lines).toBe(0);
+    expect(prod.lines).toBe(3);
+
+    // Post-launch adjustment via setContractLines & command updates prod.lines cleanly
+    setContractLines(H, cid, 4);
+    expect(prod.lines).toBe(4);
+
+    // Fast-forward to 1989 for Sega Genesis (1988), then 1995 for Sony PlayStation (1994)
+    fastForwardToYear(H, 1989);
+    expect(H.contracts!.tenders.some((t) => t.templateId === 'sega_genesis_1988')).toBe(true);
+    fastForwardToYear(H, 1995);
+    expect(H.contracts!.tenders.some((t) => t.templateId === 'sony_ps1_1994')).toBe(true);
+
+    // 1972 procedural tenders reflect realistic early-1970s scale (< 500k units)
+    const P = newGame({ difficulty: 'easy', seed: 109, histRivals: false, name: 'Proc1972', founder: 'F' });
+    step(P, 420);
+    const procTenders = P.contracts!.tenders;
+    expect(procTenders.length).toBeGreaterThanOrEqual(1);
+    for (const td of procTenders) expect(td.unitsTotal).toBeLessThan(500_000);
   });
 });

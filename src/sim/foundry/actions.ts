@@ -104,7 +104,7 @@ export function orderFoundry(S: GameState, lines: number): { ok: boolean; reason
   const f = initFoundry(S);
   const yf = gameYf(S);
   const pDef = partnerDef(f.foundryPartner);
-  const target = clamp(Math.round(lines), 0, pDef.maxQuota);
+  const target = clamp(Math.round(Number(lines) || 0), 0, pDef.maxQuota);
   const delta = target - f.quotaLines;
   if (delta > 0) {
     const deposit = Math.round(lineCost(S) * 0.025 * delta);
@@ -119,7 +119,7 @@ export function orderFoundry(S: GameState, lines: number): { ok: boolean; reason
 export function leaseLines(S: GameState, lines: number): { ok: boolean; reason?: string } {
   const f = initFoundry(S);
   if (S.fab.lines <= 1) return { ok: false, reason: 'fewFabs' };
-  f.leasedOutLines = clamp(Math.round(lines), 0, Math.max(0, S.fab.lines - 1));
+  f.leasedOutLines = clamp(Math.round(Number(lines) || 0), 0, Math.max(0, S.fab.lines - 1));
   return { ok: true };
 }
 

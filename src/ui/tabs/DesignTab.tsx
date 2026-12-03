@@ -4,6 +4,7 @@ import { Card, } from '../chrome/Kit';
 import { useShell, } from '../game/store';
 import { launch } from '../design/draft';
 import { DesignSpecForm } from '../design/DesignSpecForm';
+import { PlatformPanel } from '../design/PlatformPanel';
 import { DesignEstimate } from '../design/DesignEstimate';
 import { designCtx } from '../design/context';
 
@@ -14,6 +15,7 @@ export function DesignTab() {
   return (
     <>
       <DesignSpecForm c={c} />
+      <PlatformPanel c={c} />
       <DesignEstimate c={c} />
       <Card>
         <div className="flex justify-end gap-2 items-center">

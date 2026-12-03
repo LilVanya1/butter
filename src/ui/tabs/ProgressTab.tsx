@@ -49,6 +49,7 @@ export function ProgressTab() {
               <span className="text-muted">{t('invest')}</span>
               <input
                 type="range"
+                data-testid={'proj-invest-' + p.id}
                 min={0.25}
                 max={3}
                 step={0.05}
@@ -58,7 +59,7 @@ export function ProgressTab() {
                   bump();
                 }}
               />
-              <span className="text-accent text-xs font-mono text-right">
+              <span className="text-accent text-xs font-mono text-right" data-testid={'proj-speed-' + p.id}>
                 {t('investHint', { m: p.invest.toFixed(2), c: fmtMoney(p.baseDaily * p.invest), s: speed.toFixed(2) })}
               </span>
             </div>

@@ -1,7 +1,7 @@
 import { MARKETING } from '../../data/marketing';
 import { mktName } from '../../i18n/names';
 import { t } from '../../i18n/t';
-import { campaignCost, fmtMoney, gameYear, initPlatform, toolchainMult } from '../../sim';
+import { campaignCost, fmtMoney, gameYear } from '../../sim';
 import { dispatch } from '../game/engine';
 import { Bar, Card } from '../chrome/Kit';
 import { fail, useShell } from '../game/store';
@@ -11,7 +11,6 @@ export function MarketingTab() {
   const S = sh.S!;
   const y = gameYear(S);
   const c = S.campaign;
-  const pf = initPlatform(S);
   return (
     <>
       <Card title={t('brandLevel')}>
@@ -20,34 +19,7 @@ export function MarketingTab() {
           <Bar frac={S.company.brand / 100} />
         </div>
       </Card>
-      <Card title={t('sdkSection')}>
-        <div className="flex flex-col gap-2 text-xs">
-          <label className="flex items-center justify-between gap-2 flex-wrap">
-            <span>{t('sdkBudgetLbl')}: <b>{fmtMoney(pf.sdkBudget)}</b></span>
-            <input
-              type="range"
-              data-testid="sdk-budget-slider"
-              min={0}
-              max={10_000_000}
-              step={250_000}
-              value={pf.sdkBudget}
-              onChange={(e) => fail(sh, dispatch(S, { t: 'sdkBudget', v: +e.target.value }), bump)}
-              className="w-56"
-            />
-          </label>
-          <div className="text-muted">{t('toolchainMult', { m: toolchainMult(S).toFixed(2) })}</div>
-          <label className="flex gap-2 items-center">
-            <input
-              type="checkbox"
-              data-testid="coop-mdf-check"
-              disabled={y < 1991}
-              checked={pf.coopMdf}
-              onChange={(e) => fail(sh, dispatch(S, { t: 'coopMdf', on: e.target.checked }), bump)}
-            />
-            <span>{t('coopMdfBtn')}</span>
-          </label>
-        </div>
-      </Card>
+      <p className="text-muted text-xs mb-3">{t('ct_platformUnified')}</p>
       <Card title={t('activeCampaign')}>
         {c ? (
           <div className="flex items-center gap-2">
