@@ -12,7 +12,7 @@ import { licenseX86 } from './x86/player';
 import { newGame } from './tick/new-game';
 import { step } from './tick/day';
 import { resolveIncident, unlock } from './achievements';
-import { abandonContract, bidContract, breachContract, setContractLines } from './contracts/actions';
+import { abandonContract, bidContract, breachContract, rebindContractChip, setContractLines } from './contracts/actions';
 import { leaseLines, orderFoundry, sellAllFabs, setBizModel, setFoundryPartner, toggleIpLicensing } from './foundry/actions';
 import { buildChipset, createSocket, patchMicrocode, setCoopMdf, setSdkBudget } from './platform/actions';
 import { resolveRegulator } from './regulators/actions';
@@ -53,6 +53,7 @@ function apply(S: GameState, c: Command): CmdResult {
     case 'bidContract': return bidContract(S, c.bid);
     case 'abandonContract': return abandonContract(S, c.cid);
     case 'contractLines': setContractLines(S, c.cid, c.v); return { ok: true };
+    case 'contractChip': return rebindContractChip(S, c.cid, c.productId);
     case 'sdkBudget': setSdkBudget(S, c.v); return { ok: true };
     case 'coopMdf': return setCoopMdf(S, c.on);
     case 'newSocket': return createSocket(S, c.name);
@@ -107,7 +108,7 @@ const NAMES: Record<Command['t'], string> = {
   research: 'cmd_research', rdBudget: 'cmd_rdBudget', rqueue: 'cmd_rqueue', runqueue: 'cmd_runqueue', rmove: 'cmd_rmove', rcancel: 'cmd_rcancel', staff: 'cmd_staff', license: 'cmd_license', design: 'cmd_design', invest: 'cmd_invest', cancel: 'cmd_cancel',
   price: 'cmd_price', lines: 'cmd_lines', disc: 'cmd_disc', resume: 'cmd_resume', delete: 'cmd_delete', campaign: 'cmd_campaign',
   expand: 'cmd_expand', sell: 'cmd_sell', loan: 'cmd_loan', repay: 'cmd_repay', x86: 'cmd_x86', endless: 'cmd_endless', incident: 'cmd_incident',
-  bidContract: 'cmd_bidContract', abandonContract: 'cmd_abandonContract', contractLines: 'cmd_contractLines',
+  bidContract: 'cmd_bidContract', abandonContract: 'cmd_abandonContract', contractLines: 'cmd_contractLines', contractChip: 'cmd_contractChip',
   sdkBudget: 'cmd_sdkBudget', coopMdf: 'cmd_coopMdf', newSocket: 'cmd_newSocket', buildChipset: 'cmd_buildChipset', patchMicrocode: 'cmd_patchMicrocode',
   bizModel: 'cmd_bizModel', sellAllFabs: 'cmd_sellAllFabs', foundryPartner: 'cmd_foundryPartner',
   orderFoundry: 'cmd_orderFoundry', leaseLines: 'cmd_leaseLines', publishIp: 'cmd_publishIp', regulator: 'cmd_regulator',

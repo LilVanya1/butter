@@ -187,10 +187,13 @@ console.log('Achievements (0.0.4b, humor removed)');
 //    on seed 12345 the bot now takes the Game Boy deal and misses PS2. Contract chips no longer silently stop shipping
 //    (fewer breaches/penalties), contract lines add on top of retail lines. Easy > normal > hard now (hard was ≈ normal).
 //    20-seed medians (npm run balance): strong 5.18M / 4.27M / 3.62M on easy / normal / hard — up on normal & hard.
+//  - Custom-chip reuse / ship-on-bind (2026-12-03): leftover warehouse ships the day a serial OEM bid is signed,
+//    not the next dawn. Calibration barely moves: normal 4,673,713 → 4,673,817, easy 6,156,567 → 6,157,024,
+//    hard 3,844,991 → 3,845,103 (naive unchanged).
 console.log('Full games to 2030 (expected 0.0.4b audit calibrated scores)');
 const games: [Diff, number, BotMode, string, number][] = quick
-  ? [['normal', 12345, 'bot', 'end', 4673713]]
-  : [['normal', 12345, 'bot', 'end', 4673713], ['easy', 7, 'bot', 'end', 6156567], ['hard', 2026, 'bot', 'end', 3844991], ['normal', 7, 'naive', 'bankrupt', 2454]];
+  ? [['normal', 12345, 'bot', 'end', 4673817]]
+  : [['normal', 12345, 'bot', 'end', 4673817], ['easy', 7, 'bot', 'end', 6157024], ['hard', 2026, 'bot', 'end', 3845103], ['normal', 7, 'naive', 'bankrupt', 2454]];
 let normalGame: GameState | null = null;
 for (const [d, seed, mode, reason, score] of games) {
   const r = play(d, seed, mode);

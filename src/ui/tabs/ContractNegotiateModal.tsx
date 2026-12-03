@@ -3,7 +3,7 @@ import { getLang } from '../../i18n/lang';
 import { t } from '../../i18n/t';
 import {
   defaultSpec, eligibleProductsForTender, eligibleProjectsForTender, evalDesign, evaluateBid,
-  fmtMoney, fmtNum, fmtPerf, gameYf, pkgMatchesClass, planDesign, specFitsReq, waferSize,
+  fmtMoney, fmtNum, fmtPerf, formerCustomClient, gameYf, isFormerCustomChip, pkgMatchesClass, planDesign, specFitsReq, waferSize,
 } from '../../sim';
 import type { ContractBidInput, Tender } from '../../types/contracts';
 import type { DesignSpec } from '../../types/design';
@@ -89,7 +89,10 @@ export function ContractNegotiateModal({
             </select>
             {targetType === 'product' && prods.length ? (
               <select className="field" data-testid="bid-product-select" value={selProd?.id || ''} onChange={(e) => setTargetId(+e.target.value)}>
-                {prods.map((p) => <option key={p.id} value={p.id}>{p.name} ({fmtPerf(p.perf)}, {p.power < 10 ? p.power.toFixed(1) : p.power.toFixed(0)} W, {fmtMoney(p.unitCost)})</option>)}
+                {prods.map((p) => {
+                  const former = isFormerCustomChip(liveS, p) ? formerCustomClient(liveS, p) : undefined;
+                  return <option key={p.id} value={p.id}>{p.name}{former ? ' · ' + t('ct_formerCustomShort', { c: former }) : ''} ({fmtPerf(p.perf)}, {p.power < 10 ? p.power.toFixed(1) : p.power.toFixed(0)} W, {fmtMoney(p.unitCost)})</option>;
+                })}
               </select>
             ) : null}
             {targetType === 'project' && projs.length ? (
@@ -103,6 +106,11 @@ export function ContractNegotiateModal({
               </span>
             ) : null}
           </div>
+          {selProd && isFormerCustomChip(liveS, selProd) ? (
+            <p className="text-[11px] text-warn m-0" data-testid="bid-former-custom">
+              {t('ct_formerCustom', { c: formerCustomClient(liveS, selProd) || selProd.name })}
+            </p>
+          ) : null}
 
           {tender.kind !== 'cost_plus' ? (
             <label className="flex justify-between items-center gap-2">

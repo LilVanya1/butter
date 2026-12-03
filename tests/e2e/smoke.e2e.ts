@@ -268,3 +268,40 @@ test('line allocation: contract lines stick, stay inside the pool, "need" button
   await expect(inputs.first()).toHaveValue('3');
   expect(errors).toEqual([]);
 });
+
+test('reused custom chip: line stepper round-trips after a tick; swap keeps pins editable', async ({ page }) => {
+  const errors = watchErrors(page);
+  const save = readFileSync(new URL('../fixtures/save-0.0.5b-lines-1985.json', import.meta.url), 'utf8');
+  await page.goto(HTML_TEST);
+  await page.evaluate((s) => { localStorage.clear(); localStorage.setItem('chipTycoon.slot.1', s); }, save);
+  await page.reload();
+  await page.getByTestId('menu-load').click();
+  await page.getByTestId('load-slot-1').click();
+  await page.getByTestId('tab-contracts').click();
+  const first = page.locator('input[data-testid^="contract-lines-"]').first();
+  await expect(first).toBeVisible();
+  const testid = await first.getAttribute('data-testid');
+  const cid = Number((testid || '').replace('contract-lines-', ''));
+  await first.fill('3');
+  await expect(first).toHaveValue('3');
+  await page.getByTestId('contract-lines-' + cid + '-dec').click();
+  await expect(first).toHaveValue('2');
+  await page.evaluate(() => (window as unknown as { __ctTest: CtTestBridge }).__ctTest.step(2));
+  await expect(first).toHaveValue('2');
+  // If another eligible CPU exists, swap and confirm the stepper still takes a new value after a tick.
+  const swap = page.locator('[data-testid="contract-swap-' + cid + '"]');
+  if (await swap.count()) {
+    const opt = swap.locator('option[value]:not([value=""])').first();
+    if (await opt.count()) {
+      const val = await opt.getAttribute('value');
+      if (val) {
+        await swap.selectOption(val);
+        await first.fill('4');
+        await expect(first).toHaveValue('4');
+        await page.evaluate(() => (window as unknown as { __ctTest: CtTestBridge }).__ctTest.step(2));
+        await expect(first).toHaveValue('4');
+      }
+    }
+  }
+  expect(errors).toEqual([]);
+});

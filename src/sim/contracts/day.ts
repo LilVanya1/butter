@@ -7,15 +7,15 @@ import type { ActiveContract, ContractKind, Tender } from '../../types/contracts
 import type { GameState } from '../../types/state';
 import { gameYf } from '../calendar';
 import { frontier, segAnchor } from '../design/price';
-import { spend, credit } from '../economy/spend';
+import { spend } from '../economy/spend';
 import { fmtMoney } from '../format';
 import { clamp, logInterp } from '../math';
-import { royaltyRate } from '../research/actions';
 import { news } from '../tick/news';
 import { unlock } from '../achievements';
 import { breachContract } from './actions';
 import { rivalBenchmark } from './eval';
 import { contractHash, ensureClient, initContracts, nextContractId } from './init';
+import { shipOneContract, stockShareFor } from './ship';
 
 function spawnHistTenders(S: GameState, yf: number): void {
   if (!S.histRivals) return;
@@ -248,7 +248,6 @@ export function contractsDay(S: GameState, yf = gameYf(S)): void {
     });
   }
 
-  const rl = royaltyRate(S);
   const shareOf = new Map<number, number>();
   for (const c of cs.active.slice()) {
     if (c.status !== 'active') continue;
@@ -281,36 +280,10 @@ export function contractsDay(S: GameState, yf = gameYf(S)): void {
     }
 
     if (prod.status === 'sale' || prod.status === 'contract') {
-      const rem = Math.max(0, c.unitsTotal - c.unitsDelivered);
       // Ship from the warehouse first, ahead of the daily quota: leftover stock from retail (or overproduction)
       // can close the contract in one day. Several contracts on one SKU split the stock pro rata to remaining units.
-      if (!shareOf.has(prod.id)) {
-        const demand = cs.active.reduce((a, x) => a + (x.status === 'active' && x.productId === prod.id ? Math.max(0, x.unitsTotal - x.unitsDelivered) : 0), 0);
-        shareOf.set(prod.id, demand > prod.stock && demand > 0 ? prod.stock / demand : 1);
-      }
-      const share = shareOf.get(prod.id) || 0;
-      const ship = Math.min(prod.stock, rem * share, rem);
-      if (ship > 0) {
-        const unitPrice = c.kind === 'cost_plus' ? prod.unitCost * (1 + (c.costPlusMargin || 0.25)) : c.unitPrice;
-        const rev = ship * unitPrice;
-        prod.stock -= ship;
-        prod.sold += ship;
-        prod.revenue += rev;
-        prod.profit += ship * (unitPrice - prod.unitCost);
-        prod.monthSold += ship;
-        prod.dayUnits = (prod.dayUnits || 0) + ship;
-        c.unitsDelivered += ship;
-        credit(S, 'contract', rev);
-        S.month.income.sales += rev;
-        S.month.direct = (S.month.direct || 0) + rev;
-        S.stats.contractUnits = (S.stats.contractUnits || 0) + ship;
-        S.stats.contractRevenue = (S.stats.contractRevenue || 0) + rev;
-        S.stats.contractProfit = (S.stats.contractProfit || 0) + ship * (unitPrice - prod.unitCost);
-        if (S.x86 && S.x86.licensed && S.x86.royalty && rev > 0) spend(S, 'royalty', rev * S.x86.royalty);
-        if (rl > 0 && rev > 0) spend(S, 'royalty', rev * rl);
-        S.stats.cpusSold += ship;
-        S.stats.totalRevenue += rev;
-      }
+      if (!shareOf.has(prod.id)) shareOf.set(prod.id, stockShareFor(S, prod.id));
+      shipOneContract(S, c, shareOf.get(prod.id) || 0);
     }
 
     if (c.unitsDelivered >= c.unitsTotal - 0.5 || S.day >= c.endDay) {

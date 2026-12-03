@@ -8,7 +8,7 @@ import type { DifficultyId } from '../../types/ids';
 import type { DesignSpec } from '../../types/design';
 import type { GameState, Logo } from '../../types/state';
 import type { SimEvent } from '../../types/events';
-import { engineListen, engineLoad, engineRun } from './engine';
+import { engineListen, engineLoad, engineRun, engineMirror } from './engine';
 import { attachTestBridge } from './testBridge';
 
 export const SPEEDS = [1, 3, 10, 40, 150];
@@ -68,7 +68,12 @@ function theShell(): Shell {
   if (!shell) shell = fresh();
   return shell;
 }
-const bump = () => useRevs.setState((r) => ({ ui: r.ui + 1 }));
+const bump = () => {
+  const g = theShell();
+  const m = engineMirror();
+  if (m && g.screen === 'game') g.S = m;
+  useRevs.setState((r) => ({ ui: r.ui + 1 }));
+};
 const tickBump = () => {
   const S = theShell().S;
   useRevs.setState((r) => ({ tick: r.tick + 1, month: S ? Math.floor(S.day / 30) : -1 }));

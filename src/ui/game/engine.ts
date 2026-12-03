@@ -21,6 +21,11 @@ export function engineMode(): 'worker' | 'local' {
   return worker && !failed ? 'worker' : 'local';
 }
 
+/** Newest on-screen mirror; bump() must point the shell at this after a command. */
+export function engineMirror(): GameState | null {
+  return current;
+}
+
 function flushWaiters(seq: number) {
   for (const [k, done] of waiters) {
     if (seq >= k) { waiters.delete(k); done(); }

@@ -137,6 +137,60 @@ describe('scenarios (audited every day)', () => {
     expect(strip(A)).toBe(strip(B));
   });
 
+  it('found bug: a finished custom chip reused on a serial tender ships stock at once and keeps an editable line pin', () => {
+    const S = newAudited(117, 'easy');
+    S.company.cash = 500_000_000;
+    S.fab.lines = 24;
+    S.researched.node['6um'] = true;
+    S.researched.node['3um'] = true;
+    S.researched.trans.PMOS = true;
+    S.researched.trans.NMOS = true;
+    S.researched.trans.HMOS = true;
+    S.researched.pkg.DIP = true;
+    playTo(S, 1976);
+    const spec = { ...CT.defaultSpec(S), name: 'AUTO-1976', node: '3um', trans: 'HMOS', pkg: 'DIP', freq: 5, area: 30 };
+    const ev: any = CT.planDesign(S, spec);
+    const cs = S.contracts!;
+    cs.tenders.unshift({
+      id: 9001, templateId: 'gm_short', clientId: 'automotors', clientName: 'GM / Delco Electronics', kind: 'semi_custom',
+      titleRu: 'GM', titleEn: 'GM', descRu: 'd', descEn: 'd', yearOpen: 1976, openDay: S.day, expiresDay: S.day + 800,
+      devDays: ev.rdDays + 80, durationDays: 200, unitsTotal: 40_000,
+      req: { minPerf: 0.25, maxPower: 3, maxTemp: 76, maxPrice: 75, pkgClass: 'compact' }, maxNreShare: 0.35, status: 'open',
+    } as any);
+    const bid: any = CT.dispatch(S, { t: 'bidContract', bid: { tenderId: 9001, targetType: 'new', spec, unitPrice: 70, nreShare: 0.2, strictSla: false } as any });
+    expect(bid.ok && bid.won).toBe(true);
+    const gm = cs.active.find((x) => x.id === bid.contractId)!;
+    if (gm.projectId) CT.dispatch(S, { t: 'invest', pid: gm.projectId, v: 3 });
+    while (gm.productId === undefined && !S.gameOver) days(S, 5);
+    const prod = S.products.find((p) => p.id === gm.productId)!;
+    while (cs.active.some((x) => x.id === gm.id) && !S.gameOver) {
+      prod.stock = Math.max(prod.stock, 25_000);
+      S.company.cash = Math.max(S.company.cash, 1e8);
+      days(S, 5);
+    }
+    expect(prod.status).toBe('disc');
+    cs.tenders.unshift({
+      id: 9002, templateId: 'atari_short', clientId: 'atarri', clientName: 'Atari', kind: 'fixed',
+      titleRu: 'Atari 2600', titleEn: 'Atari 2600', descRu: 'd', descEn: 'd', yearOpen: 1977, openDay: S.day, expiresDay: S.day + 400,
+      devDays: 80, durationDays: 1825, unitsTotal: 2_200_000,
+      req: { minPerf: 0.22, maxPower: 3.5, maxTemp: 76, maxPrice: 63, pkgClass: 'compact' }, maxNreShare: 0, status: 'open',
+    } as any);
+    const at: any = CT.dispatch(S, { t: 'bidContract', bid: { tenderId: 9002, targetType: 'product', targetId: prod.id, unitPrice: 50, nreShare: 0, strictSla: true } as any });
+    okCmd(S);
+    expect(at.ok && at.won).toBe(true);
+    const c = cs.active.find((x) => x.id === at.contractId)!;
+    expect(c.unitsDelivered).toBeGreaterThan(0);
+    expect(prod.status).toBe('sale');
+    CT.dispatch(S, { t: 'contractLines', cid: c.id, v: 3 });
+    expect(c.lines).toBe(3);
+    CT.dispatch(S, { t: 'contractLines', cid: c.id, v: 1 });
+    expect(c.lines).toBe(1);
+    const d0 = c.unitsDelivered;
+    days(S, 20);
+    expect(c.lines).toBe(1);
+    expect(c.unitsDelivered).toBeGreaterThan(d0);
+  });
+
   it('every old save format migrates to a state that passes all invariants and plays a year', () => {
     for (const f of ['save-0.0.1b-normal-1990.json', 'save-0.0.2b-hard-2006.json', 'save-0.0.5b-lines-1985.json']) {
       let txt: string;

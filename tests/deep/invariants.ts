@@ -3,6 +3,7 @@
 // prints seed + day + rule (see tests/deep/harness.ts).
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { effectiveFoundryLines } from '../../src/sim/foundry/actions';
+import { perLineGood } from '../../src/sim/production/alloc';
 import type { GameState } from '../../src/types/state';
 
 export interface Violation { rule: string; msg: string }
@@ -53,7 +54,7 @@ export function snap(S: GameState): Snap {
 
 /** Rules that only need the current state. */
 /** Day-flow rules (production, shipping) only hold after a simulated day, not right after a player command. */
-const FLOW = new Set(['product.closed.noProduction', 'lines.used<=pool', 'fab.used<=pool', 'contract.drainsStock', 'inventoryValue=Σstock×cost']);
+const FLOW = new Set(['product.closed.noProduction', 'lines.used<=pool', 'fab.used<=pool', 'contract.drainsStock', 'contract.pinsRun', 'inventoryValue=Σstock×cost']);
 
 export function checkState(S: GameState, afterCommand = false): Violation[] {
   const v: Violation[] = [];
@@ -98,6 +99,11 @@ export function checkState(S: GameState, afterCommand = false): Violation[] {
     if (bound.length && (p.status === 'sale' || p.status === 'contract')) {
       const rem = bound.reduce((a, x) => a + Math.max(0, x.unitsTotal - x.unitsDelivered), 0);
       if (Math.min(rem, p.stock) > 1) bad('contract.drainsStock', `${tag} stock ${p.stock.toFixed(0)} while ${rem.toFixed(0)} owed`);
+      const pin = (p.lines || 0) + bound.reduce((a, x) => a + (x.lines || 0), 0);
+      // A reservation that never actually runs (wrong status, leftover pin on a closed SKU, etc.)
+      if (pin > 0 && rem > 1 && pool > EPS && perLineGood(p) > EPS && (p.prodLines || 0) < 1e-6 && p.stock < rem - 1) {
+        bad('contract.pinsRun', `${tag} pin ${pin} but prodLines 0, stock ${p.stock.toFixed(0)}, owed ${rem.toFixed(0)}`);
+      }
     }
     for (const x of bound) if (p.status !== 'sale' && p.status !== 'contract') bad('contract.productShippable', `${tag} ${p.status} bound to #${x.id}`);
   }
@@ -201,7 +207,7 @@ export const RULES = [
   'cash.finite', 'debt.nonneg', 'brand.range', 'rdBudget.nonneg', 'day.int', 'fab.lines.int', 'negDays.nonneg', 'bankrupt.after60',
   'foundry.lease<=lines', 'foundry.quota.nonneg', 'product.id.unique', 'product.status.enum', 'product.stock.nonneg', 'product.price.nonneg',
   'product.pin.int', 'product.prodLines.nonneg', 'product.unitCost.pos', 'product.yield.range', 'product.avgSales.nonneg', 'product.sold.nonneg',
-  'product.share.range', 'product.closed.noProduction', 'contract.status<=>binding', 'product.contractId.dangling', 'contract.drainsStock',
+  'product.share.range', 'product.closed.noProduction', 'contract.status<=>binding', 'product.contractId.dangling', 'contract.drainsStock', 'contract.pinsRun',
   'contract.productShippable', 'lines.used<=pool', 'fab.used<=pool', 'project.id.unique', 'project.progress.nonneg', 'project.days.pos',
   'project.invest.range', 'project.contractId.dangling', 'nextId>maxId', 'research.job.finite', 'rnd.staff.nonneg', 'research.job.unique',
   'research.notTwice', 'contract.id.unique', 'contract.status.enum', 'contract.delivered<=total', 'contract.endAfterSign', 'contract.pin.int',

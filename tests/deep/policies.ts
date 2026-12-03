@@ -74,6 +74,7 @@ export function randomCommand(S: GameState, r: () => number): Command {
     }),
     () => ({ t: 'abandonContract', cid: ctr?.id ?? 1 }),
     () => ({ t: 'contractLines', cid: ctr?.id ?? 1, v: num(20) }),
+    () => ({ t: 'contractChip', cid: ctr?.id ?? 1, productId: pid }),
     () => ({ t: 'sdkBudget', v: num(1e6) }),
     () => ({ t: 'coopMdf', on: r() < 0.5 }),
     () => ({ t: 'newSocket', name: 'S' + S.day }),

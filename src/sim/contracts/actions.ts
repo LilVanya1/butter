@@ -2,17 +2,14 @@ import { clampLines } from '../production/alloc';
 import { CONTRACT_ARCHIVE_LIMIT } from '../../data/contracts';
 import type { ActiveContract, ContractBidInput } from '../../types/contracts';
 import type { GameState, Product, Project } from '../../types/state';
-import { gameYf } from '../calendar';
 import { spend, credit } from '../economy/spend';
 import { clamp } from '../math';
-import { evalDesign } from '../design/eval';
-import { waferSize } from '../economy/fab';
 import { planDesign, startDesign } from '../projects/actions';
-import { bestPrice } from '../market/price';
 import { news } from '../tick/news';
 import { fmtMoney, fmtNum } from '../format';
 import { eligibleProductsForTender, eligibleProjectsForTender, evaluateBid, isExclusiveContractKind, resolveBidTargetEval } from './eval';
 import { ensureClient, initContracts, nextContractId } from './init';
+import { attachProduct, swapContractChip } from './bind';
 
 function archiveContract(S: GameState, c: ActiveContract): void {
   const cs = initContracts(S);
@@ -205,6 +202,7 @@ export function bidContract(S: GameState, bid: ContractBidInput): { ok: boolean;
     projectId,
     secondSourceRival: tender.secondSourceRival,
     lateDays: 0,
+    lines: 0,
     status: 'active',
   };
 
@@ -212,24 +210,28 @@ export function bidContract(S: GameState, bid: ContractBidInput): { ok: boolean;
     const pr = S.projects.find((x) => x.id === projectId);
     if (pr) pr.contractId = cid;
   }
-  if (productId !== undefined) {
-    const pd = S.products.find((x) => x.id === productId);
-    if (pd) {
-      pd.contractId = cid;
-      const yf = gameYf(S);
-      const freshEval = evalDesign(pd.spec, yf, waferSize(S));
-      // a discontinued chip won on a tender goes back into production for the customer (off the shelf)
-      if (active.kind === 'exclusive' || active.kind === 'semi_custom' || pd.status === 'disc') { pd.status = 'contract'; pd.retailHold = false; }
-      if (pd.price <= 0) pd.price = bestPrice(S, pd, freshEval.suggestedPrice);
-      if (active.kind === 'second_source') grantSecondSource(S, active, pd);
-    }
-  }
-
   tender.status = 'awarded_player';
   tender.winnerName = S.company.name;
   cl.won++;
   cl.rep = clamp(cl.rep + 4, 0, 100);
   cs.active.push(active);
+  // Attach after the contract is on the active list so warehouse shipping sees it.
+  if (productId !== undefined) {
+    const pd = S.products.find((x) => x.id === productId);
+    if (pd) {
+      attachProduct(S, active, pd);
+      if (active.kind === 'second_source') grantSecondSource(S, active, pd);
+    }
+  }
   news(S, 'contract_won', { client: tender.clientName, title: tender.titleEn, titleRu: tender.titleRu, units: fmtNum(tender.unitsTotal) }, 'good');
   return { ok: true, won: true, contractId: cid };
+}
+
+export function rebindContractChip(S: GameState, cid: number, productId: number): { ok: boolean; reason?: string } {
+  const r = swapContractChip(S, cid, productId);
+  if (!r.ok) return r;
+  const c = (S.contracts?.active || []).find((x) => x.id === cid && x.status === 'active');
+  const pd = c?.productId !== undefined ? S.products.find((x) => x.id === c.productId) : undefined;
+  if (c && pd && c.kind === 'second_source') grantSecondSource(S, c, pd);
+  return r;
 }

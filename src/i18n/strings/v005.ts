@@ -75,4 +75,9 @@ export const V005_STRINGS = {
   "dayShort": ["день","day"],
   "ov_alerts": ["Требует внимания","Needs attention"],
   "ov_allClear": ["✓ Всё спокойно","✓ All clear"],
+  "ct_formerCustom": ["Заказной чип со старого контракта ({c}). Для серийного OEM его можно использовать: линии и поставки будут как у обычного.","Custom chip from an earlier contract ({c}). It can supply a serial OEM deal; lines and deliveries work like any bound chip."],
+  "ct_formerCustomShort": ["был заказным ({c})","was custom ({c})"],
+  "ct_swapChip": ["Заменить CPU","Change CPU"],
+  "ct_swapTip": ["До первых поставок — свободно. После — только на чип не хуже по ТЗ, без неустойки.","Free before the first delivery. After that, a same-or-better spec chip can be swapped with no penalty."],
+  "cmd_contractChip": ["Замена CPU на контракте","Swap contract CPU"],
 } as const;

@@ -4,13 +4,13 @@ import { t } from '../../i18n/t';
 import { CONTRACT_CLIENTS } from '../../data/contracts';
 import { PACKAGES } from '../../data/packages';
 import { nodeById, pkgById, transById } from '../../data/lookup';
-import { defaultSpec, contractLineInfo, fmtMoney, fmtNum, fmtPct, fmtPerf, initContracts, lineEconomics, maxFreq, maxLinesFor, pkgMatchesClass, planDesign, prodById, rivalBenchmark } from '../../sim';
+import { defaultSpec, fmtMoney, fmtNum, fmtPerf, initContracts, maxFreq, pkgMatchesClass, planDesign, rivalBenchmark } from '../../sim';
 import type { Tender } from '../../types/contracts';
 import { Badge, Bar, Card, Empty } from '../chrome/Kit';
-import { LineEconChip, LinePool, LineStepper } from '../chrome/Lines';
+import { LinePool } from '../chrome/Lines';
 import { Icon } from '../chrome/Icons';
-import { dispatch } from '../game/engine';
-import { ask, useShell } from '../game/store';
+import { useShell } from '../game/store';
+import { ContractCard } from './ContractCard';
 import { ContractNegotiateModal } from './ContractNegotiateModal';
 
 export function ContractsTab() {
@@ -18,7 +18,6 @@ export function ContractsTab() {
   const S = sh.S!;
   const lang = getLang();
   const cs = initContracts(S);
-  const econ = lineEconomics(S);
   const [bidTender, setBidTender] = useState<Tender | null>(null);
   const openTenders = cs.tenders.filter((x) => x.status === 'open');
   const clients = Object.values(cs.clients);
@@ -108,62 +107,7 @@ export function ContractsTab() {
       <Card title={t('ct_activeContracts')} right={cs.active.length ? <Badge tone="good">{cs.active.length}</Badge> : null}>
         {!cs.active.length ? <Empty>{t('ct_noActive')}</Empty> : null}
         <div className="flex flex-col gap-2">
-          {cs.active.map((c) => {
-            const frac = c.unitsDelivered / Math.max(1, c.unitsTotal);
-            const title = lang === 'ru' ? c.titleRu : c.titleEn;
-            const capLines = maxLinesFor(S, { kind: 'contract', id: c.id });
-            const info = contractLineInfo(S, c);
-            const linkedProd = c.productId !== undefined ? prodById(S, c.productId) : undefined;
-            const curLines = c.lines ?? 0;
-            const late = c.productId === undefined && c.lateDays > 0;
-            return (
-              <div key={c.id} className={'rounded-[10px] border bg-bg2 px-3 py-2 ' + (late ? 'border-bad/70' : 'border-good/40')} data-testid={'contract-' + c.id}>
-                <div className="flex justify-between items-center gap-2">
-                  <div className="min-w-0 truncate">
-                    <b className="text-good">{c.clientName}</b> <span className="text-ink2">· {title}</span>{' '}
-                    <Badge tone="muted">{t('ct_kind_' + c.kind)} · {fmtMoney(c.unitPrice)}</Badge>
-                    {linkedProd ? <span className="text-[11px] text-muted"> · CPU {linkedProd.name}</span> : null}
-                  </div>
-                  <button
-                    className="btn danger sm"
-                    data-testid={'abandon-contract-' + c.id}
-                    onClick={() => ask(sh, t('ct_confirmAbandon', { title }), () => {
-                      dispatch(S, { t: 'abandonContract', cid: c.id });
-                      bump();
-                    }, bump)}
-                  >
-                    {t('ct_abandon')}
-                  </button>
-                </div>
-                <div className="flex items-center gap-3 text-[12px] mt-1.5 flex-wrap">
-                  <div className="flex items-center gap-2 flex-1 min-w-[260px]">
-                    <Bar frac={frac} tone="green" />
-                    <span className="num whitespace-nowrap">{fmtNum(c.unitsDelivered)} / {fmtNum(c.unitsTotal)} · {fmtPct(frac)}</span>
-                  </div>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-muted">{t('ct_linesShort')}</span>
-                    <LineStepper testid={'contract-lines-' + c.id} value={curLines} max={capLines} onSet={(v) => { dispatch(S, { t: 'contractLines', cid: c.id, v }); bump(); }} />
-                    {linkedProd && info.needed > 0 && info.needed !== curLines && info.needed <= capLines ? (
-                      <button className="btn sm" data-testid={'contract-need-' + c.id} data-tip={t('ln_needTip', { q: fmtNum(Math.round(info.quota)), g: fmtNum(Math.round(info.perLine)), n: info.needed })} onClick={() => { dispatch(S, { t: 'contractLines', cid: c.id, v: info.needed }); bump(); }}>
-                        {t('ln_need', { n: info.needed })}
-                      </button>
-                    ) : null}
-                    {linkedProd ? <LineEconChip e={econ.contract[c.id]} /> : null}
-                    {linkedProd ? (
-                      info.under
-                        ? <span className="text-bad num" data-testid={'contract-under-' + c.id} data-tip={t('ln_underTip')}>! {t('ln_under', { s: fmtNum(Math.round(info.supply)), q: fmtNum(Math.round(info.productQuota)) })}</span>
-                        : <span className="text-good num" data-tip={t('ln_sharedWith', { n: S.contracts?.active.filter((x) => x.productId === linkedProd.id).length || 1 })}>✓ {t('ln_ok', { s: fmtNum(Math.round(info.supply)), q: fmtNum(Math.round(info.productQuota)) })}</span>
-                    ) : <span className="text-muted text-[11px]">{t('ln_noChip')}</span>}
-                  </div>
-                  {c.productId === undefined ? (
-                    <span className={'num ' + (late ? 'text-bad' : 'text-muted')}>
-                      {late ? '! ' + t('ct_lateWarn', { d: c.lateDays }) : '⏱ ' + t('ct_deadline', { d: Math.max(0, c.devDeadlineDay - S.day) })}
-                    </span>
-                  ) : null}
-                </div>
-              </div>
-            );
-          })}
+          {cs.active.map((c) => <ContractCard key={c.id} S={S} c={c} onChange={bump} />)}
         </div>
       </Card>
 

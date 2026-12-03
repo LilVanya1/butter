@@ -86,8 +86,9 @@ export function contractLineInfo(S: GameState, c: ActiveContract): ContractLineI
   const perLine = perLineGood(p);
   const total = perLine > 0 ? Math.ceil(productQuota / perLine - 1e-9) : 0;
   const needed = perLine > 0 ? Math.min(maxLinesFor(S, { kind: 'contract', id: c.id }), Math.max(1, Math.ceil((total * quota) / Math.max(1e-9, productQuota) - 1e-9))) : 0;
-  const pinned = (p.lines || 0) + mates.reduce((a, x) => a + (x.lines || 0), 0);
-  const supply = (pinned > 0 ? pinned : p.prodLines || 0) * perLine;
+  // Actual output, not theoretical pins: a pin that has not run (paused mid-day, or a stuck reservation)
+  // must not light a green "quota covered" while 0 units have been delivered.
+  const supply = (p.prodLines || 0) * perLine;
   const under = supply < productQuota * 0.95 && p.stock < productQuota * 30;
   return { quota, productQuota, perLine, needed, supply, under };
 }
