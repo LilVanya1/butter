@@ -1,14 +1,14 @@
 import type { RegulatorKind, RegulatorState } from '../../types/platform';
 import type { GameState } from '../../types/state';
 import { valuation } from '../economy/books';
-import { spend } from '../economy/spend';
+import { spend, credit } from '../economy/spend';
 import { fmtMoney } from '../format';
 import { clamp } from '../math';
 import { initPlatform } from '../platform/actions';
 import { rnd } from '../research/model';
 import { rivalActive } from '../rivals/init';
 import { news } from '../tick/news';
-import { weightedShare } from '../tick/month';
+import { weightedShare } from '../market/shares';
 
 export const REGULATOR_CHOICES: Record<RegulatorKind, readonly string[]> = {
   antitrust: ['settle', 'contest'],
@@ -91,7 +91,7 @@ function applyResolution(S: GameState, c: string, timedOut: boolean): { ok: bool
     const win = archCount >= 3 || regHash(S, ev.untilDay) < 0.45;
     if (win) {
       const award = Math.round(ev.fine * 0.25);
-      S.company.cash += award;
+      credit(S, 'patentAward', award);
       news(S, 'reg_res_patent_win', { rival: ev.rivalName || 'Rival', cash: fmtMoney(award) }, 'good');
     } else {
       const penalty = Math.round(ev.fine * 0.9);

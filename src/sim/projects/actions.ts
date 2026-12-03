@@ -6,13 +6,13 @@ import type { DesignEval, DesignSpec } from '../../types/design';
 import type { GameState, Product, Project } from '../../types/state';
 import { gameYf } from '../calendar';
 import { evalDesign } from '../design/eval';
+import { pkgById } from '../../data/lookup';
 import { waferSize } from '../economy/fab';
 import { fmtMoney, fmtPerf } from '../format';
 import { clamp } from '../math';
 import { bestPrice, estimateDemand } from '../market/price';
 import { stampSpec } from '../research/actions';
 import { news } from '../tick/news';
-import { contractOnLaunch } from '../contracts/actions';
 import { onPlatformProductShip } from '../platform/actions';
 
 function logicPerCore(spec: DesignSpec, T: number): number {
@@ -54,7 +54,22 @@ export function isMinorRevision(par: DesignSpec, spec: DesignSpec): boolean {
 }
 
 /** evalDesign + company context: research stamped into the spec, derivative discount on time and cost. */
+/** Clamps numeric spec fields into their legal ranges (a hostile or broken command must not reach the cost model:
+ * found by the monkey fuzzer — area −1e9 gave a NaN unit cost). Mutates and returns the spec. */
+export function sanitizeSpec(spec: DesignSpec): DesignSpec {
+  const pkg = pkgById(spec.pkg);
+  const num = (v: unknown, lo: number, hi: number, dflt: number) => (Number.isFinite(+(v as number)) ? clamp(+(v as number), lo, hi) : dflt);
+  spec.area = num(spec.area, 2, pkg?.maxArea || 900, Math.min(12, pkg?.maxArea || 12));
+  spec.freq = num(spec.freq, 0.01, 1e5, 1);
+  spec.cores = Math.round(num(spec.cores, 1, 1024, 1));
+  spec.l1 = num(spec.l1, 0, 1e4, 0);
+  spec.l2 = num(spec.l2, 0, 1e6, 0);
+  spec.l3 = num(spec.l3, 0, 1e6, 0);
+  return spec;
+}
+
 export function planDesign(S: GameState, spec: DesignSpec): DesignEval {
+  sanitizeSpec(spec);
   stampSpec(S, spec);
   const e = evalDesign(spec, gameYf(S), waferSize(S));
   if (spec.base !== undefined && !isDerivative(S, spec, e.transistors)) e.errors.push('derivTooBig');
@@ -118,7 +133,7 @@ export function cancelProject(S: GameState, pid: number): void {
   news(S, 'design_cancel', { name: p.name, spent: fmtMoney(p.spent) }, 'warn');
 }
 
-export function releaseProduct(S: GameState, p: Project): void {
+export function releaseProduct(S: GameState, p: Project): Product {
   const yf = gameYf(S);
   const e = evalDesign(p.spec, yf, waferSize(S));
   if (p.est && p.est.derivative) e.derivative = true;
@@ -134,7 +149,7 @@ export function releaseProduct(S: GameState, p: Project): void {
   S.products.push(prod);
   S.stats.cpusDeveloped++;
   onPlatformProductShip(S, prod);
-  contractOnLaunch(S, p, prod);
   news(S, 'launch', { name: prod.name, perf: fmtPerf(prod.perf), price: fmtMoney(prod.price) }, 'good');
   S._events.push({ type: 'toast', k: 'toast_launch', p: { name: prod.name } });
+  return prod;
 }

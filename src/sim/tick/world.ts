@@ -2,7 +2,6 @@ import { WORLD_EVENTS } from '../../data/world';
 import { X86_EVENTS } from '../../data/x86/events';
 import type { GameState } from '../../types/state';
 import type { GameDate } from '../calendar';
-import { getLang } from '../../i18n/lang';
 import { news } from './news';
 import { x86Monthly } from '../x86/player';
 
@@ -11,7 +10,7 @@ export function worldDay(S: GameState, dt: GameDate, yf: number): void {
     if (dt.y === e.y && dt.m === e.m && dt.d === (e.d || 1) && S.x86!.fired.indexOf(e.id) < 0) {
       S.x86!.fired.push(e.id);
       if (e.dem && e.days) S.events.push({ x: e.id, mult: e.dem, until: S.day + e.days });
-      news(S, 'x86_' + e.id, { m: '×' + String(e.lvl).replace('.', getLang() === 'en' ? '.' : ',') }, 'chronicle');
+      news(S, 'x86_' + e.id, { lvl: e.lvl }, 'chronicle'); // {m} is formatted per language in newsText
     }
   });
   if (S.x86 && dt.d === 1) x86Monthly(S, yf);

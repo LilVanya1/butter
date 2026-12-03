@@ -65,7 +65,7 @@ export function Slide({
   return (
     <div className="grid grid-cols-[150px_1fr_96px] gap-3 items-center my-1">
       <span className="text-ink2 text-[12px] truncate" data-tip={label}>{label}</span>
-      <input type="range" className="accent-[#22c3a6]" min={min} max={max} step={1} value={value} onChange={(e) => onChange(+e.target.value)} />
+      <input type="range" aria-label={label} className="accent-[#22c3a6]" min={min} max={max} step={1} value={value} onChange={(e) => onChange(+e.target.value)} />
       <span className="text-accent text-right text-[12px] num">{out}</span>
     </div>
   );

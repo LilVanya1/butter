@@ -37,7 +37,7 @@ export function StaffBar({ S, onSelect }: { S: GameState; onSelect: (k: string) 
         </div>
         <div className="flex flex-wrap items-center gap-1.5 mt-2" data-tip={t('rdHint', { m: equipMult(S).toFixed(2) })}>
           <span className="text-muted text-[11px]">{t('rdBudget')}</span>
-          <input key={S.company.rdBudget} className="field w-[110px]" type="number" min={0} step={10000} defaultValue={S.company.rdBudget}
+          <input key={S.company.rdBudget} aria-label={t('rdBudget')} className="field w-[110px]" type="number" min={0} step={10000} defaultValue={S.company.rdBudget}
             onKeyDown={(e) => { if (e.key === 'Enter') run({ t: 'rdBudget', v: +(e.target as HTMLInputElement).value }); }}
             onBlur={(e) => { if (+e.target.value !== S.company.rdBudget) run({ t: 'rdBudget', v: +e.target.value }); }} />
           <button className="btn" onClick={() => run({ t: 'rdBudget', v: norm })}>{fmtMoney(norm)}</button>
@@ -57,8 +57,8 @@ export function StaffBar({ S, onSelect }: { S: GameState; onSelect: (k: string) 
                   <button className="text-left min-w-[150px] max-w-[190px] truncate bg-transparent border-0 text-ink cursor-pointer p-0 hover:text-accent" onClick={() => onSelect(techKey(j.cat, j.id))}>{techName(j.cat, j.id)}</button>
                   <span className="bar"><i className={j.delayed ? 'bg-warn' : 'bg-violet'} style={{ width: (fr * 100).toFixed(1) + '%' }} /></span>
                   <span className="text-[11px] w-[120px] text-right text-muted" data-testid={'job-eta-' + j.cat + '-' + j.id}>{Math.round(al[i])}/{Math.ceil(j.nominal || 1)} · ×{jobSpeed(S, j, al[i]).toFixed(2)} · {Number.isFinite(eta) ? eta + ' ' + t('days') : '∞'}</span>
-                  <button className="btn px-1.5 py-0" data-tip={t('rw_up')} onClick={() => run({ t: 'rmove', cat: j.cat, id: j.id, d: -1 })}>↑</button>
-                  <button className="btn px-1.5 py-0" data-tip={t('rw_down')} onClick={() => run({ t: 'rmove', cat: j.cat, id: j.id, d: 1 })}>↓</button>
+                  <button className="btn px-1.5 py-0" data-tip={t('rw_up')} aria-label={t('rw_up')} onClick={() => run({ t: 'rmove', cat: j.cat, id: j.id, d: -1 })}>↑</button>
+                  <button className="btn px-1.5 py-0" data-tip={t('rw_down')} aria-label={t('rw_down')} onClick={() => run({ t: 'rmove', cat: j.cat, id: j.id, d: 1 })}>↓</button>
                 </div>
               );
             })}

@@ -18,6 +18,7 @@ export function PlatformPanel({ c }: { c: DesignCtx }) {
         <select
           className="field"
           data-testid="design-socket"
+          aria-label={t('socketLabel')}
           value={d.socketId || pf.defaultSocketId}
           onChange={(ev) => set({ socketId: +ev.target.value })}
         >

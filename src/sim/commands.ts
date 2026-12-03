@@ -12,7 +12,7 @@ import { licenseX86 } from './x86/player';
 import { newGame } from './tick/new-game';
 import { step } from './tick/day';
 import { resolveIncident, unlock } from './achievements';
-import { abandonContract, bidContract, setContractLines } from './contracts/actions';
+import { abandonContract, bidContract, breachContract, setContractLines } from './contracts/actions';
 import { leaseLines, orderFoundry, sellAllFabs, setBizModel, setFoundryPartner, toggleIpLicensing } from './foundry/actions';
 import { buildChipset, createSocket, patchMicrocode, setCoopMdf, setSdkBudget } from './platform/actions';
 import { resolveRegulator } from './regulators/actions';
@@ -31,7 +31,12 @@ function apply(S: GameState, c: Command): CmdResult {
     case 'license': return licenseTech(S, c.cat, c.id);
     case 'design': return startDesign(S, c.spec);
     case 'invest': setInvest(S, c.pid, c.v); return { ok: true };
-    case 'cancel': cancelProject(S, c.pid); return { ok: true };
+    case 'cancel':
+      // a contract waiting for this design is breached now, not silently on the next day
+      (S.contracts?.active || []).filter((x) => x.status === 'active' && x.projectId === c.pid && x.productId === undefined)
+        .forEach((x) => breachContract(S, x.id, 'breached'));
+      cancelProject(S, c.pid);
+      return { ok: true };
     case 'price': setPrice(S, c.pid, c.v); return { ok: true };
     case 'lines': setLines(S, c.pid, c.v); return { ok: true };
     case 'disc': discontinue(S, c.pid); return { ok: true };

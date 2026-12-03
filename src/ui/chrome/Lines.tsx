@@ -35,7 +35,7 @@ export function LineStepper({ value, max, onSet, testid }: { value: number; max:
   return (
     <span className="inline-flex items-center gap-1" data-tip={t('ln_stepTip', { m: max })}>
       <button type="button" className="btn sm px-1.5" aria-label="−" disabled={value <= 0} data-testid={testid + '-dec'} onClick={() => set(value - 1)}><Icon name="down" size={12} /></button>
-      <input type="number" min={0} max={max} data-testid={testid} className="field w-14 num h-7 text-center" value={value} onChange={(e) => set(+e.target.value)} />
+      <input type="number" aria-label={t('ln_stepTip', { m: max })} min={0} max={max} data-testid={testid} className="field w-14 num h-7 text-center" value={value} onChange={(e) => set(+e.target.value)} />
       <button type="button" className="btn sm px-1.5" aria-label="+" disabled={value >= max} data-testid={testid + '-inc'} onClick={() => set(value + 1)}><Icon name="up" size={12} /></button>
       <span className="text-muted text-[11px] num">{t('ln_max', { m: max })}</span>
     </span>

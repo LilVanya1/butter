@@ -50,7 +50,7 @@ export function repairProductFlags(S: GameState): void {
     }
   }
   const ids = S.products.map((p) => p.id).concat(S.projects.map((p) => p.id));
-  if (ids.length) S.nextId = Math.max(S.nextId || 1, ...ids) + 1;
+  if (ids.length) S.nextId = Math.max(S.nextId || 1, Math.max(...ids) + 1);
 }
 
 export function discontinue(S: GameState, id: number): void {

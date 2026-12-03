@@ -1,0 +1,35 @@
+name: Nightly deep
+on:
+  schedule:
+    - cron: '30 0 * * *' # 03:30 Moscow
+  workflow_dispatch:
+jobs:
+  deep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # fresh fuzz seeds every night: fast-check picks a new seed, scale runs a new seed window
+      - run: npx vitest run tests/deep
+        env:
+          FC_RUNS: '1000'
+      - run: npx tsx tests/deep/scale.ts monkey 2000 2000 normal 4 $(( $(date +%j) * 2000 ))
+      - run: npx tsx tests/deep/scale.ts chaos 400 2030 normal 4 $(( $(date +%j) * 400 )) 1985
+      - run: npx tsx tests/deep/scale.ts monkey 400 2025 hard 4 $(( $(date +%j) * 400 )) 1995
+      - run: npm run verify:deep -- --no-visual
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: deep-reports
+          path: |
+            reports/mutation/
+            coverage/
+            tests/regress/
+            tests/deep/out/
+            test-results/

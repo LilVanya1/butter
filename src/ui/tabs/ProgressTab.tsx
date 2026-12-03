@@ -65,6 +65,7 @@ export function ProgressTab() {
                 type="range"
                 className="accent-[#22c3a6]"
                 data-testid={'proj-invest-' + p.id}
+                aria-label={t('crunch')}
                 min={0.25}
                 max={3}
                 step={0.05}

@@ -43,7 +43,7 @@ export function FinanceTab() {
         </Kpis>
         <div className="flex gap-2 items-center flex-wrap mt-2 pt-2.5 border-t border-line/70">
           <b className="text-[13px] mr-1">{t('bankLoan')}</b>
-          <input type="number" min={0} step={100000} className="field w-[140px] num" value={amt} onChange={(e) => setAmt(+e.target.value)} />
+          <input type="number" aria-label={t('bankLoan')} min={0} step={100000} className="field w-[140px] num" value={amt} onChange={(e) => setAmt(+e.target.value)} />
           <button className="btn primary" onClick={() => fail(sh, dispatch(S, { t: 'loan', v: amt }), bump)}>{t('takeLoan')}</button>
           <button className="btn" onClick={() => fail(sh, dispatch(S, { t: 'repay', v: amt }), bump)}>{t('repay')}</button>
           <span className="chip border-line text-muted num" data-tip={t('dailyInterest', { r: (rate * 100).toFixed(3), y: ((Math.pow(1 + rate, 365) - 1) * 100).toFixed(1) })}>

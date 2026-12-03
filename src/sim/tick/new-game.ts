@@ -67,7 +67,7 @@ export function newGame(opt: NewGameOpt = {}): GameState {
   } as GameState;
   if (isFounderId(opt.trait) && opt.trait !== 'classic') {
     S.company.trait = opt.trait;
-    S.company.cash += fxAdd(S, 'cash0');
+    S.company.cash += fxAdd(S, 'cash0'); // before any ledger exists
     S.company.brand = Math.max(0, S.company.brand + fxAdd(S, 'brand0'));
     S.fab.lines += fxAdd(S, 'lines0');
     S.stats.peakCash = S.company.cash;

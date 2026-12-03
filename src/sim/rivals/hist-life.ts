@@ -2,7 +2,6 @@ import { DEMAND } from '../../data/demand';
 import { histChipsOf } from '../../data/history/chips';
 import type { HistChip } from '../../data/history/types';
 import type { GameState, Rival } from '../../types/state';
-import { getLang } from '../../i18n/lang';
 import { diff } from '../economy/books';
 import { fmtMoney, fmtPerf } from '../format';
 import { logInterp, rand } from '../math';
@@ -20,7 +19,6 @@ export function histLaunch(S: GameState, r: Rival, c: HistChip, yf: number) {
   r.nodeIdx = st.node.idx;
   r.opexU = opexU;
   r.dieRef = st.pkg.chiplet ? st.die / 4 : st.die;
-  const en = getLang() === 'en';
   const q = {
     name: c.name, hist: c.idx, seg: {}, mainSeg: c.seg, perf: st.perf, price: st.price2026, unitCost: uc, fullCost: full,
     power: st.power, temp: st.temp, launch: S.day, sold: 0, node: st.node.id, launchPrice: st.price2026,
@@ -28,12 +26,9 @@ export function histLaunch(S: GameState, r: Rival, c: HistChip, yf: number) {
   r.products.push(q);
   r.lastLaunch = S.day;
   trimLineup(r);
-  const node = c.nm >= 1000 ? (c.nm / 1000) + (en ? ' µm' : ' мкм') : c.nm + (en ? ' nm' : ' нм');
-  const clock = c.mhz >= 1000
-    ? (c.mhz / 1000).toFixed(2).replace(/\.?0+$/, '') + (en ? ' GHz' : ' ГГц')
-    : c.mhz + (en ? ' MHz' : ' МГц');
+  // node / clock are formatted at render time (newsText) so the line follows a ru/en switch
   news(S, 'hist_launch', {
-    r: r.name, name: c.name, node, clock, cores: c.cores + '/' + c.thr, perf: fmtPerf(st.perf), price: fmtMoney(st.price2026),
+    r: r.name, name: c.name, nm: c.nm, mhz: c.mhz, cores: c.cores + '/' + c.thr, perf: fmtPerf(st.perf), price: fmtMoney(st.price2026),
   }, 'chronicle');
   return q;
 }

@@ -1,9 +1,12 @@
+import { credit } from '../economy/spend';
 import { END_YEAR } from '../../data/meta';
-import { segShare, SEGMENTS } from '../../data/segments';
+import { SEGMENTS } from '../../data/segments';
 import { TAX_RATE } from '../../data/economy';
 import { platformMonthly } from '../platform/actions';
 import { foundryMonthly } from '../foundry/actions';
 import { regulatorsMonthly } from '../regulators/actions';
+import { weightedShare } from '../market/shares';
+export { weightedShare };
 import type { GameState, MonthBucket } from '../../types/state';
 import { gameYf } from '../calendar';
 import { clamp } from '../math';
@@ -32,11 +35,6 @@ export function overallShare(S: GameState, who: string): number {
   return tot > 0 ? me / tot : 0;
 }
 
-export function weightedShare(S: GameState, shares: Record<string, Record<string, number>>, who: string, yf = gameYf(S)): number {
-  let ysh = 0;
-  SEGMENTS.forEach((sg) => { ysh += ((shares[sg.id] || {})[who] || 0) * segShare(sg.id, yf); });
-  return ysh;
-}
 
 export function snapshot(S: GameState): void {
   const vals: Record<string, number> = { you: valuation(S) };
@@ -61,7 +59,7 @@ export function monthEnd(S: GameState, prev: { y: number; m: number }): void {
   const taxable = inc - exp - (S.taxLoss || 0);
   if (taxable > 0) {
     const tax = taxable * TAX_RATE;
-    S.company.cash -= tax;
+    credit(S, 'tax', -tax);
     mo.expense.tax = tax;
     exp += tax;
     S.taxLoss = 0;

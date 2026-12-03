@@ -83,7 +83,7 @@ export function MenuScreen() {
         <div className="card mb-0">
           <h2 className="text-[16px] font-semibold m-0 mb-3">{t('era_title')}</h2>
           <ol className="list-none m-0 p-0 relative">
-            <i className="absolute left-[21px] top-2 bottom-2 w-px bg-line" />
+            <i aria-hidden="true" className="absolute left-[21px] top-2 bottom-2 w-px bg-line" />
             {ERAS.map(([y, k, c]) => (
               <li key={y} className="relative flex items-center gap-3 py-2">
                 <span className="num z-10 w-11 h-11 rounded-full grid place-items-center text-[11px] font-bold bg-bg2 border-2" style={{ borderColor: c, color: c }}>

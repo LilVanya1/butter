@@ -18,8 +18,16 @@
     "lint": "biome lint",
     "balance": "tsx tests/balance.ts",
     "balance:founders": "tsx tests/founders-balance.ts",
-    "e2e": "node scripts/build-e2e.mjs && playwright test",
-    "test:all": "npm run lint && npx tsc --noEmit --pretty false && npm test && npm run build && npm run e2e"
+    "e2e": "node scripts/build-e2e.mjs && playwright test --grep-invert @visual",
+    "test:all": "npm run lint && npx tsc --noEmit --pretty false && npm test && npm run build && npm run e2e",
+    "e2e:visual": "node scripts/build-e2e.mjs && playwright test --grep @visual --update-snapshots=missing",
+    "deps:check": "madge --circular --extensions ts,tsx src && knip --no-progress --include files,dependencies,unlisted,unresolved",
+    "test:cov": "vitest run --coverage",
+    "fuzz": "tsx tests/deep/scale.ts",
+    "mutation": "stryker run",
+    "verify": "npm run test:all && npm run deps:check",
+    "verify:deep": "node scripts/verify-deep.mjs",
+    "verify:deep:quick": "node scripts/verify-deep.mjs --quick"
   },
   "dependencies": {
     "react": "^19.2.0",
@@ -27,8 +35,11 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@biomejs/biome": "^2.6.9",
     "@playwright/test": "^1.65.1",
+    "@stryker-mutator/core": "^10.1.1",
+    "@stryker-mutator/vitest-runner": "^10.1.1",
     "@tailwindcss/vite": "^4.1.17",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
@@ -36,8 +47,11 @@
     "@types/react": "^19.2.7",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^5.1.1",
+    "@vitest/coverage-v8": "^5.1.2",
     "fast-check": "^4.11.0",
     "jsdom": "^29.1.1",
+    "knip": "^6.50.0",
+    "madge": "^8.0.0",
     "tailwindcss": "^4.1.17",
     "tsx": "^4.20.6",
     "typescript": "^5.9.3",

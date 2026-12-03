@@ -95,8 +95,9 @@ export function deserialize(json: string | { app?: string; format?: number; vers
       S.rivals.push(r);
     });
   }
-  // 0.0.1b: многоядерность стала отдельным исследованием — старым сейвам после 2001 года выдаём её сразу.
-  if (S.researched && S.researched.arch && !S.researched.arch.mc && (S.researched.arch.smt || yearFrac(S.day) >= 2001)) S.researched.arch.mc = true;
+  // 0.0.1b: многоядерность стала отдельным исследованием — сейвам ДО 0.0.1b (format < 3) после 2001 года выдаём её сразу.
+  // (Раньше правило срабатывало на каждой загрузке: save/load после 2001 давал многоядерность бесплатно — нашёл fuzz.)
+  if ((o.format || 1) < 3 && S.researched && S.researched.arch && !S.researched.arch.mc && (S.researched.arch.smt || yearFrac(S.day) >= 2001)) S.researched.arch.mc = true;
   if ((o.format || 1) < 4) migrate3to4(S);
   if ((o.format || 1) < 5 || !S.rnd) migrate4to5(S);
   if ((o.format || 1) < 6 || !S.contracts || !S.platform || !S.foundry || !S.reg) migrate5to6(S);

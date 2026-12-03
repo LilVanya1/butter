@@ -4,6 +4,7 @@ import type { GameState } from '../../types/state';
 import { spend } from '../economy/spend';
 import { brandGain } from '../marketing/brand';
 import { releaseProduct } from '../projects/actions';
+import { contractOnLaunch } from '../contracts/actions';
 import { news } from './news';
 import { researchDay } from '../research/actions';
 import { equipShare } from '../research/model';
@@ -42,7 +43,7 @@ export function progressDay(S: GameState): void {
     }
     if (p.progress >= p.days) {
       S.projects.splice(S.projects.indexOf(p), 1);
-      releaseProduct(S, p);
+      contractOnLaunch(S, p, releaseProduct(S, p));
     }
   });
   if (S.campaign) {

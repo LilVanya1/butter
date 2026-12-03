@@ -39,7 +39,7 @@ export function TopBar() {
         <button
           className={'btn w-9 h-8 px-0 ' + (sh.paused ? 'primary' : '')}
           data-testid="btn-pause"
-          data-tip={t('hud_pause')}
+          data-tip={t('hud_pause')} aria-label={t('hud_pause')}
           onClick={() => { sh.paused = !sh.paused; bump(); }}
         >
           <Icon name={sh.paused ? 'play' : 'pause'} />
@@ -49,7 +49,7 @@ export function TopBar() {
             <button
               key={s}
               data-testid={'btn-speed-' + s}
-              data-tip={t('hud_speed', { s, k: i + 1 })}
+              data-tip={t('hud_speed', { s, k: i + 1 })} aria-label={t('hud_speed', { s, k: i + 1 })}
               className={'num text-[12px] h-7 min-w-9 px-1.5 rounded cursor-pointer ' + (!sh.paused && sh.speedIdx === i ? 'bg-accent2 text-white' : 'text-ink2 hover:bg-raise')}
               onClick={() => { sh.speedIdx = i; sh.paused = false; bump(); }}
             >
@@ -61,16 +61,16 @@ export function TopBar() {
         <button
           className="btn h-8"
           data-testid="btn-save"
-          data-tip={t('hud_saveTip', { n: sh.settings.slot })}
+          data-tip={t('hud_saveTip', { n: sh.settings.slot })} aria-label={t('hud_saveTip', { n: sh.settings.slot })}
           onClick={() => { if (saveSlot(S, sh.settings.slot)) { pushToast(sh, t('saved', { n: sh.settings.slot }), 'good'); bump(); } }}
         >
           <Icon name="save" />
           <span className="max-[1400px]:hidden">{t('save')}</span>
         </button>
-        <button className="btn h-8 w-9 px-0" data-testid="btn-saves" data-tip={t('hud_slots')} onClick={() => { sh.modal = 'saves'; bump(); }}>
+        <button className="btn h-8 w-9 px-0" data-testid="btn-saves" data-tip={t('hud_slots')} aria-label={t('hud_slots')} onClick={() => { sh.modal = 'saves'; bump(); }}>
           <Icon name="folder" />
         </button>
-        <button className="btn h-8 w-9 px-0" data-testid="btn-settings" data-tip={t('hud_settings')} onClick={() => { sh.modal = 'settings'; bump(); }}>
+        <button className="btn h-8 w-9 px-0" data-testid="btn-settings" data-tip={t('hud_settings')} aria-label={t('hud_settings')} onClick={() => { sh.modal = 'settings'; bump(); }}>
           <Icon name="gear" />
         </button>
         <button

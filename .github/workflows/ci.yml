@@ -15,7 +15,20 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npx tsc --noEmit
-      - run: npm test
+      - run: npm run deps:check
+      - run: npx tsx tests/sim.ts
+      - run: npx vitest run --coverage
+        env:
+          FC_RUNS: '40'
+      - run: npx tsx tests/deep/scale.ts monkey 64 2000 normal 4
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: failures
+          path: |
+            test-results/
+            tests/regress/
+            tests/deep/out/

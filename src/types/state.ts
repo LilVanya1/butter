@@ -264,6 +264,8 @@ export interface GameState {
   taxLoss?: number;
   inventoryValue?: number;
   _events: SimEvent[];
+  /** test-only cash journal (not saved): [category, signed amount] */
+  _ledger?: [string, number][];
   _legacy?: string;
   /** 0.0.2b: day from which realistic design schedules apply (0 for new games, load day for migrated saves). */
   realtimeFrom?: number;

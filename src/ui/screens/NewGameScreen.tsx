@@ -22,9 +22,9 @@ export function NewGameScreen() {
           <div className="grid md:grid-cols-[1fr_170px] gap-4">
             <div>
               <Label text={t('companyName')} />
-              <input id="n-name" className="field w-full" maxLength={28} defaultValue={sh.settings.lang === 'en' ? 'Silicon Star' : 'Кремний-Звезда'} onChange={() => bump()} />
+              <input id="n-name" aria-label={t('companyName')} className="field w-full" maxLength={28} defaultValue={sh.settings.lang === 'en' ? 'Silicon Star' : 'Кремний-Звезда'} onChange={() => bump()} />
               <Label text={t('founder')} />
-              <input id="n-founder" className="field w-full" maxLength={28} defaultValue={sh.settings.lang === 'en' ? 'Lil Van' : 'Лил Ван'} />
+              <input id="n-founder" aria-label={t('founder')} className="field w-full" maxLength={28} defaultValue={sh.settings.lang === 'en' ? 'Lil Van' : 'Лил Ван'} />
             </div>
             <div className="flex flex-col items-center justify-center gap-2 bg-bg2 rounded-xl border border-line p-3">
               <Logo logo={L} size={104} letter={(document.getElementById('n-name') as HTMLInputElement | null)?.value?.[0] || 'C'} />
@@ -36,6 +36,8 @@ export function NewGameScreen() {
             {LOGO_SHAPES.map((s) => (
               <button
                 key={s}
+                aria-label={t('logo') + ' ' + s}
+                aria-pressed={L.shape === s}
                 className={'p-1 rounded-lg border bg-bg2 cursor-pointer ' + (L.shape === s ? 'border-accent bg-accent-tint' : 'border-line hover:border-line2')}
                 onClick={() => { L.shape = s; bump(); }}
               >
@@ -111,6 +113,7 @@ function Slider({
       <span className="text-ink2 text-[12px]">{label}</span>
       <input
         type="range"
+        aria-label={label}
         className="accent-[#22c3a6]"
         style={hue ? { background: 'linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)', height: 6, borderRadius: 4, appearance: 'none' } : undefined}
         min={min}

@@ -8,6 +8,9 @@ import { spend } from '../economy/spend';
 import { isLegacyAuto, planAuto } from './auto';
 import { effectiveFoundryLines, fablessWaferMult, foundryDay } from '../foundry/actions';
 
+/** Days of retail demand a chip may hold in stock before its (pinned) lines stop. */
+export const STOCK_CAP_DAYS = 180;
+
 export function productionDay(S: GameState): void {
   const yf = gameYf(S);
   const availLines = effectiveFoundryLines(S, yf);
@@ -43,6 +46,13 @@ export function productionDay(S: GameState): void {
     const scale = Math.min(1, linesFree / totalNeed);
     autos.forEach((p, i) => { p.prodLines = (p.prodLines || 0) + need[i] * scale; });
   }
+  // A pin is a ceiling, not an order to fill the warehouse forever: with half a year of demand (plus everything
+  // still owed on contracts) in stock, the chip's lines idle and cost no wafers.
+  active.forEach((p) => {
+    const owed = (S.contracts?.active || []).reduce((a, c) => a + (c.status === 'active' && c.productId === p.id ? Math.max(0, c.unitsTotal - c.unitsDelivered) : 0), 0);
+    const cap = STOCK_CAP_DAYS * (p.status === 'sale' ? Math.max(p.avgSales, 1) : 0) + owed;
+    if (p.stock >= cap) p.prodLines = 0;
+  });
   const isFabless = S.foundry?.bizModel === 'fabless';
   let used = 0;
   active.forEach((p) => {
@@ -53,7 +63,7 @@ export function productionDay(S: GameState): void {
     p.stock += good;
     const wfMult = isFabless ? fablessWaferMult(S, p, yf) : 1;
     spend(S, 'wafers', wafers * p.waferCost * wfMult + good * (p.atp || 0));
-    p.invWarn = p.lines > 0 && p.stock > Math.max(p.avgSales, 1) * 180;
+    p.invWarn = p.lines > 0 && p.stock > Math.max(p.avgSales, 1) * 120;
   });
   S.fab.used = used;
   if (S.fab.lines > 0 && !isFabless) spend(S, 'fab', S.fab.lines * lineOpex(S));

@@ -23,6 +23,8 @@ export interface LogLine {
   day: number;
   text: string;
   t: string;
+  /** source news item: re-rendered in the current language (switching ru/en must not leave old lines behind) */
+  n?: import('../../types/events').NewsItem;
 }
 
 export interface Shell {
@@ -166,7 +168,7 @@ export function applyEvents(g: Shell, ev: SimEvent[], bump: () => void) {
   const S = g.S;
   if (!S) return;
   ev.forEach((e) => {
-    if (e.type === 'news') pushLog(g, { day: S.day, text: newsText(S, { day: S.day, k: e.k, p: e.p, t: e.t }), t: e.t });
+    if (e.type === 'news') { const n = { day: e.day ?? S.day, k: e.k, p: e.p, t: e.t }; pushLog(g, { day: n.day, text: newsText(S, n), t: e.t, n }); }
     if (e.type === 'toast') pushToast(g, toastText(e), e.t || '');
     if (e.type === 'regulator') {
       g.paused = true;
@@ -193,9 +195,13 @@ export function pushToast(g: Shell, text: string, cls: string) {
   }, 2800);
 }
 
+/** g.log is newest-first. */
 function pushLog(g: Shell, line: LogLine) {
   g.log = [line, ...g.log].slice(0, 40);
 }
+
+/** Text of a ticker line in the current language. */
+export const logText = (g: Shell, l: LogLine): string => (l.n && g.S ? newsText(g.S, l.n) : l.text);
 
 export function latestSlot(): number {
   let best = 0,
@@ -222,7 +228,7 @@ export function bootGame(g: Shell, S: GameState, bump: () => void) {
   g.log = S.news
     .slice(0, 6)
     .reverse()
-    .map((n) => ({ day: n.day, text: newsText(S, n), t: n.t }));
+    .map((n) => ({ day: n.day, text: newsText(S, n), t: n.t, n }));
   g.achSeen = Object.keys(S.fun?.ach || {}).length;
   if (S.reg?.active) g.paused = true;
   if (S._legacy) pushToast(g, t('legacySave', { v: S._legacy }), 'warn');

@@ -41,7 +41,7 @@ export function DesignRadarSvg({ c }: { c: DesignCtx }) {
       <div className="flex items-center justify-between gap-2 flex-wrap mb-1">
         <span className="text-xs font-semibold text-accent">{t('rad_title')}</span>
         <div className="flex items-center gap-2 text-xs">
-          <select className="field" data-testid="radar-seg" value={activeSeg} onChange={(ev) => setSegId(ev.target.value as SegmentId)}>
+          <select className="field" aria-label={t('rad_title')} data-testid="radar-seg" value={activeSeg} onChange={(ev) => setSegId(ev.target.value as SegmentId)}>
             {segs.map((s) => <option key={s.id} value={s.id}>{segName(s.id)}</option>)}
           </select>
           <b className={radar.fitScore >= 75 ? 'text-good' : radar.fitScore >= 55 ? 'text-warn' : 'text-bad'}>

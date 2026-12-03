@@ -70,7 +70,7 @@ export function yieldAndCost(
   const pioneer = yf < node.year ? 1 + PIONEER_D0 * (node.year - yf) : 1;
   const d0 = defectDensity(node, yf) * (spec.d0mult || 1) * pioneer;
   const chiplets = pkg.chiplet ? 4 : 1;
-  const effArea = spec.area / chiplets;
+  const effArea = clamp(Number.isFinite(spec.area) ? spec.area : 12, 2, pkg.maxArea) / chiplets; // same clamp as evalDesign
   let y = murphyYield(effArea, d0);
   if (r > 0.9) y *= Math.max(0.2, 1 - 0.105 * (Math.min(r, 1) - 0.9) * 10);
   if (r > 1) y *= Math.exp(-(r - 1) * 3.2);

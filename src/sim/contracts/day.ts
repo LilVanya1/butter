@@ -7,7 +7,7 @@ import type { ActiveContract, ContractKind, Tender } from '../../types/contracts
 import type { GameState } from '../../types/state';
 import { gameYf } from '../calendar';
 import { frontier, segAnchor } from '../design/price';
-import { spend } from '../economy/spend';
+import { spend, credit } from '../economy/spend';
 import { fmtMoney } from '../format';
 import { clamp, logInterp } from '../math';
 import { royaltyRate } from '../research/actions';
@@ -300,7 +300,7 @@ export function contractsDay(S: GameState, yf = gameYf(S)): void {
         prod.monthSold += ship;
         prod.dayUnits = (prod.dayUnits || 0) + ship;
         c.unitsDelivered += ship;
-        S.company.cash += rev;
+        credit(S, 'contract', rev);
         S.month.income.sales += rev;
         S.month.direct = (S.month.direct || 0) + rev;
         S.stats.contractUnits = (S.stats.contractUnits || 0) + ship;

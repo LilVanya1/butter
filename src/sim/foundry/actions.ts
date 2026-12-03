@@ -7,7 +7,7 @@ import type { GameState, Product } from '../../types/state';
 import { gameYf } from '../calendar';
 import { waferPrice } from '../design/yield';
 import { lineCost, waferSize } from '../economy/fab';
-import { spend } from '../economy/spend';
+import { spend, credit } from '../economy/spend';
 import { fmtMoney } from '../format';
 import { clamp, logInterp } from '../math';
 import { news } from '../tick/news';
@@ -83,7 +83,7 @@ export function sellAllFabs(S: GameState): { ok: boolean; reason?: string; proce
   const proceeds = Math.round(lineCost(S) * n * 0.65);
   S.fab.lines = 0;
   S.fab.used = 0;
-  S.company.cash += proceeds;
+  credit(S, 'fabSale', proceeds);
   S.products.forEach((p) => { p.lines = 0; });
   f.bizModel = 'fabless';
   f.foundryPartner = 'glo_like';
@@ -149,7 +149,7 @@ export function foundryDay(S: GameState, yf: number): void {
   const perLineDay = WAFERS_PER_LINE_MONTH / 30;
   const margin = leased * perLineDay * wp * 0.42 * nodeRel * modeBonus * shortageBoost;
   if (margin > 0) {
-    S.company.cash += margin;
+    credit(S, 'foundry', margin);
     S.month.income.foundry = (S.month.income.foundry || 0) + margin;
   }
 }
@@ -175,7 +175,7 @@ export function foundryMonthly(S: GameState, yf: number): void {
   if (monthly > 0) {
     f.ipDeals = Math.max(1, Math.round((archDone + featDone) * 0.8 + S.company.brand / 20));
     f.ipRevenueTotal += monthly;
-    S.company.cash += monthly;
+    credit(S, 'ip', monthly);
     S.month.income.ip = (S.month.income.ip || 0) + monthly;
   }
 }

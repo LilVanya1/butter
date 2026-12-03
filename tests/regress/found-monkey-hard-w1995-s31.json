@@ -1,0 +1,4 @@
+{
+ "kind": "runGame", "seed": 31, "policy": "monkey", "difficulty": "hard", "warmYear": 1995, "untilYear": 2002, "saveEvery": 365,
+ "rule": "save.resaveStable", "msg": "every load after 2001 granted multicore research (researched.arch.mc) for free", "day": 11315
+}

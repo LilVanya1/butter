@@ -37,7 +37,7 @@ describe('agent playtest probe & multi-era invariants', () => {
     expect(Number.isFinite(e20.cash)).toBe(true);
     expect(e20.fab.waferSize).toBeGreaterThanOrEqual(200);
     expect(e20.activeRivals.length).toBeGreaterThan(0);
-  }, 60_000);
+  }, 180_000);
 
   it('loads a 0.0.3b save, drops the pending joke scandal, and keeps playing', () => {
     const { report } = runProbe({

@@ -1,7 +1,8 @@
 // Deterministic browser verification of the built single-file ChipTycoon.html (file://):
 // worker clock + __ctTest.step, all 10 tabs in ru/en, layout overflow, canvas/SVG rendering,
 // save/reload + JSON import, local fallback without Worker, and a migrated 0.0.3b save / regulator dialog.
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from './guard';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 

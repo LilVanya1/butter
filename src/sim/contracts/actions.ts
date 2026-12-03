@@ -3,7 +3,7 @@ import { CONTRACT_ARCHIVE_LIMIT } from '../../data/contracts';
 import type { ActiveContract, ContractBidInput } from '../../types/contracts';
 import type { GameState, Product, Project } from '../../types/state';
 import { gameYf } from '../calendar';
-import { spend } from '../economy/spend';
+import { spend, credit } from '../economy/spend';
 import { clamp } from '../math';
 import { evalDesign } from '../design/eval';
 import { waferSize } from '../economy/fab';
@@ -162,17 +162,16 @@ export function bidContract(S: GameState, bid: ContractBidInput): { ok: boolean;
   let productId: number | undefined;
 
   if (bid.targetType === 'new') {
-    const startCash = S.company.cash;
-    S.company.cash += nreTotal;
+    credit(S, 'nre', nreTotal);
     const dRes = startDesign(S, spec);
     if (!dRes.ok || !dRes.project) {
-      S.company.cash = startCash;
+      credit(S, 'nre', -nreTotal);
       return { ok: false, reason: dRes.reason || 'design' };
     }
     projectId = dRes.project.id;
   } else if (bid.targetType === 'project' && bid.targetId !== undefined) {
     projectId = bid.targetId;
-    S.company.cash += nreTotal;
+    credit(S, 'nre', nreTotal);
   } else if (bid.targetType === 'product' && bid.targetId !== undefined) {
     productId = bid.targetId;
   }
@@ -219,8 +218,9 @@ export function bidContract(S: GameState, bid: ContractBidInput): { ok: boolean;
       pd.contractId = cid;
       const yf = gameYf(S);
       const freshEval = evalDesign(pd.spec, yf, waferSize(S));
-      if (active.kind === 'exclusive' || active.kind === 'semi_custom') pd.status = 'contract';
-      else if (pd.price <= 0) pd.price = bestPrice(S, pd, freshEval.suggestedPrice);
+      // a discontinued chip won on a tender goes back into production for the customer (off the shelf)
+      if (active.kind === 'exclusive' || active.kind === 'semi_custom' || pd.status === 'disc') { pd.status = 'contract'; pd.retailHold = false; }
+      if (pd.price <= 0) pd.price = bestPrice(S, pd, freshEval.suggestedPrice);
       if (active.kind === 'second_source') grantSecondSource(S, active, pd);
     }
   }

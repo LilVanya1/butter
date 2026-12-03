@@ -176,6 +176,7 @@ export function DesignSpecForm({ c }: { c: DesignCtx }) {
           <select
             className="field"
             data-testid="design-cooling"
+            aria-label={t('coolingLabel')}
             value={d.cooling || (gameYf(S) < 1990 ? 'passive' : 'box')}
             onChange={(ev) => set({ cooling: ev.target.value as CoolingId })}
           >

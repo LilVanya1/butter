@@ -55,7 +55,7 @@ export function ResearchTab() {
         <span className="flex items-center gap-1 text-muted"><i className="inline-block w-3 h-3 rounded-[3px] border border-warn text-warn text-[8px] leading-[10px] text-center not-italic">L</i>{t('rw_legend_lic')}</span>
         <span className="ml-auto flex items-center gap-1 text-muted">
           {t('rw_zoom')}
-          <input type="range" min={40} max={120} value={ppy} onChange={(e) => setPpy(+e.target.value)} />
+          <input type="range" aria-label={t('rw_zoom')} min={40} max={120} value={ppy} onChange={(e) => setPpy(+e.target.value)} />
         </span>
       </div>
       <div className="flex flex-wrap gap-1 mb-2">

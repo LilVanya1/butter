@@ -43,6 +43,8 @@ function tick(S: GameState): void {
   if (c.cash > S.stats.peakCash) S.stats.peakCash = c.cash;
   if (dt.m !== before.m) monthEnd(S, before);
   if (dt.y !== before.y) yearEnd(S, dt.y);
+  // shown on the Factory tab: value after today's shipments, not before them
+  S.inventoryValue = S.products.reduce((a, p) => a + p.stock * p.unitCost, 0);
   if (c.cash < 0) {
     S.negDays++;
     if (S.negDays === 1) { news(S, 'cash_negative', {}, 'bad'); S._events.push({ type: 'toast', k: 'toast_negative', t: 'bad' }); }

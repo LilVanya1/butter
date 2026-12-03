@@ -1,6 +1,6 @@
 import type { GameState } from '../../types/state';
 import { lineCost } from '../economy/fab';
-import { spend } from '../economy/spend';
+import { spend, credit } from '../economy/spend';
 import { fmtMoney } from '../format';
 import { news } from '../tick/news';
 
@@ -25,7 +25,7 @@ export function sellFab(S: GameState, n: number): { ok: boolean; reason?: string
   if (n <= 0) return { ok: false };
   const r = lineCost(S) * n * 0.35;
   S.fab.lines -= n;
-  S.company.cash += r;
+  credit(S, 'fabSale', r);
   S.products.forEach((p) => { if (p.lines > S.fab.lines) p.lines = S.fab.lines; });
   const f = initFoundry(S);
   if (f.leasedOutLines >= S.fab.lines) f.leasedOutLines = Math.max(0, S.fab.lines - 1);

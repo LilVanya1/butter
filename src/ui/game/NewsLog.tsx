@@ -2,7 +2,7 @@
 import { t } from '../../i18n/t';
 import { fmtDate } from '../../sim';
 import { Icon } from '../chrome/Icons';
-import { useShell } from './store';
+import { logText, useShell } from './store';
 
 export const SYM: Record<string, string> = {
   good: '✓', bad: '!', warn: '!', rival: '◆', world: '●', chronicle: '★', report: '▲', flavour: '·', tip: '›',
@@ -15,7 +15,7 @@ export const toneOf = (k: string) => TONES[k] || 'text-ink2';
 
 export function NewsLog() {
   const { sh, bump } = useShell();
-  const last = sh.log[sh.log.length - 1];
+  const last = sh.log[0]; // log is newest-first
   const toggle = () => { sh.logOpen = !sh.logOpen; bump(); };
   return (
     <aside className={'relative shrink-0 border-t border-line bg-bg2 ' + (sh.logOpen ? 'h-[168px]' : 'h-9')} data-testid="ticker">
@@ -25,9 +25,9 @@ export function NewsLog() {
       </button>
       {sh.logOpen ? (
         <ul className="font-mono text-[11px] leading-[18px] px-3 py-1.5 pr-36 list-none m-0 h-full overflow-y-auto flex flex-col-reverse">
-          {sh.log.slice().reverse().map((n, i) => (
+          {sh.log.map((n, i) => (
             <li key={sh.log.length - i} className={toneOf(n.t)}>
-              <span className="text-muted">[{fmtDate(n.day)}]</span> {SYM[n.t] || '·'} {n.text}
+              <span className="text-muted">[{fmtDate(n.day)}]</span> {SYM[n.t] || '·'} {logText(sh, n)}
             </li>
           ))}
         </ul>
@@ -35,7 +35,7 @@ export function NewsLog() {
         <div className="font-mono text-[11px] h-full flex items-center px-3 pr-36 truncate cursor-pointer" onClick={toggle}>
           {last ? (
             <span className={'truncate ' + toneOf(last.t)}>
-              <span className="text-muted">[{fmtDate(last.day)}]</span> {SYM[last.t] || '·'} {last.text}
+              <span className="text-muted">[{fmtDate(last.day)}]</span> {SYM[last.t] || '·'} {logText(sh, last)}
             </span>
           ) : (
             <span className="text-muted">{t('log_empty')}</span>

@@ -1,0 +1,4 @@
+{
+ "kind": "runGame", "seed": 182, "policy": "monkey", "difficulty": "hard", "warmYear": 1995, "untilYear": 1999, "saveEvery": 365,
+ "rule": "product.unitCost.pos", "msg": "M9578#30 NaN — design command with area -1e9 reached the cost model", "day": 10196
+}

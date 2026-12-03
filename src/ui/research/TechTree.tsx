@@ -48,7 +48,7 @@ export function TechTree({ S, L, sel, onSelect, onToggleLane, onAct }: {
   };
 
   return (
-    <div ref={ref} data-testid="tech-tree" className="tree-scroll relative overflow-auto rounded-[10px] border border-line bg-[#0d131e]" style={{ maxHeight: 'calc(100vh - 260px)', minHeight: 420 }} onScroll={(e) => setSx((e.target as HTMLDivElement).scrollLeft)}>
+    <div ref={ref} data-testid="tech-tree" tabIndex={0} role="region" aria-label={t('tab_research')} className="tree-scroll relative overflow-auto rounded-[10px] border border-line bg-[#0d131e]" style={{ maxHeight: 'calc(100vh - 260px)', minHeight: 420 }} onScroll={(e) => setSx((e.target as HTMLDivElement).scrollLeft)}>
       <svg width={L.width} height={L.height} className="block select-none" role="img" aria-label={t('rw_tree')}>
         <defs>
           <linearGradient id="aheadZone" x1="0" x2="1" y1="0" y2="0">

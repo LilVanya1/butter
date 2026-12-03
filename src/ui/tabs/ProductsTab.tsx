@@ -116,6 +116,7 @@ function ProductCard({
             <>
               <input
                 className="field w-[84px] num h-7"
+                aria-label={t('price')}
                 disabled={p.status === 'recalled'}
                 value={price}
                 onChange={(e) => setP(e.target.value)}
@@ -125,7 +126,7 @@ function ProductCard({
             </>
           ) : null}
           {p.status === 'sale' ? (
-            <button className="btn h-7 w-8 px-0" data-tip={t('optPrice')} onClick={() => { dispatch(S, { t: 'price', pid: p.id, v: bestPrice(S, p, p.price) }); onChange(); }}>
+            <button className="btn h-7 w-8 px-0" data-tip={t('optPrice')} aria-label={t('optPrice')} onClick={() => { dispatch(S, { t: 'price', pid: p.id, v: bestPrice(S, p, p.price) }); onChange(); }}>
               <Icon name="bulb" size={15} className="text-warn" />
             </button>
           ) : null}
@@ -138,14 +139,14 @@ function ProductCard({
             </button>
           ) : null}
           {p.status === 'sale' ? (
-            <button className="btn h-7 w-8 px-0" data-tip={t('discontinue')} onClick={() => { dispatch(S, { t: 'disc', pid: p.id }); onChange(); }}>
+            <button className="btn h-7 w-8 px-0" data-tip={t('discontinue')} aria-label={t('discontinue')} onClick={() => { dispatch(S, { t: 'disc', pid: p.id }); onChange(); }}>
               <Icon name="stop" size={14} />
             </button>
           ) : p.status === 'disc' || p.retailHold || (p.status === 'contract' && !exclusiveBound(S, p.id)) ? (
             <button className="btn h-7" data-testid={'prod-resume-' + p.id} onClick={() => { dispatch(S, { t: 'resume', pid: p.id }); onChange(); }}>{p.status === 'contract' || p.retailHold ? t('resumeRetail') : t('resume')}</button>
           ) : null}
           {!active ? (
-            <button className="btn danger h-7 w-8 px-0" data-tip={t('confirmDelete', { name: p.name })} onClick={() => askFn(t('confirmDelete', { name: p.name }), () => { dispatch(S, { t: 'delete', pid: p.id }); onChange(); })}>
+            <button className="btn danger h-7 w-8 px-0" data-tip={t('confirmDelete', { name: p.name })} aria-label={t('confirmDelete', { name: p.name })} onClick={() => askFn(t('confirmDelete', { name: p.name }), () => { dispatch(S, { t: 'delete', pid: p.id }); onChange(); })}>
               <Icon name="trash" size={14} />
             </button>
           ) : null}
@@ -172,9 +173,9 @@ function ProductCard({
           }
         />
         {active ? (
-          <div className="min-w-0">
+          <div className="min-w-0" style={{ gridColumn: 'span 2' }}>
             <span className="caps flex items-center gap-1">{t('lines')} <Tip text={t('p_linesTip')} /></span>
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 flex-wrap">
               <LineStepper testid={'prod-lines-' + p.id} value={p.lines} max={maxLines} onSet={(v) => { dispatch(S, { t: 'lines', pid: p.id, v }); onChange(); }} />
               <span className="text-muted text-[11px] num">{t('p_linesAuto', { e: (p.prodLines || 0).toFixed(1) })}</span>
               <LineEconChip e={econ.retail[p.id]} />

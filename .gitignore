@@ -8,3 +8,7 @@ ChipTycoon.html
 screenshots/
 test-results/
 playwright-report/
+coverage/
+reports/
+.stryker-tmp/
+tests/deep/out/

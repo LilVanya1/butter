@@ -6,7 +6,7 @@ export interface NewsItem {
 }
 
 export type SimEvent =
-  | { type: 'news'; k: string; p: Record<string, string | number>; t: string }
+  | { type: 'news'; k: string; p: Record<string, string | number>; t: string; day?: number }
   | { type: 'toast'; k: string; p?: Record<string, string | number>; t?: string }
   | { type: 'newYear'; y: number }
   | { type: 'gameOver' }

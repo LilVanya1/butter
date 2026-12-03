@@ -21,6 +21,17 @@ export function newsText(_S: GameState, n: NewsItem): string {
   if (p.titleRu !== undefined && !en()) p.title = p.titleRu;
   if (p.cat && p.id) p.name = techName(String(p.cat), String(p.id));
   if (n.k.indexOf('campaign') === 0 && p.id) p.name = mktName(String(p.id));
+  if (n.k.indexOf('x86_') === 0 && p.lvl !== undefined) p.m = '×' + String(p.lvl).replace('.', en() ? '.' : ',');
+  if (n.k === 'hist_launch' && p.nm === undefined && typeof p.node === 'string') {
+    // saves before 0.0.6b baked node/clock in the language of the moment: parse them back
+    const m = /^([\d.]+) (мкм|µm|нм|nm)$/.exec(p.node), c = /^([\d.]+) (МГц|MHz|ГГц|GHz)$/.exec(String(p.clock));
+    if (m && c) { p.nm = +m[1] * (/мкм|µm/.test(m[2]) ? 1000 : 1); p.mhz = +c[1] * (/ГГц|GHz/.test(c[2]) ? 1000 : 1); }
+  }
+  if (n.k === 'hist_launch' && p.nm !== undefined && p.mhz !== undefined) {
+    const nm = Number(p.nm), mhz = Number(p.mhz);
+    p.node = nm >= 1000 ? (nm / 1000) + (en() ? ' µm' : ' мкм') : nm + (en() ? ' nm' : ' нм');
+    p.clock = mhz >= 1000 ? (mhz / 1000).toFixed(2).replace(/\.?0+$/, '') + (en() ? ' GHz' : ' ГГц') : mhz + (en() ? ' MHz' : ' МГц');
+  }
   return t('nw_' + n.k, p);
 }
 

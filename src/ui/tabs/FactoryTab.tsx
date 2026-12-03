@@ -86,7 +86,7 @@ export function FactoryTab() {
               ))}
             </select>
             <span className="text-muted">{t('foundryQuota')}</span>
-            <input type="number" min={0} max={400} className="field w-16" value={quota} onChange={(e) => setQuota(+e.target.value)} />
+            <input type="number" aria-label={t('foundryQuota')} min={0} max={400} className="field w-16" value={quota} onChange={(e) => setQuota(+e.target.value)} />
             <button
               type="button"
               className="btn primary text-xs"
@@ -103,6 +103,7 @@ export function FactoryTab() {
               type="number"
               min={0}
               max={Math.max(0, S.fab.lines - 1)}
+              aria-label={t('leaseLinesLbl')}
               className="field w-16"
               value={lease}
               onChange={(e) => setLease(+e.target.value)}
@@ -136,14 +137,14 @@ export function FactoryTab() {
         <div className="rounded-[10px] border border-line bg-bg2 px-3 py-2 flex gap-2 items-center flex-wrap">
           <b className="text-[13px] w-full">{t('expand')}</b>
           <span className="text-muted">{t('newLines')}</span>
-          <input type="number" min={1} className="field w-16" value={add} onChange={(e) => setAdd(+e.target.value)} />{' '}
+          <input type="number" aria-label={t('expand')} min={1} className="field w-16" value={add} onChange={(e) => setAdd(+e.target.value)} />{' '}
           <span className="text-muted">{t('costLbl')}: {fmtMoney(lc * Math.max(0, add | 0))}</span>{' '}
           <button className="btn primary ml-auto" onClick={() => fail(sh, dispatch(S, { t: 'expand', n: add }), bump)}>{t('expand')}</button>
         </div>
         <div className="rounded-[10px] border border-line bg-bg2 px-3 py-2 flex gap-2 items-center flex-wrap">
           <b className="text-[13px] w-full">{t('sellLines')}</b>
           <span className="text-muted">{t('newLines')}</span>
-          <input type="number" min={1} max={Math.max(1, S.fab.lines)} className="field w-16" value={sell} onChange={(e) => setSell(+e.target.value)} />{' '}
+          <input type="number" aria-label={t('sellLines')} min={1} max={Math.max(1, S.fab.lines)} className="field w-16" value={sell} onChange={(e) => setSell(+e.target.value)} />{' '}
           <span className="text-muted">{t('recoup')}: {fmtMoney(lc * 0.35 * sellClamped)}</span>{' '}
           <button
             type="button"
