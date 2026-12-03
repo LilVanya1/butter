@@ -12,10 +12,9 @@ export function Lineups({ S }: { S: GameState }) {
     .flatMap((r) => r.products.filter((q) => q.hist !== undefined && HIST_CHIPS[q.hist]).map((q) => ({ r, q, c: HIST_CHIPS[q.hist!] })))
     .sort((a, b) => b.q.perf - a.q.perf);
   return (
-    <Card title={t('lineups')}>
-      <p className="text-muted text-[11px]">{t('lineupsNote')}</p>
+    <Card title={t('lineups')} tip={t('lineupsNote')}>
       <div className="overflow-x-auto">
-        <table className="w-full text-[11px] whitespace-nowrap">
+        <table className="tbl whitespace-nowrap">
           <thead>
             <tr>
               {[
@@ -32,7 +31,7 @@ export function Lineups({ S }: { S: GameState }) {
                 t('priceCol'),
                 t('performance'),
               ].map((h) => (
-                <th key={h} className="text-left text-muted">
+                <th key={h}>
                   {h}
                 </th>
               ))}

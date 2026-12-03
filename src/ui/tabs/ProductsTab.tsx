@@ -1,21 +1,24 @@
 import { useEffect, useState } from 'react';
 import { HEAT } from '../../data/economy';
 import { activeSegments } from '../../data/segments';
-import { segName } from '../../i18n/names';
-import { techName } from '../../i18n/names';
+import { segName, techName } from '../../i18n/names';
 import { nodeById, transById } from '../../data/lookup';
 import { t } from '../../i18n/t';
 import { bestPrice, dateOf, effectiveFoundryLines, fmtFreq, fmtMoney, fmtNum, fmtPct, fmtPerf, gameYear, gameYf, maxFreq } from '../../sim';
 import { dispatch } from '../game/engine';
 import type { GameState, Product } from '../../types/state';
-import { Bar, Card } from '../chrome/Kit';
+import { Bar, Card, Empty, Seg, Stack, Tip } from '../chrome/Kit';
+import { Icon } from '../chrome/Icons';
 import { Badges } from './OverviewTab';
 import { ask, fail, useShell } from '../game/store';
+
+const SEG_COLORS = ['#4ea1ff', '#22c3a6', '#a78bfa', '#f5b942', '#3ddc84', '#ff8a65', '#ff5d5d', '#9fe6ff'];
 
 export function ProductsTab() {
   const { sh, bump } = useShell();
   const S = sh.S!;
   const isActiveProd = (p: Product) => p.status === 'sale' || p.status === 'contract';
+  const nAct = S.products.filter(isActiveProd).length;
   const list = S.products
     .filter((p) => sh.prodFilter === 'all' || (sh.prodFilter === 'sale' ? isActiveProd(p) : !isActiveProd(p)))
     .slice()
@@ -36,47 +39,42 @@ export function ProductsTab() {
   }
 
   return (
-    <>
-      <Card title={t('tab_products')}>
-        <div className="flex gap-2">
-          {(['all', 'sale', 'off'] as const).map((k) => (
-            <button
-              key={k}
-              className={'btn ' + (sh.prodFilter === k ? 'primary' : '')}
-              onClick={() => {
-                sh.prodFilter = k;
-                bump();
-              }}
-            >
-              {t(k === 'all' ? 'filterAll' : k === 'sale' ? 'filterSale' : 'filterOff')}
-            </button>
+      <Card
+        title={t('tab_products')}
+        tip={t('p_cannibalTip')}
+        right={
+          <Seg
+            testid="prod-filter"
+            value={sh.prodFilter}
+            onChange={(k) => { sh.prodFilter = k; bump(); }}
+            options={[
+              ['all', `${t('filterAll')} · ${S.products.length}`],
+              ['sale', `${t('filterSale')} · ${nAct}`],
+              ['off', `${t('filterOff')} · ${S.products.length - nAct}`],
+            ]}
+          />
+        }
+      >
+        {!S.products.length ? <Empty>{t('noProducts')}</Empty> : null}
+        <div className="flex flex-col gap-2">
+          {list.map((p) => (
+            <ProductCard
+              key={p.id}
+              S={S}
+              p={p}
+              onChange={bump}
+              onRevise={() => startRevision(p)}
+              ask={(text, yes) => ask(sh, text, yes, bump)}
+              onFail={(r) => fail(sh, r, bump)}
+            />
           ))}
         </div>
-        <p className="text-muted text-[11px]">{t('cannibal')}</p>
-        {!S.products.length ? <p className="text-muted">{t('noProducts')}</p> : null}
       </Card>
-      {list.map((p) => (
-        <ProductCard
-          key={p.id}
-          S={S}
-          p={p}
-          onChange={bump}
-          onRevise={() => startRevision(p)}
-          ask={(text, yes) => ask(sh, text, yes, bump)}
-          onFail={(r) => fail(sh, r, bump)}
-        />
-      ))}
-    </>
   );
 }
 
 function ProductCard({
-  S,
-  p,
-  onChange,
-  onRevise,
-  ask: askFn,
-  onFail,
+  S, p, onChange, onRevise, ask: askFn, onFail,
 }: {
   S: GameState;
   p: Product;
@@ -86,142 +84,114 @@ function ProductCard({
   onFail: (r: { ok: boolean; reason?: string }) => void;
 }) {
   const [price, setP] = useState(String(Math.round(p.price * 100) / 100));
-  useEffect(() => {
-    setP(String(Math.round(p.price * 100) / 100));
-  }, [p.price]);
+  useEffect(() => { setP(String(Math.round(p.price * 100) / 100)); }, [p.price]);
   const margin = p.price > 0 ? (p.price - p.unitCost) / p.price : 0;
   const y = gameYear(S);
   const maxLines = Math.max(0, Math.floor(effectiveFoundryLines(S)));
+  const active = p.status === 'sale' || p.status === 'contract';
+  const segs = activeSegments(gameYf(S));
+  const heat = p.temp / HEAT.l3;
+  const needsPatch = p.status === 'sale' && S.platform?.secWaveFired && !S.platform.patchedIds.includes(p.id);
+  const patched = S.platform?.patchedIds.includes(p.id);
+  const applyPrice = () => { dispatch(S, { t: 'price', pid: p.id, v: +price }); onChange(); };
   return (
-    <section className={'card ' + (p.status !== 'sale' && p.status !== 'contract' ? 'opacity-80' : '')}>
-      <div className="flex justify-between gap-2 flex-wrap">
-        <div>
-          <b className="text-blue text-[15px]">{p.name}</b> {p.brand ? <span className="text-muted">{p.brand}</span> : null} <Badges S={S} p={p} />{' '}
-          <span className="text-muted text-[11px]">
-            ({dateOf(p.launch).y}, {t('age', { y: y - dateOf(p.launch).y })})
-          </span>
+    <section className={'rounded-[10px] border bg-bg2 px-3 py-2.5 ' + (active ? 'border-line' : 'border-line/60 opacity-75')} data-testid={'product-' + p.id}>
+      <div className="flex justify-between gap-2 flex-wrap items-center">
+        <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+          <b className="text-blue text-[15px]">{p.name}</b>
+          {p.brand ? <span className="text-muted text-[12px]">{p.brand}</span> : null}
+          <Badges S={S} p={p} />
+          {patched ? <span className="text-good text-[11px]">{t('patchedBadge')}</span> : null}
+          <span className="num text-muted text-[11px]">{dateOf(p.launch).y} · {t('age', { y: y - dateOf(p.launch).y })}</span>
         </div>
         <div className="flex gap-1 items-center">
-          <input className="field w-[100px]" disabled={p.status === 'recalled'} value={price} onChange={(e) => setP(e.target.value)} />
-          <button
-            className="btn"
+          <input
+            className="field w-[84px] num h-7"
             disabled={p.status === 'recalled'}
-            onClick={() => {
-              dispatch(S, { t: 'price', pid: p.id, v: +price });
-              onChange();
-            }}
-          >
-            {t('set')}
-          </button>
+            value={price}
+            onChange={(e) => setP(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') applyPrice(); }}
+          />
+          <button className="btn h-7" disabled={p.status === 'recalled'} onClick={applyPrice}>{t('set')}</button>
           {p.status === 'sale' ? (
-            <button
-              className="btn"
-              title={t('optPrice')}
-              onClick={() => {
-                dispatch(S, { t: 'price', pid: p.id, v: bestPrice(S, p, p.price) });
-                onChange();
-              }}
-            >
-              💡
+            <button className="btn h-7 w-8 px-0" data-tip={t('optPrice')} onClick={() => { dispatch(S, { t: 'price', pid: p.id, v: bestPrice(S, p, p.price) }); onChange(); }}>
+              <Icon name="bulb" size={15} className="text-warn" />
             </button>
           ) : null}
-          <button
-            className="btn"
-            data-testid={'prod-revise-' + p.id}
-            onClick={onRevise}
-          >
-            {t('prodRevise')}
+          <button className="btn h-7" data-testid={'prod-revise-' + p.id} onClick={onRevise}>
+            <Icon name="revise" size={14} /> {t('prodRevise')}
           </button>
-          {p.status === 'sale' ? (
-            <button
-              className="btn"
-              onClick={() => {
-                dispatch(S, { t: 'disc', pid: p.id });
-                onChange();
-              }}
-            >
-              {t('discontinue')}
-            </button>
-          ) : p.status === 'disc' ? (
-            <button
-              className="btn"
-              onClick={() => {
-                dispatch(S, { t: 'resume', pid: p.id });
-                onChange();
-              }}
-            >
-              {t('resume')}
-            </button>
-          ) : null}
-          {p.status !== 'sale' && p.status !== 'contract' ? (
-            <button
-              className="btn danger"
-              onClick={() =>
-                askFn(t('confirmDelete', { name: p.name }), () => {
-                  dispatch(S, { t: 'delete', pid: p.id });
-                  onChange();
-                })
-              }
-            >
-              🗑
-            </button>
-          ) : null}
-        </div>
-      </div>
-      <p className="text-xs my-1">
-        {fmtPerf(p.perf)} · {fmtFreq(p.spec.freq)} · {p.spec.cores} {t('cores').toLowerCase()}
-        {p.spec.smt ? ' +SMT' : ''} · {techName('node', p.spec.node)} · {p.spec.pkg} · {t('power')} {p.power.toFixed(1)} W · {t('yield')}{' '}
-        <b className={p.yield < 0.4 ? 'text-bad' : ''}>{fmtPct(p.yield)}</b>
-      </p>
-      <p className="text-xs">
-        {t('price')} {fmtMoney(p.price)} · {t('unitCost')} {fmtMoney(p.unitCost)} · {t('margin')}{' '}
-        <b className={margin < 0 ? 'text-bad' : 'text-good'}>{fmtPct(margin)}</b> · {t('stock')} {fmtNum(p.stock)} · {t('salesDay')}{' '}
-        {fmtNum(p.avgSales)}
-      </p>
-      <p className="text-xs">
-        {t('totalSold')} {fmtNum(p.sold)} · {t('revenue')} {fmtMoney(p.revenue)} · {t('profit')} {fmtMoney(p.profit)} ·{' '}
-        {activeSegments(gameYf(S)).map((s) => segName(s.id) + ' ' + fmtPct((p.seg && p.seg[s.id]) || 0)).join(' · ')}
-      </p>
-      {p.status === 'sale' && ((S.platform?.secWaveFired && !S.platform.patchedIds.includes(p.id)) || S.platform?.patchedIds.includes(p.id)) ? (
-        <div className="flex gap-2 items-center text-xs my-1">
-          {S.platform?.patchedIds.includes(p.id) ? (
-            <span className="text-good text-[11px]">{t('patchedBadge')}</span>
-          ) : (
-            <button
-              className="btn"
-              data-testid={'prod-patch-' + p.id}
-              onClick={() => onFail(dispatch(S, { t: 'patchMicrocode', pid: p.id }))}
-            >
+          {needsPatch ? (
+            <button className="btn h-7" data-testid={'prod-patch-' + p.id} onClick={() => onFail(dispatch(S, { t: 'patchMicrocode', pid: p.id }))}>
               {t('patchMicro')}
             </button>
-          )}
+          ) : null}
+          {p.status === 'sale' ? (
+            <button className="btn h-7 w-8 px-0" data-tip={t('discontinue')} onClick={() => { dispatch(S, { t: 'disc', pid: p.id }); onChange(); }}>
+              <Icon name="stop" size={14} />
+            </button>
+          ) : p.status === 'disc' ? (
+            <button className="btn h-7" onClick={() => { dispatch(S, { t: 'resume', pid: p.id }); onChange(); }}>{t('resume')}</button>
+          ) : null}
+          {!active ? (
+            <button className="btn danger h-7 w-8 px-0" data-tip={t('confirmDelete', { name: p.name })} onClick={() => askFn(t('confirmDelete', { name: p.name }), () => { dispatch(S, { t: 'delete', pid: p.id }); onChange(); })}>
+              <Icon name="trash" size={14} />
+            </button>
+          ) : null}
         </div>
-      ) : null}
-      <div className="flex gap-2 items-center text-xs">
-        {t('temp')} <b className={p.temp >= HEAT.l1 ? 'text-bad' : ''}>{p.temp.toFixed(0)}°C</b>{' '}
-        <Bar frac={p.temp / HEAT.l3} tone={p.temp / HEAT.l3 > 0.85 ? 'red' : p.temp / HEAT.l3 > 0.7 ? 'orange' : 'green'} />{' '}
-        <span className="text-muted">
-          {p.temp.toFixed(0)} / {HEAT.l3}°C
-        </span>
       </div>
-      {p.status === 'sale' || p.status === 'contract' ? (
-        <div className="flex gap-2 items-center text-xs mt-1">
-          {t('lines')}{' '}
-          <input
-            type="number"
-            min={0}
-            max={maxLines}
-            className="field w-16"
-            value={p.lines}
-            onChange={(e) => {
-              dispatch(S, { t: 'lines', pid: p.id, v: +e.target.value });
-              onChange();
-            }}
-          />{' '}
-          <span className="text-muted">{t('linesHint', { e: (p.prodLines || 0).toFixed(1) })}</span>
+
+      <div className="grid gap-x-4 gap-y-1 mt-2 text-[12px]" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))' }}>
+        <Cell k={t('perf')} v={fmtPerf(p.perf)} sub={`${fmtFreq(p.spec.freq)} · ${p.spec.cores}C${p.spec.smt ? '+SMT' : ''} · ${techName('node', p.spec.node)} · ${p.spec.pkg}`} />
+        <Cell
+          k={`${t('price')} / ${t('unitCost')}`}
+          v={`${fmtMoney(p.price)} / ${fmtMoney(p.unitCost)}`}
+          sub={<span className={margin < 0 ? 'text-bad' : 'text-good'}>{margin < 0 ? '▼' : '▲'} {t('margin')} {fmtPct(margin)}</span>}
+        />
+        <Cell k={t('salesDay')} v={fmtNum(p.avgSales)} sub={<span className={p.invWarn ? 'text-warn' : ''}>{t('stock')} {fmtNum(p.stock)}{p.invWarn ? ' !' : ''}</span>} tip={p.invWarn ? t('invWarn') : undefined} />
+        <Cell k={t('profit')} v={fmtMoney(p.profit)} tone={p.profit < 0 ? 'text-bad' : 'text-good'} sub={`${t('p_sold')} ${fmtNum(p.sold)} · ${fmtMoney(p.revenue)}`} />
+        <Cell
+          k={`${t('yield')} · ${t('power')}`}
+          v={<><span className={p.yield < 0.4 ? 'text-bad' : ''}>{fmtPct(p.yield)}</span> · {p.power.toFixed(1)} W</>}
+          sub={
+            <span className="flex items-center gap-1.5" data-tip={`${p.temp.toFixed(0)} / ${HEAT.l3}°C`}>
+              <span className={'num ' + (p.temp >= HEAT.l1 ? 'text-bad' : '')}>{p.temp.toFixed(0)}°C</span>
+              <Bar frac={heat} tone={heat > 0.85 ? 'red' : heat > 0.7 ? 'orange' : 'green'} />
+            </span>
+          }
+        />
+        {active ? (
+          <div className="min-w-0">
+            <span className="caps flex items-center gap-1">{t('lines')} <Tip text={t('p_linesTip')} /></span>
+            <div className="flex items-center gap-1.5">
+              <input
+                type="number"
+                min={0}
+                max={maxLines}
+                className="field w-16 num h-7"
+                value={p.lines}
+                onChange={(e) => { dispatch(S, { t: 'lines', pid: p.id, v: +e.target.value }); onChange(); }}
+              />
+              <span className="text-muted text-[11px] num">{t('p_linesAuto', { e: (p.prodLines || 0).toFixed(1) })}</span>
+            </div>
+          </div>
+        ) : null}
+      </div>
+      {p.sold > 0 ? (
+        <div className="mt-2" data-tip={t('p_segTip')}>
+          <Stack parts={segs.map((s, i) => ({ v: (p.seg && p.seg[s.id]) || 0, color: SEG_COLORS[i % SEG_COLORS.length], label: segName(s.id) + ' ' + fmtPct((p.seg && p.seg[s.id]) || 0) }))} />
         </div>
       ) : null}
-      {p.invWarn ? <p className="text-warn">⚠ {t('invWarn')}</p> : null}
     </section>
+  );
+}
+
+function Cell({ k, v, sub, tone = 'text-ink', tip }: { k: string; v: React.ReactNode; sub?: React.ReactNode; tone?: string; tip?: string }) {
+  return (
+    <div className="min-w-0" data-tip={tip}>
+      <span className="caps block truncate">{k}</span>
+      <b className={'num text-[13px] block truncate ' + tone}>{v}</b>
+      {sub ? <span className="block text-[11px] text-muted truncate">{sub}</span> : null}
+    </div>
   );
 }

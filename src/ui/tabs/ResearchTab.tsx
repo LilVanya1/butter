@@ -12,6 +12,7 @@ import { StaffBar } from '../research/StaffBar';
 import { TechPanel } from '../research/TechPanel';
 import { TechTree } from '../research/TechTree';
 import { Chronology } from '../research/Chronology';
+import { Icon } from '../chrome/Icons';
 
 const LEGEND: [keyof typeof STATE_STYLE, string][] = [
   ['done', 'rw_legend_done'], ['fresh', 'rw_legend_fresh'], ['active', 'rw_legend_active'], ['avail', 'rw_legend_avail'],
@@ -43,8 +44,8 @@ export function ResearchTab() {
       <StaffBar S={S} onSelect={setSel} />
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2 text-[11px]">
         <span className="flex gap-0.5">
-          <button data-testid="view-tree" className={'btn text-xs py-0.5 ' + (view === 'tree' ? 'primary' : '')} onClick={() => setView('tree')}>🌳 {t('rw_tree')}</button>
-          <button data-testid="view-chrono" className={'btn text-xs py-0.5 ' + (view === 'chrono' ? 'primary' : '')} onClick={() => setView('chrono')}>📅 {t('rw_chrono')}</button>
+          <button data-testid="view-tree" className={'btn text-xs py-0.5 ' + (view === 'tree' ? 'primary' : '')} onClick={() => setView('tree')}><Icon name="research" size={13} /> {t('rw_tree')}</button>
+          <button data-testid="view-chrono" className={'btn text-xs py-0.5 ' + (view === 'chrono' ? 'primary' : '')} onClick={() => setView('chrono')}><Icon name="progress" size={13} /> {t('rw_chrono')}</button>
         </span>
         {LEGEND.map(([k, s]) => (
           <span key={k} className="flex items-center gap-1 text-muted">
@@ -59,9 +60,9 @@ export function ResearchTab() {
       </div>
       <div className="flex flex-wrap gap-1 mb-2">
         {TECH_CATS.map((c) => (
-          <button key={c} className={'btn text-[11px] py-0.5 ' + (collapsed.has(c) ? 'opacity-50' : '')} onClick={() => toggle(c)}>{t('cat_' + c)}</button>
+          <button key={c} className={'btn sm ' + (collapsed.has(c) ? 'opacity-50' : '')} onClick={() => toggle(c)}>{collapsed.has(c) ? '▸' : '▾'} {t('cat_' + c)}</button>
         ))}
-        <span className="text-muted text-[11px] self-center ml-2">
+        <span className="num text-muted text-[11px] self-center ml-2 truncate max-w-full">
           {techName('node', b.node.id)} · {techName('trans', b.trans.id)} · {b.pkg.name} · {archList(S).map((id) => techName('arch', id)).join(', ') || t('none')} · {waferSize(S)} mm
         </span>
       </div>

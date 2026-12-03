@@ -306,7 +306,7 @@ describe('UI integration (App, tabs, research, design, saves, regulators, i18n)'
     prod.status = 'contract'; // verify 'contract' exclusive SKUs stay visible in Active/Sale filter
 
     await user.click(screen.getByTestId('tab-products'));
-    await user.click(screen.getByText('В продаже'));
+    await user.click(screen.getByTestId('prod-filter-sale'));
     expect(screen.getByTestId(`prod-revise-${prod.id}`)).toBeInTheDocument();
 
     const oldFreq = prod.spec.freq;

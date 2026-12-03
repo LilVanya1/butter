@@ -68,7 +68,7 @@ export function ContractNegotiateModal({
   return (
     <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/55 p-3" data-testid="contract-modal">
       <div className="card w-full max-w-[560px] border-accent">
-        <h3 className="m-0 mb-2 text-accent">{t('ct_negTitle', { title })}</h3>
+        <h3 className="m-0 mb-3 text-[16px] font-semibold text-accent">{t('ct_negTitle', { title })}</h3>
         <div className="flex flex-col gap-2 text-xs">
           <div className="flex gap-2 items-center flex-wrap">
             <span className="text-muted">{t('ct_target')}</span>
@@ -135,7 +135,7 @@ export function ContractNegotiateModal({
               />
             </label>
           ) : tender.maxNreShare === 0 ? (
-            <div className="text-[11px] text-muted">{t('ct_oemNoNre')}</div>
+            <span className="chip border-line text-muted self-start" data-tip={t('ct_oemNoNre')}>NRE 0% · OEM</span>
           ) : null}
 
           <label className="flex gap-2 items-center">
@@ -144,13 +144,21 @@ export function ContractNegotiateModal({
           </label>
 
           {res ? (
-            <div className="bg-bg2 border border-line rounded p-2">
-              <div>{t('ct_bidScore', { sc: res.score.toFixed(2), th: res.threshold.toFixed(2) })}</div>
+            <div className={'bg-bg2 border rounded-[10px] p-3 ' + (!res.fits.ok || res.repBlocked ? 'border-bad/60' : res.wins ? 'border-good/60' : 'border-warn/60')}>
+              <div className="flex items-baseline gap-3" data-tip={t('ct_bidScore', { sc: res.score.toFixed(2), th: res.threshold.toFixed(2) })}>
+                <span className="caps">{t('ct_scoreShort')}</span>
+                <b className={'num text-[22px] ' + (res.wins ? 'text-good' : 'text-warn')}>{res.score.toFixed(2)}</b>
+                <span className="num text-muted">/ {res.threshold.toFixed(2)}</span>
+                <span className="flex-1 relative h-2 rounded-full bg-panel overflow-hidden self-center">
+                  <i className={'absolute inset-y-0 left-0 ' + (res.wins ? 'bg-good' : 'bg-warn')} style={{ width: Math.min(100, (res.score / Math.max(0.01, res.threshold * 1.5)) * 100) + '%' }} />
+                  <i className="absolute inset-y-0 w-0.5 bg-ink" style={{ left: (100 / 1.5).toFixed(1) + '%' }} />
+                </span>
+              </div>
               {specEval ? (() => {
                 const price = tender.kind === 'cost_plus' ? specEval.unitCost * (1 + (tender.costPlusMargin || 0.25)) : unitPrice;
                 const m = price - specEval.unitCost;
                 return (
-                  <div className="text-[11px] mt-0.5" data-testid="bid-economics">
+                  <div className="num text-[11px] mt-1.5 text-ink2" data-testid="bid-economics">
                     {t('ct_bidEcon', { cost: fmtMoney(specEval.unitCost), m: Math.round((m / Math.max(0.01, price)) * 100), rev: fmtMoney(price * tender.unitsTotal), pr: fmtMoney(m * tender.unitsTotal), u: fmtNum(tender.unitsTotal / Math.max(1, tender.durationDays)) })}
                   </div>
                 );
@@ -161,12 +169,12 @@ export function ContractNegotiateModal({
                   : t('ct_noRivalFit')}
               </div>
               {!res.fits.ok ? (
-                <p className="text-bad m-0 mt-1">{res.fits.reasons.map((r) => t('e_' + r)).join(' ')}</p>
+                <p className="text-bad m-0 mt-1.5">! {res.fits.reasons.map((r) => t('e_' + r)).join(' ')}</p>
               ) : res.repBlocked ? (
                 <p className="text-bad m-0 mt-1">{t('e_clientRep')}</p>
               ) : (
-                <p className={'m-0 mt-1 ' + (res.wins ? 'text-good' : 'text-warn')}>
-                  {res.wins ? t('ct_win') : t('ct_lost')}
+                <p className={'m-0 mt-1.5 font-semibold ' + (res.wins ? 'text-good' : 'text-warn')}>
+                  {res.wins ? '✓ ' + t('ct_win') : '! ' + t('ct_lost')}
                 </p>
               )}
             </div>

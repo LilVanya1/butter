@@ -3,157 +3,149 @@ import { worldEventOf } from '../../data/world';
 import { HEAT } from '../../data/economy';
 import { t } from '../../i18n/t';
 import { techName } from '../../i18n/names';
-import { badges, fmtDate, fmtMoney, fmtNum, fmtPerf, frontier, frontierChip, gameYf, jobFrac, monthlyNet, rivalActive, score, valuation } from '../../sim';
+import { badges, fmtMoney, fmtNum, fmtPct, fmtPerf, frontier, frontierChip, gameYf, jobFrac, monthlyNet, rivalActive, score, valuation } from '../../sim';
 import { getLang } from '../../i18n/lang';
 import { frontierName } from '../../data/frontier';
-import { newsText } from '../../i18n/news';
-import { Bar, Card, Kpi, Kpis } from '../chrome/Kit';
+import { Badge, Bar, Card, Empty, Kpi } from '../chrome/Kit';
+import { Icon } from '../chrome/Icons';
 import { Logo } from '../chrome/Logo';
 import { DonutChart } from '../charts/Charts';
+import { Spark } from '../charts/Spark';
 import { colorOf } from '../color';
 import { useShell } from '../game/store';
 import { Achievements } from '../game/Achievements';
+import type { GameState, Product } from '../../types/state';
 
 export function OverviewTab() {
-  const { sh } = useShell();
+  const { sh, bump } = useShell();
   const S = sh.S!;
   const c = S.company;
-  const net = monthlyNet(S);
+  const yf = gameYf(S);
   const sale = S.products.filter((p) => p.status === 'sale');
   const alerts = alertList(S);
   const best = sale.slice().sort((a, b) => b.avgSales * b.price - a.avgSales * a.price)[0];
   const tot: Record<string, number> = {};
-  const yf = gameYf(S);
   SEGMENTS.forEach((seg) => {
     const s = S.lastShares[seg.id] || {};
     const shW = segShare(seg.id, yf);
-    Object.keys(s).forEach((k) => {
-      tot[k] = (tot[k] || 0) + s[k] * shW;
-    });
+    Object.keys(s).forEach((k) => { tot[k] = (tot[k] || 0) + s[k] * shW; });
   });
   const items = ['you', ...S.rivals.filter(rivalActive).map((r) => r.id)].map((id) => ({
-    label: id === 'you' ? t('you') : rname(S, id),
+    label: id === 'you' ? t('you') : S.rivals.find((r) => r.id === id)?.name || id,
     color: colorOf(S, id),
     value: tot[id] || 0,
   }));
+  const fr = frontier(yf);
+  const ourBest = sale.length ? Math.max(...sale.map((p) => p.perf)) : 0;
+  const hist = S.history.slice(-36);
+  const go = (tab: string) => { sh.tab = tab; bump(); };
   return (
-    <>
-      <div className="grid lg:grid-cols-2 gap-3">
-        <Card>
-          <div className="flex gap-3 items-center">
-            <Logo logo={c.logo} size={64} letter={c.name[0]} />
-            <div>
-              <h1 className="text-[22px] m-0">{c.name}</h1>
-              <p className="text-muted m-0">
-                {c.founder} · {t(S.difficulty)} · {t('founded')} 1971
-              </p>
-              <div className="flex items-center gap-2 max-w-[360px]">
-                {t('brandLevel')}: <b>{c.brand.toFixed(0)}/100</b> <Bar frac={c.brand / 100} />
-              </div>
+    <div className="flex flex-col gap-3" data-testid="overview-tab">
+      <section className="card mb-0 flex flex-wrap gap-4 items-center">
+        <div className="flex gap-3 items-center min-w-[260px]">
+          <Logo logo={c.logo} size={52} letter={c.name[0]} />
+          <div className="min-w-0">
+            <h1 className="text-[20px] font-bold m-0 truncate">{c.name}</h1>
+            <p className="text-muted m-0 text-[12px]">{c.founder} · {t(S.difficulty)} · {t('founded')} 1971</p>
+            <div className="flex items-center gap-2 w-[220px] text-[12px]" data-tip={t('brandLevel')}>
+              <Icon name="marketing" size={14} className="text-muted" />
+              <Bar frac={c.brand / 100} /> <b className="num">{c.brand.toFixed(0)}</b>
             </div>
           </div>
-          <Kpis>
-            <Kpi label={t('cash')} value={fmtMoney(c.cash)} tone={c.cash < 0 ? 'neg' : undefined} />
-            <Kpi label={t('monthlyNet')} value={fmtMoney(net)} tone={net < 0 ? 'neg' : 'pos'} />
-            <Kpi label={t('valuation')} value={fmtMoney(valuation(S))} />
-            <Kpi label={t('score')} value={fmtNum(score(S))} />
-            <Kpi label={t('cpusSold')} value={fmtNum(S.stats.cpusSold)} />
-            <Kpi
-              label={t('frontierPerf')}
-              value={
-                <>
-                  {fmtPerf(frontier(gameYf(S)))}{' '}
-                  <small className="block text-muted text-[10px] font-normal">{frontierName(frontierChip(gameYf(S)), getLang())}</small>
-                </>
-              }
-            />
-          </Kpis>
-        </Card>
-        <Card title={t('alerts')}>
+        </div>
+        <div className="flex-1 grid gap-2 min-w-0" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(130px,1fr))' }}>
+          <Kpi label={t('score')} value={fmtNum(score(S))} sub={<Spark data={hist.map((h) => h.score)} color="#a78bfa" h={18} />} />
+          <Kpi label={t('valuation')} value={fmtMoney(valuation(S))} sub={<Spark data={hist.map((h) => h.val)} color="#22c3a6" h={18} />} />
+          <Kpi label={t('cash')} value={fmtMoney(c.cash)} tone={c.cash < 0 ? 'neg' : 'pos'} sub={<Spark data={hist.map((h) => h.cash)} color="#3ddc84" h={18} />} />
+          <Kpi label={t('marketShare')} value={fmtPct(tot.you || 0)} tone="pos" />
+          <Kpi label={t('cpusSold')} value={fmtNum(S.stats.cpusSold)} />
+          <Kpi
+            label={t('frontierPerf')}
+            value={fmtPerf(fr)}
+            tone={ourBest && ourBest < fr * 0.35 ? 'warn' : undefined}
+            sub={frontierName(frontierChip(yf), getLang()) + (ourBest ? ' · ' + t('you') + ' ' + fmtPct(ourBest / fr) : '')}
+          />
+        </div>
+      </section>
+
+      <div className="grid lg:grid-cols-3 gap-3">
+        <Card title={t('ov_alerts')} className="mb-0">
           {alerts.length ? (
-            <ul className="list-none p-0 m-0">
+            <ul className="list-none p-0 m-0 flex flex-col gap-1">
               {alerts.map((a, i) => (
-                <li
-                  key={i}
-                  className={'px-2.5 py-1.5 mb-1 rounded border-l-[3px] ' + (a[0] === 'bad' ? 'border-bad bg-bad/10' : 'border-warn bg-warn/10')}
-                >
-                  {a[1]}
+                <li key={i} className={'flex gap-2 items-start px-2.5 py-1.5 rounded-md border-l-[3px] text-[12px] ' + (a[0] === 'bad' ? 'border-bad bg-bad-tint/70' : 'border-warn bg-warn-tint/60')}>
+                  <Icon name="alert" size={14} className={a[0] === 'bad' ? 'text-bad mt-0.5' : 'text-warn mt-0.5'} />
+                  <span>{a[1]}</span>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="text-muted">{t('noAlerts')}</p>
+            <p className="text-good m-0">{t('ov_allClear')}</p>
           )}
         </Card>
-      </div>
-      <div className="grid lg:grid-cols-3 gap-3">
-        <Card title={t('activeProjects')}>
+        <Card title={t('activeProjects')} className="mb-0" right={<button className="btn sm ghost" onClick={() => go('progress')}>→</button>}>
           {S.projects.map((p) => (
-            <div key={p.id} className="flex items-center gap-2 my-1">
-              <b className="min-w-[110px]">{p.name}</b>
-              <Bar frac={p.progress / p.days} />
-              <span>{Math.floor((p.progress / p.days) * 100)}%</span>
-            </div>
+            <Line key={p.id} icon="design" name={p.name} frac={p.progress / p.days} />
           ))}
           {S.researching.map((r) => (
-            <div key={r.cat + r.id} className="flex items-center gap-2 my-1">
-              <b className="min-w-[110px]">{techName(r.cat, r.id)}</b>
-              <Bar frac={jobFrac(r)} tone="violet" />
-              <span>{Math.min(99, Math.floor(jobFrac(r) * 100))}%</span>
-            </div>
+            <Line key={r.cat + r.id} icon="research" name={techName(r.cat, r.id)} frac={Math.min(0.99, jobFrac(r))} violet />
           ))}
-          {!S.projects.length && !S.researching.length ? <p className="text-muted">{t('none')}</p> : null}
+          {!S.projects.length && !S.researching.length ? <Empty>{t('none')}</Empty> : null}
         </Card>
-        <Card title={t('bestProduct')}>
+        <Card title={t('bestProduct')} className="mb-0" right={best ? <button className="btn sm ghost" onClick={() => go('products')}>→</button> : null}>
           {best ? (
             <div>
-              <b className="text-blue">{best.name}</b> <Badges S={S} p={best} />
-              <p className="text-muted">
-                {fmtPerf(best.perf)} · {fmtMoney(best.price)} · {t('salesDay')}: {fmtNum(best.avgSales)}
-              </p>
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <b className="text-blue text-[15px]">{best.name}</b> <Badges S={S} p={best} />
+              </div>
+              <div className="grid grid-cols-3 gap-2 mt-2">
+                <Kpi sm label={t('perf')} value={fmtPerf(best.perf)} />
+                <Kpi sm label={t('price')} value={fmtMoney(best.price)} />
+                <Kpi sm label={t('salesDay')} value={fmtNum(best.avgSales)} />
+              </div>
             </div>
           ) : (
-            <p className="text-muted">{t('none')}</p>
+            <Empty>{t('none')}</Empty>
           )}
         </Card>
-        <Card title={t('marketShare')}>
+      </div>
+
+      <div className="grid lg:grid-cols-[1fr_1fr] gap-3">
+        <Card title={t('marketShare')} className="mb-0">
           <DonutChart items={items} empty={t('noData')} />
         </Card>
-      </div>
-      {S.events.length ? (
-        <Card title={t('worldEvents')}>
-          <ul className="pl-4">
-            {S.events.map((e, i) => (
-              <li key={i}>
-                {e.x ? t('x86ev_' + e.x) : (worldEventOf(e)?.[getLang() === 'en' ? 'en' : 'ru'] || '')}{' '}
-                <span className="text-muted">
-                  ({Math.ceil((e.until - S.day) / 30)} {getLang() === 'en' ? 'mo' : 'мес.'})
-                </span>
-              </li>
-            ))}
-          </ul>
+        <Card title={t('worldEvents')} className="mb-0">
+          {S.events.length ? (
+            <ul className="list-none p-0 m-0 flex flex-col gap-1">
+              {S.events.map((e, i) => (
+                <li key={i} className="row text-[12px]">
+                  <span>● {e.x ? t('x86ev_' + e.x) : worldEventOf(e)?.[getLang() === 'en' ? 'en' : 'ru'] || ''}</span>
+                  <span className="num text-muted">{Math.ceil((e.until - S.day) / 30)} {getLang() === 'en' ? 'mo' : 'мес.'}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <Empty>{t('none')}</Empty>
+          )}
         </Card>
-      ) : null}
-      <Card title={t('recentNews')}>
-        <ul className="list-none p-0 m-0 text-xs">
-          {S.news.slice(0, 8).map((n, i) => (
-            <li key={i} className="py-1 border-b border-line/50">
-              <span className="text-muted font-mono mr-1.5">{fmtDate(n.day)}</span>
-              {newsText(S, n)}
-            </li>
-          ))}
-        </ul>
-      </Card>
+      </div>
       <Achievements S={S} />
-    </>
+    </div>
   );
 }
 
-function rname(S: NonNullable<ReturnType<typeof useShell>['sh']['S']>, id: string) {
-  return S.rivals.find((r) => r.id === id)?.name || id;
+function Line({ icon, name, frac, violet }: { icon: string; name: string; frac: number; violet?: boolean }) {
+  return (
+    <div className="flex items-center gap-2 my-1 text-[12px]">
+      <Icon name={icon} size={14} className={violet ? 'text-violet' : 'text-accent'} />
+      <b className="w-[120px] truncate font-medium">{name}</b>
+      <Bar frac={frac} tone={violet ? 'violet' : undefined} />
+      <span className="num w-9 text-right">{Math.floor(frac * 100)}%</span>
+    </div>
+  );
 }
 
-function alertList(S: NonNullable<ReturnType<typeof useShell>['sh']['S']>): [string, string][] {
+function alertList(S: GameState): [string, string][] {
   const a: [string, string][] = [];
   if (S.company.cash < 0) a.push(['bad', t('al_negative', { d: 60 - S.negDays })]);
   const net = monthlyNet(S);
@@ -174,31 +166,17 @@ function alertList(S: NonNullable<ReturnType<typeof useShell>['sh']['S']>): [str
   return a;
 }
 
-export function Badges({
-  S,
-  p,
-}: {
-  S: NonNullable<ReturnType<typeof useShell>['sh']['S']>;
-  p: NonNullable<ReturnType<typeof useShell>['sh']['S']>['products'][number];
-}) {
+const BADGE_TONE: Record<string, string> = {
+  sale: 'good', contract: 'violet', disc: 'muted', oos: 'warn', classic: 'blue', legendary: 'warn', recalled: 'bad', hot2: 'bad', hot3: 'bad',
+};
+export function Badges({ S, p }: { S: GameState; p: Product }) {
   return (
     <>
       {badges(S, p).map((b) => (
-        <span key={b} className={'text-[10px] font-semibold px-1.5 rounded ' + badgeCls(b)}>
+        <Badge key={b} tone={BADGE_TONE[b] || 'warn'}>
           {t('b_' + b)}
-        </span>
+        </Badge>
       ))}
     </>
   );
-}
-
-function badgeCls(b: string) {
-  if (b === 'sale') return 'bg-[#12402c] text-[#7ef0b0]';
-  if (b === 'contract') return 'bg-[#2c214a] text-[#c7b3ff]';
-  if (b === 'disc') return 'bg-[#2b3242] text-[#aab4c6]';
-  if (b === 'oos') return 'bg-[#4a3510] text-[#ffcf70]';
-  if (b === 'classic') return 'bg-[#12304a] text-[#8fd0ff]';
-  if (b === 'legendary') return 'bg-[#5a4210] text-[#ffe39a]';
-  if (b === 'recalled' || b === 'hot2' || b === 'hot3') return 'bg-[#4a1418] text-[#ff9c9c]';
-  return 'bg-[#3d2f10] text-[#ffcf70]';
 }

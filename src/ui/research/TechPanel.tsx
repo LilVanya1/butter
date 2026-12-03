@@ -46,10 +46,10 @@ export function TechPanel({ S, L, sel, onSelect }: { S: GameState; L: Layout; se
     <div className="card text-[12.5px] leading-snug" data-testid="tech-panel">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <div className="text-[10px] uppercase tracking-wide text-muted">{t('cat_' + cat)}</div>
+          <div className="caps">{t('cat_' + cat)}</div>
           <h3 className="text-[15px] font-semibold m-0">{techName(cat, id)}</h3>
         </div>
-        <span className="text-[10px] rounded px-1.5 py-0.5 border whitespace-nowrap" style={{ borderColor: st.stroke, color: st.text }}>
+        <span className="text-[10px] rounded px-1.5 py-0.5 border whitespace-nowrap" style={{ borderColor: st.stroke, color: st.text }} data-tip={v.state === 'fresh' ? t('rw_stageHint') : undefined}>
           {v.state === 'fresh' ? t('rw_stage_' + v.stage) : t('rw_legend_' + (v.state === 'done' ? 'done' : v.state === 'queued' ? 'avail' : v.state))}
           {v.state === 'queued' ? ' · #' + (v.queuePos + 1) : ''}
         </span>
@@ -58,9 +58,8 @@ export function TechPanel({ S, L, sel, onSelect }: { S: GameState; L: Layout; se
       <p className="text-muted my-1">
         {t('rw_hist', { y: q.H })}{q.ship !== q.H ? ' · ' + t('rw_ship', { y: q.ship }) : ''}
       </p>
-      {v.state === 'fresh' ? <p className="text-good my-1">{t('rw_stageHint')}</p> : null}
       {job ? (
-        <div className="my-2 p-2 rounded-lg border border-[#4b3d7a] bg-[#1a1636]">
+        <div className="my-2 p-2 rounded-lg border border-violet/50 bg-violet-tint">
           <div className="flex justify-between" data-testid="tech-job-progress"><b>{t('rw_progress', { p: Math.floor(v.frac * 100), d: Number.isFinite(jobEta(S, job, al[ji])) ? jobEta(S, job, al[ji]) : '∞' })}</b>{job.delayed ? <span className="text-warn">{t('rw_delayed')}</span> : null}</div>
           <div className="bar w-full mt-1"><i className="bg-violet" style={{ width: (v.frac * 100).toFixed(1) + '%' }} /></div>
           <div className="text-muted mt-1">{t('rw_teamN', { n: Math.round(al[ji]) })} / {Math.ceil(job.nominal || 1)} · {t('rw_speed', { v: jobSpeed(S, job, al[ji]).toFixed(2) })} · {fmtMoney(job.matSpent || 0)} / {fmtMoney(job.mat || 0)}</div>
@@ -73,8 +72,8 @@ export function TechPanel({ S, L, sel, onSelect }: { S: GameState; L: Layout; se
       ) : null}
       {!inf.done && !job ? (
         <div className="my-2 p-2 rounded-lg border border-line bg-bg2">
-          <div className="text-[10px] uppercase tracking-wide text-muted mb-1">{t('rw_now')}</div>
-          <div className={q.ahead > 0.05 ? 'text-[#ff9a6a] font-semibold' : q.late > 0.05 ? 'text-good' : 'text-muted'}>
+          <div className="caps mb-1">{t('rw_now')}</div>
+          <div className={q.ahead > 0.05 ? 'text-[#ff9a6a] font-semibold' : q.late > 0.05 ? 'text-good' : 'text-muted'} data-tip={q.ahead > 0.05 ? t('rw_ifOnTime', { y: q.H, c: fmtMoney(onTime.total), d: onTime.days }) : undefined}>
             {q.ahead > 0.05
               ? t('rw_ahead', { a: dec(q.ahead.toFixed(1)), tm: f2(q.timeMult), cm: f2(q.costMult), r: Math.round(q.sigma * 128) })
               : q.late > 0.05 ? t('rw_late', { b: dec(q.late.toFixed(1)), tm: f2(q.timeMult), cm: f2(q.costMult) }) : t('rw_ontime')}
@@ -82,12 +81,11 @@ export function TechPanel({ S, L, sel, onSelect }: { S: GameState; L: Layout; se
           {q.known ? <div className="text-good">{t('rw_known')}</div> : null}
           <table className="w-full mt-1.5 text-[12px]">
             <tbody>
-              <tr><td className="text-muted pr-2">{t('rw_cost')}</td><td><b>{fmtMoney(q.total)}</b> <span className="text-muted">({t('rw_costSplit', { l: fmtMoney(q.labor), m: fmtMoney(q.mat) })})</span></td></tr>
+              <tr><td className="text-muted pr-2">{t('rw_cost')}</td><td data-tip={t('rw_costSplit', { l: fmtMoney(q.labor), m: fmtMoney(q.mat) })}><b className="num">{fmtMoney(q.total)}</b></td></tr>
               <tr><td className="text-muted pr-2">{t('rw_time')}</td><td>{t('rw_eta', { d: q.days, a: lo, b: hi })}</td></tr>
               <tr><td className="text-muted pr-2">{t('rw_team')}</td><td>{t('rw_teamN', { n: Math.ceil(q.nominal) })}</td></tr>
             </tbody>
           </table>
-          {q.ahead > 0.05 ? <div className="text-muted mt-1">{t('rw_ifOnTime', { y: q.H, c: fmtMoney(onTime.total), d: onTime.days })}</div> : null}
           {cat === 'node' && q.ahead > 0.05 ? <div className="text-warn mt-1">{t('rw_pioneer', { k: f2(1 + PIONEER_D0 * q.ahead), y: q.H })}</div> : null}
           {reasonTxt ? <div className="text-bad mt-1">{reasonTxt}</div> : null}
           <div className="flex flex-wrap gap-1.5 mt-2">
@@ -96,18 +94,17 @@ export function TechPanel({ S, L, sel, onSelect }: { S: GameState; L: Layout; se
               ? <button className="btn" data-testid="tech-unqueue" onClick={() => run({ t: 'runqueue', cat, id })}>{t('rw_unqueue')}</button>
               : <button className="btn" data-testid="tech-queue" onClick={() => run({ t: 'rqueue', cat, id })}>{t('rw_queueBtn')}</button>}
             {(
-              <button className="btn" data-testid="tech-license" disabled={!inf.canLicense} title={t(cat === 'node' ? 'rw_licHintNode' : 'rw_licHint')} onClick={() => run({ t: 'license', cat, id })}>{t('rw_license', { c: fmtMoney(inf.licFee) })}</button>
+              <button className="btn" data-testid="tech-license" disabled={!inf.canLicense} data-tip={inf.licensable ? t(cat === 'node' ? 'rw_licHintNode' : 'rw_licHint') : t('rw_licAt', { y: dec(inf.licAt.toFixed(1)) })} onClick={() => run({ t: 'license', cat, id })}>{t('rw_license', { c: fmtMoney(inf.licFee) })}</button>
             )}
           </div>
-          <div className="text-muted text-[11px] mt-1">{inf.licensable ? t(cat === 'node' ? 'rw_licHintNode' : 'rw_licHint') : t('rw_licAt', { y: dec(inf.licAt.toFixed(1)) })}</div>
         </div>
       ) : null}
       {(L.reqs.get(sel) || []).length ? (
-        <div className="mt-2"><div className="text-[10px] uppercase tracking-wide text-muted mb-1">{t('rw_needs')}{inf.item.reqAny && inf.item.reqAny.length > 1 ? ' (любое / any)' : ''}</div>
+        <div className="mt-2"><div className="caps mb-1">{t('rw_needs')}{inf.item.reqAny && inf.item.reqAny.length > 1 ? ' (любое / any)' : ''}</div>
           {(L.reqs.get(sel) || []).map((k) => <Chip key={k} S={S} k={k} onSelect={onSelect} />)}</div>
       ) : null}
       {(L.deps.get(sel) || []).length ? (
-        <div className="mt-2"><div className="text-[10px] uppercase tracking-wide text-muted mb-1">{t('rw_unlocks')}</div>
+        <div className="mt-2"><div className="caps mb-1">{t('rw_unlocks')}</div>
           {(L.deps.get(sel) || []).map((k) => <Chip key={k} S={S} k={k} onSelect={onSelect} />)}</div>
       ) : null}
     </div>

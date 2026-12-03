@@ -6,7 +6,10 @@ import { dispatch } from '../game/engine';
 import type { GameState } from '../../types/state';
 import { LineChart } from '../charts/Charts';
 import { Logo } from '../chrome/Logo';
-import { Card } from '../chrome/Kit';
+import { Badge, Card, Seg } from '../chrome/Kit';
+import { useState } from 'react';
+import type { SegmentDef } from '../../data/types';
+import type { Offer } from '../../sim';
 import { colorOf } from '../color';
 import { fail, useShell } from '../game/store';
 import { yearFrac } from '../../sim/calendar';
@@ -25,66 +28,69 @@ export function MarketTab() {
   return (
     <>
       <div className="grid lg:grid-cols-2 gap-3">
-        {segs.map((seg) => {
-          const rows = list.map((o) => ({ o, w: Math.pow(attract(seg, o, yf), SHARP) })).sort((a, b) => b.w - a.w);
-          const W = rows.reduce((a, b) => a + b.w, 0);
-          return (
-            <Card key={seg.id} title={segName(seg.id)}>
-              <p className="text-muted text-[11px]">
-                {t('dailyDemand')} {fmtNum(segDemand(S, seg, yf))} · {t('refBudget')} {fmtMoney(segAnchor(seg, yf))} · {t('targetPerf')}{' '}
-                {fmtPerf(frontier(yf) * seg.perfRel)}
-              </p>
-              <table className="w-full text-xs">
-                <thead>
-                  <tr>
-                    {[t('product'), t('vendor'), t('performance'), t('price'), t('share')].map((h) => (
-                      <th key={h} className="text-left text-muted">
-                        {h}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.slice(0, 10).map((r, i) => (
-                    <tr key={i} className={r.o.owner === 'you' ? 'bg-accent/10' : ''}>
-                      <td>{r.o.owner === 'you' ? r.o.p?.name : r.o.q?.name}</td>
-                      <td>
-                        <i className="inline-block w-2 h-2 rounded-full mr-1" style={{ background: colorOf(S, r.o.owner) }} />
-                        {r.o.owner === 'you' ? t('you') : r.o.r?.name}
-                      </td>
-                      <td>{fmtPerf(r.o.perf)}</td>
-                      <td>{fmtMoney(r.o.price)}</td>
-                      <td>{W > 0 ? fmtPct(r.w / W) : '—'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <WhyShare seg={seg} rows={rows} yf={yf} />
-            </Card>
-          );
-        })}
+        {segs.map((seg) => (
+          <SegCard key={seg.id} S={S} seg={seg} rows={list.map((o) => ({ o, w: Math.pow(attract(seg, o, yf), SHARP) })).sort((a, b) => b.w - a.w)} yf={yf} />
+        ))}
       </div>
       <Rivals S={S} />
       {S.x86 ? <X86Card S={S} onLicense={() => fail(sh, dispatch(S, { t: 'x86' }), bump)} /> : null}
       {S.histRivals ? <Lineups S={S} /> : null}
       <Card title={t('shareHistory')}>
-        <div className="flex gap-1 flex-wrap mb-2">
-          {['all', ...SEGMENTS.map((s) => s.id)].map((k) => (
-            <button
-              key={k}
-              className={'btn ' + (sh.marketSeg === k ? 'primary' : '')}
-              onClick={() => {
-                sh.marketSeg = k;
-                bump();
-              }}
-            >
-              {k === 'all' ? t('allSegments') : segName(k)}
-            </button>
-          ))}
+        <div className="mb-2">
+          <Seg
+            value={sh.marketSeg}
+            onChange={(k) => { sh.marketSeg = k; bump(); }}
+            options={['all', ...SEGMENTS.map((s) => s.id)].map((k) => [k, k === 'all' ? t('allSegments') : segName(k)] as [string, string])}
+          />
         </div>
         <ShareChart S={S} seg={sh.marketSeg} />
       </Card>
     </>
+  );
+}
+
+function SegCard({ S, seg, rows, yf }: { S: GameState; seg: SegmentDef; rows: { o: Offer; w: number }[]; yf: number }) {
+  const [all, setAll] = useState(false);
+  const W = rows.reduce((a, b) => a + b.w, 0);
+  const mine = W > 0 ? rows.filter((r) => r.o.owner === 'you').reduce((a, b) => a + b.w, 0) / W : 0;
+  const shown = all ? rows.slice(0, 15) : rows.slice(0, 5);
+  return (
+    <Card
+      title={segName(seg.id)}
+      className="mb-0"
+      right={<Badge tone={mine > 0.3 ? 'good' : mine > 0 ? 'accent' : 'muted'} tip={t('you')}>{t('you')} {fmtPct(mine)}</Badge>}
+    >
+      <div className="num flex flex-wrap gap-x-4 text-[11px] text-muted mb-1.5">
+        <span data-tip={t('dailyDemand')}>▣ {fmtNum(segDemand(S, seg, yf))}/{t('dayShort')}</span>
+        <span data-tip={t('refBudget')}>$ {fmtMoney(segAnchor(seg, yf))}</span>
+        <span data-tip={t('targetPerf')}>◎ {fmtPerf(frontier(yf) * seg.perfRel)}</span>
+      </div>
+      <div className="flex flex-col gap-0.5">
+        {shown.map((r, i) => {
+          const me = r.o.owner === 'you';
+          const sh = W > 0 ? r.w / W : 0;
+          return (
+            <div key={i} className={'grid grid-cols-[1fr_88px_64px_92px] gap-2 items-center text-[12px] rounded px-2 py-1 ' + (me ? 'bg-accent-tint border border-accent/50' : 'bg-bg2 border border-transparent')}>
+              <span className="truncate">
+                <i className="inline-block w-2 h-2 rounded-full mr-1.5" style={{ background: colorOf(S, r.o.owner) }} />
+                <b className={me ? 'text-accent font-semibold' : 'font-medium'}>{me ? r.o.p?.name : r.o.q?.name}</b>{' '}
+                <span className="text-muted">{me ? t('you') : r.o.r?.name}</span>
+              </span>
+              <span className="num text-right text-ink2">{fmtPerf(r.o.perf)}</span>
+              <span className="num text-right text-ink2">{fmtMoney(r.o.price)}</span>
+              <span className="flex items-center gap-1.5">
+                <span className="flex-1 h-1.5 rounded-full bg-panel overflow-hidden"><i className="block h-full" style={{ width: sh * 100 + '%', background: colorOf(S, r.o.owner) }} /></span>
+                <span className={'num w-11 text-right ' + (me ? 'text-accent' : '')}>{fmtPct(sh)}</span>
+              </span>
+            </div>
+          );
+        })}
+      </div>
+      {rows.length > 5 ? (
+        <button className="btn ghost sm mt-1" onClick={() => setAll(!all)}>{all ? t('showLess') : t('showAll', { n: Math.min(15, rows.length) })}</button>
+      ) : null}
+      <WhyShare seg={seg} rows={rows} yf={yf} />
+    </Card>
   );
 }
 
@@ -93,11 +99,11 @@ function Rivals({ S }: { S: GameState }) {
   return (
     <Card title={t('competitors')}>
       <div className="overflow-x-auto">
-        <table className="w-full text-xs">
+        <table className="tbl">
           <thead>
             <tr>
               {[t('company'), t('cash'), t('valuation'), t('brand'), t('activeProducts'), t('latestProduct')].map((h) => (
-                <th key={h} className="text-left text-muted">
+                <th key={h}>
                   {h}
                 </th>
               ))}

@@ -6,7 +6,8 @@ import {
   initFoundry, isFoundryShortage, lineCost, lineOpex, waferSize,
 } from '../../sim';
 import type { BizModel, FoundryPartnerId } from '../../types/platform';
-import { Card, Kpi, Kpis } from '../chrome/Kit';
+import { Bar, Card, Kpi, Kpis, Tip } from '../chrome/Kit';
+import { Icon } from '../chrome/Icons';
 import { dispatch } from '../game/engine';
 import { ask, fail, useShell } from '../game/store';
 
@@ -30,13 +31,14 @@ export function FactoryTab() {
   return (
     <>
       <Card title={t('bizModelTitle')}>
-        <div className="flex gap-1.5 flex-wrap items-center mb-2">
+        <div className="grid grid-cols-3 gap-2 mb-2">
           {(['idm', 'fabless', 'foundry'] as BizModel[]).map((m) => (
             <button
               key={m}
               type="button"
               data-testid={'biz-' + m}
-              className={'btn text-xs ' + (fd.bizModel === m ? 'primary' : '')}
+              data-tip={t('biz_' + m)}
+              className={'rounded-[10px] border px-3 py-2 text-left cursor-pointer transition-colors ' + (fd.bizModel === m ? 'border-accent bg-accent-tint' : 'border-line bg-bg2 hover:border-line2')}
               onClick={() => {
                 if (m === 'fabless' && S.fab.lines > 0) {
                   const cash = fmtMoney(Math.round(lc * S.fab.lines * 0.65));
@@ -46,7 +48,12 @@ export function FactoryTab() {
                 }
               }}
             >
-              {t('biz_' + m)}
+              <span className="flex items-center gap-2 font-semibold">
+                <Icon name={m === 'fabless' ? 'design' : m === 'foundry' ? 'layers' : 'factory'} size={16} className={fd.bizModel === m ? 'text-accent' : 'text-muted'} />
+                {m === 'idm' ? 'IDM' : m === 'fabless' ? 'Fabless' : 'Foundry'}
+                {fd.bizModel === m ? <Icon name="check" size={14} className="text-accent ml-auto" /> : null}
+              </span>
+              <span className="block text-[11px] text-muted truncate">{t('bizS_' + m)}</span>
             </button>
           ))}
         </div>
@@ -60,7 +67,7 @@ export function FactoryTab() {
             >
               {t('spinoffBtn', { cash: fmtMoney(Math.round(lc * S.fab.lines * 0.65)) })}
             </button>
-            <span className="text-muted text-[11px]">{t('spinoffHint')}</span>
+            <Tip text={t('spinoffHint')} />
           </div>
         ) : null}
         {wsa ? <p className="text-good text-[11px]">✓ {t('wsaActive')}</p> : null}
@@ -113,37 +120,42 @@ export function FactoryTab() {
       </Card>
 
       <Card title={t('waferFab')}>
-        <Kpis>
+        <Kpis min={170}>
           <Kpi label={t('prodLines')} value={isFabless ? `${effLines.toFixed(0)} (foundry)` : S.fab.lines} />
           <Kpi label={t('monthlyCap')} value={fmtNum(capacity(S)) + ' ' + t('wafersMo')} />
-          <Kpi label={t('waferSize')} value={waferSize(S) + ' mm'} />
+          <Kpi label={t('waferSize')} value={waferSize(S) + ' mm'} tip={t('waferNote')} />
           <Kpi label={t('dailyOpex')} value={fmtMoney(isFabless ? 0 : S.fab.lines * lineOpex(S))} />
-          <Kpi label={t('utilization')} value={fmtPct((S.fab.used || 0) / Math.max(1, isFabless ? effLines : S.fab.lines))} />
+          <Kpi
+            label={t('utilization')}
+            value={fmtPct((S.fab.used || 0) / Math.max(1, isFabless ? effLines : S.fab.lines))}
+            sub={<Bar frac={(S.fab.used || 0) / Math.max(1, isFabless ? effLines : S.fab.lines)} tone="green" />}
+          />
           <Kpi label={t('inventoryValue')} value={fmtMoney(S.inventoryValue || 0)} />
         </Kpis>
-        <p className="text-muted text-[11px]">{t('waferNote')}</p>
-        <h3>{t('expand')}</h3>
-        <div className="flex gap-2 items-center flex-wrap">
+        <div className="grid md:grid-cols-2 gap-2 mt-2">
+        <div className="rounded-[10px] border border-line bg-bg2 px-3 py-2 flex gap-2 items-center flex-wrap">
+          <b className="text-[13px] w-full">{t('expand')}</b>
           <span className="text-muted">{t('newLines')}</span>
           <input type="number" min={1} className="field w-16" value={add} onChange={(e) => setAdd(+e.target.value)} />{' '}
           <span className="text-muted">{t('costLbl')}: {fmtMoney(lc * Math.max(0, add | 0))}</span>{' '}
-          <button className="btn primary" onClick={() => fail(sh, dispatch(S, { t: 'expand', n: add }), bump)}>{t('expand')}</button>
+          <button className="btn primary ml-auto" onClick={() => fail(sh, dispatch(S, { t: 'expand', n: add }), bump)}>{t('expand')}</button>
         </div>
-        <h3>{t('sellLines')}</h3>
-        <div className="flex gap-2 items-center flex-wrap">
-          <span className="text-muted">{t('sellLines')}</span>
+        <div className="rounded-[10px] border border-line bg-bg2 px-3 py-2 flex gap-2 items-center flex-wrap">
+          <b className="text-[13px] w-full">{t('sellLines')}</b>
+          <span className="text-muted">{t('newLines')}</span>
           <input type="number" min={1} max={Math.max(1, S.fab.lines)} className="field w-16" value={sell} onChange={(e) => setSell(+e.target.value)} />{' '}
           <span className="text-muted">{t('recoup')}: {fmtMoney(lc * 0.35 * sellClamped)}</span>{' '}
           <button
             type="button"
-            className="btn"
+            className="btn ml-auto"
             data-testid="btn-sell-lines"
             disabled={S.fab.lines <= 0}
             onClick={() => fail(sh, dispatch(S, { t: 'sell', n: sell }), bump)}
           >
             {t('sell')}
           </button>
-          {S.fab.lines === 1 ? <span className="text-muted text-[11px]">{t('sellLastToFabless')}</span> : null}
+          {S.fab.lines === 1 ? <Tip text={t('sellLastToFabless')} /> : null}
+        </div>
         </div>
       </Card>
 
@@ -157,18 +169,16 @@ export function FactoryTab() {
           />
           {t('ipToggle')}
         </label>
-        <p className="text-muted text-[11px] mt-1">
-          {t('ipStats', { n: fd.ipDeals || 0, v: fmtMoney(fd.ipRevenueTotal || 0) })}
-        </p>
+        <p className="num text-muted text-[11px] mt-1 mb-0">{t('ipStats', { n: fd.ipDeals || 0, v: fmtMoney(fd.ipRevenueTotal || 0) })}</p>
       </Card>
 
       <Card title={t('allocation')}>
         <div className="overflow-x-auto">
-          <table className="w-full text-xs">
+          <table className="tbl">
             <thead>
               <tr>
-                {[t('product'), t('lines'), t('stock'), t('salesDay'), t('yield'), t('dpw')].map((h) => (
-                  <th key={h} className="text-left text-muted font-medium py-1">{h}</th>
+                {[t('product'), t('lines'), '', t('stock'), t('salesDay'), t('yield'), t('dpw')].map((h, i) => (
+                  <th key={i}>{h}</th>
                 ))}
               </tr>
             </thead>
@@ -176,9 +186,10 @@ export function FactoryTab() {
               {S.products
                 .filter((p) => p.status === 'sale')
                 .map((p) => (
-                  <tr key={p.id} className="border-t border-line/40">
-                    <td>{p.name}</td>
-                    <td>{p.lines ? p.lines : t('auto') + ' (' + (p.prodLines || 0).toFixed(1) + ')'}</td>
+                  <tr key={p.id}>
+                    <td className="font-medium">{p.name}</td>
+                    <td className="num">{p.lines ? p.lines : t('auto') + ' · ' + (p.prodLines || 0).toFixed(1)}</td>
+                    <td className="w-[22%]"><div className="flex"><Bar frac={(p.prodLines || 0) / Math.max(1, S.fab.used || 1)} /></div></td>
                     <td>{fmtNum(p.stock)}</td>
                     <td>{fmtNum(p.avgSales)}</td>
                     <td>{fmtPct(p.yield)}</td>

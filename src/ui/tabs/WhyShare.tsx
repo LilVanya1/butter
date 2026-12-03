@@ -16,7 +16,7 @@ export function WhyShare({ seg, rows, yf }: { seg: SegmentDef; rows: { o: Offer;
   const ratio = (x: number, y: number) => (y > 0 ? x / y : 1);
   return (
     <details className="mt-1.5 text-[11px]">
-      <summary className="cursor-pointer text-muted">{t('whyShare', { you: mine.o.p?.name || '', them: other.o.q?.name || other.o.p?.name || '' })}</summary>
+      <summary className="cursor-pointer text-accent/90 hover:text-accent" data-tip={t('ws_note')}>{t('whyShare', { you: mine.o.p?.name || '', them: other.o.q?.name || other.o.p?.name || '' })}</summary>
       <table className="w-full mt-1">
         <thead>
           <tr>
@@ -47,7 +47,6 @@ export function WhyShare({ seg, rows, yf }: { seg: SegmentDef; rows: { o: Offer;
           </tr>
         </tbody>
       </table>
-      <p className="text-muted">{t('ws_note')}</p>
     </details>
   );
 }

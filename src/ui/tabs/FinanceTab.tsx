@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { t } from '../../i18n/t';
 import { companyName } from '../../i18n/names';
-import { fmtMoney, fmtNum, interestRate, loanLimit, rivalActive, score, valuation, yearFrac } from '../../sim';
+import { fmtMoney, fmtNum, fmtPct, interestRate, loanLimit, rivalActive, score, valuation, yearFrac } from '../../sim';
 import { dispatch } from '../game/engine';
 import type { GameState } from '../../types/state';
 import { DonutChart, LineChart } from '../charts/Charts';
-import { Card, Kpi, Kpis } from '../chrome/Kit';
+import { Card, Empty, Kpi, Kpis, Seg, Stack } from '../chrome/Kit';
 import { colorOf } from '../color';
 import { fail, useShell } from '../game/store';
 
@@ -17,97 +17,96 @@ export function FinanceTab() {
   const rate = interestRate(S);
   const cats = Object.keys(S.month.expense);
   const [amt, setAmt] = useState(1000000);
+  const recent = S.months.slice(-12).reverse();
+  const exp = last.detail?.expense || {};
+  const expTot = Object.values(exp).reduce((a, b) => a + b, 0) || 1;
+  const topExp = Object.keys(exp).filter((k) => exp[k] > 0).sort((a, b) => exp[b] - exp[a]);
   return (
     <>
-      <Card title={t('finOverview')}>
-        <div className="flex gap-1 mb-2">
-          {(['year', 'five', 'all'] as const).map((k) => (
-            <button
-              key={k}
-              className={'btn ' + (sh.chartRange === k ? 'primary' : '')}
-              onClick={() => {
-                sh.chartRange = k;
-                bump();
-              }}
-            >
-              {t(k === 'year' ? 'lastYear' : k === 'five' ? 'last5' : 'all')}
-            </button>
-          ))}
-        </div>
-        <Kpis>
-          <Kpi label={t('cash')} value={fmtMoney(c.cash)} tone={c.cash < 0 ? 'neg' : undefined} />
-          <Kpi label={t('debt')} value={fmtMoney(c.debt)} />
-          <Kpi label={t('loanLimit')} value={fmtMoney(Math.max(0, loanLimit(S) - c.debt))} />
-          <Kpi label={t('monthIncome')} value={fmtMoney(last.income)} />
-          <Kpi label={t('monthExpense')} value={fmtMoney(last.expense)} />
-          <Kpi label={t('monthlyNet')} value={fmtMoney(last.net)} tone={last.net < 0 ? 'neg' : 'pos'} />
+      <Card
+        title={t('finOverview')}
+        right={
+          <Seg
+            value={sh.chartRange}
+            onChange={(k) => { sh.chartRange = k; bump(); }}
+            options={[['year', t('lastYear')], ['five', t('last5')], ['all', t('all')]]}
+          />
+        }
+      >
+        <Kpis min={150}>
+          <Kpi label={t('cash')} value={fmtMoney(c.cash)} tone={c.cash < 0 ? 'neg' : undefined} sub={`${t('peakCash')} ${fmtMoney(S.stats.peakCash)}`} />
+          <Kpi label={t('debt')} value={fmtMoney(c.debt)} tone={c.debt > 0 ? 'warn' : 'muted'} sub={`${t('loanLimit')} ${fmtMoney(Math.max(0, loanLimit(S) - c.debt))}`} />
+          <Kpi label={t('monthIncome')} value={fmtMoney(last.income)} tone="pos" />
+          <Kpi label={t('monthExpense')} value={fmtMoney(last.expense)} tone="neg" />
+          <Kpi label={t('monthlyNet')} value={(last.net < 0 ? '▼ ' : '▲ ') + fmtMoney(Math.abs(last.net))} tone={last.net < 0 ? 'neg' : 'pos'} sub={last.income > 0 ? `${t('margin')} ${fmtPct(last.net / last.income)}` : undefined} />
+          <Kpi label={t('totalRevenue')} value={fmtMoney(S.stats.totalRevenue)} sub={`${t('cpusSold')} ${fmtNum(S.stats.cpusSold)}`} />
         </Kpis>
-      </Card>
-      <Card title={t('bankLoan')}>
-        <div className="flex gap-2 items-center flex-wrap">
-          <span className="text-muted">{t('amount')}</span>
-          <input type="number" min={0} step={100000} className="field w-[140px]" value={amt} onChange={(e) => setAmt(+e.target.value)} />
-          <button className="btn primary" onClick={() => fail(sh, dispatch(S, { t: 'loan', v: amt }), bump)}>
-            {t('takeLoan')}
-          </button>
-          <button className="btn" onClick={() => fail(sh, dispatch(S, { t: 'repay', v: amt }), bump)}>
-            {t('repay')}
-          </button>
-          <span className="text-muted text-[11px]">
-            {t('dailyInterest', { r: (rate * 100).toFixed(3), y: ((Math.pow(1 + rate, 365) - 1) * 100).toFixed(1) })}
+        <div className="flex gap-2 items-center flex-wrap mt-2 pt-2.5 border-t border-line/70">
+          <b className="text-[13px] mr-1">{t('bankLoan')}</b>
+          <input type="number" min={0} step={100000} className="field w-[140px] num" value={amt} onChange={(e) => setAmt(+e.target.value)} />
+          <button className="btn primary" onClick={() => fail(sh, dispatch(S, { t: 'loan', v: amt }), bump)}>{t('takeLoan')}</button>
+          <button className="btn" onClick={() => fail(sh, dispatch(S, { t: 'repay', v: amt }), bump)}>{t('repay')}</button>
+          <span className="chip border-line text-muted num" data-tip={t('dailyInterest', { r: (rate * 100).toFixed(3), y: ((Math.pow(1 + rate, 365) - 1) * 100).toFixed(1) })}>
+            APR {((Math.pow(1 + rate, 365) - 1) * 100).toFixed(1)}%
           </span>
         </div>
       </Card>
-      <Card title={t('pnl')}>
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs whitespace-nowrap">
+      <div className="grid xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-3">
+        <Card title={t('pnl')} className="mb-0">
+          <table className="tbl">
             <thead>
               <tr>
-                <th className="text-left text-muted">{t('month')}</th>
-                <th className="text-left text-muted">{t('income')}</th>
-                {cats.map((k) => (
-                  <th key={k} className="text-left text-muted">
-                    {t('x_' + k)}
-                  </th>
-                ))}
-                <th className="text-left text-muted">{t('net')}</th>
+                <th>{t('month')}</th>
+                <th className="text-right!">{t('income')}</th>
+                <th className="text-right!">{t('monthExpense')}</th>
+                <th className="text-right!">{t('net')}</th>
+                <th className="w-[38%]">{t('fin_struct')}</th>
               </tr>
             </thead>
             <tbody>
-              {S.months
-                .slice(-12)
-                .reverse()
-                .map((m, i) => (
+              {recent.map((m, i) => {
+                const ex = m.detail?.expense || {};
+                return (
                   <tr key={i}>
+                    <td className="num text-muted">{m.y}/{String(m.m).padStart(2, '0')}</td>
+                    <td className="num text-right text-good">{fmtMoney(m.income)}</td>
+                    <td className="num text-right text-ink2">{fmtMoney(m.expense)}</td>
+                    <td className={'num text-right ' + (m.net < 0 ? 'text-bad' : 'text-good')}>{m.net < 0 ? '▼' : '▲'} {fmtMoney(Math.abs(m.net))}</td>
                     <td>
-                      {m.y}/{m.m}
+                      <Stack parts={cats.map((k) => ({ v: ex[k] || 0, color: catColor(k), label: t('x_' + k) + ' ' + fmtMoney(ex[k] || 0) }))} />
                     </td>
-                    <td className="text-good">{fmtMoney(m.income)}</td>
-                    {cats.map((k) => (
-                      <td key={k}>{m.detail?.expense[k] ? fmtMoney(m.detail.expense[k]) : '—'}</td>
-                    ))}
-                    <td className={m.net < 0 ? 'text-bad' : 'text-good'}>{fmtMoney(m.net)}</td>
                   </tr>
-                ))}
+                );
+              })}
             </tbody>
           </table>
-        </div>
-      </Card>
-      <Card title={t('cumStats')}>
-        <Kpis>
-          <Kpi label={t('cpusDeveloped')} value={S.stats.cpusDeveloped} />
-          <Kpi label={t('cpusSold')} value={fmtNum(S.stats.cpusSold)} />
-          <Kpi label={t('totalRevenue')} value={fmtMoney(S.stats.totalRevenue)} />
-          <Kpi label={t('peakCash')} value={fmtMoney(S.stats.peakCash)} />
-          <Kpi label={t('valuation')} value={fmtMoney(valuation(S))} />
-          <Kpi label={t('score')} value={fmtNum(score(S))} />
-        </Kpis>
-      </Card>
-      <Card title={t('charts')}>
+          {!recent.length ? <Empty>{t('noData')}</Empty> : null}
+        </Card>
+        <Card title={t('fin_expLast')} className="mb-0">
+          <div className="flex flex-col gap-1">
+            {topExp.map((k) => (
+              <div key={k} className="grid grid-cols-[minmax(0,1fr)_90px_44px] gap-2 items-center text-[12px]">
+                <span className="truncate flex items-center gap-1.5"><i className="w-2 h-2 rounded-sm inline-block" style={{ background: catColor(k) }} />{t('x_' + k)}</span>
+                <span className="num text-right">{fmtMoney(exp[k])}</span>
+                <span className="num text-right text-muted">{fmtPct(exp[k] / expTot)}</span>
+              </div>
+            ))}
+            {!topExp.length ? <Empty>{t('noData')}</Empty> : null}
+          </div>
+        </Card>
+      </div>
+      <Card title={t('charts')} className="mt-3" right={<span className="num text-[11px] text-muted">{t('cpusDeveloped')}: {S.stats.cpusDeveloped} · {t('score')}: {fmtNum(score(S))} · {t('valuation')}: {fmtMoney(valuation(S))}</span>}>
         <Charts S={S} range={sh.chartRange} />
       </Card>
     </>
   );
+}
+
+const CAT_COLORS = ['#4ea1ff', '#a78bfa', '#22c3a6', '#f5b942', '#ff8a65', '#3ddc84', '#ff5d5d', '#9fe6ff', '#c2cedf', '#e879f9', '#facc15', '#60a5fa', '#34d399', '#fb7185'];
+const catIdx: Record<string, number> = {};
+function catColor(k: string) {
+  if (catIdx[k] === undefined) catIdx[k] = Object.keys(catIdx).length;
+  return CAT_COLORS[catIdx[k] % CAT_COLORS.length];
 }
 
 function Charts({ S, range }: { S: GameState; range: 'year' | 'five' | 'all' }) {
@@ -116,7 +115,7 @@ function Charts({ S, range }: { S: GameState; range: 'year' | 'five' | 'all' }) 
   const fx = (x: number) => String(Math.floor(x));
   const one = (key: 'cash' | 'val' | 'rev' | 'score', color: string) => (
     <div key={key} className="bg-bg2 border border-line rounded-lg p-2">
-      <h4 className="text-muted text-xs">{t('ch_' + key)}</h4>
+      <h4 className="caps m-0 mb-1">{t('ch_' + key)}</h4>
       <LineChart
         series={[{ label: '', color, fill: true, data: H.map((h) => [yearFrac(h.day), h[key]] as [number, number]) }]}
         fmtY={key === 'score' ? fmtNum : fmtMoney}
@@ -135,7 +134,7 @@ function Charts({ S, range }: { S: GameState; range: 'year' | 'five' | 'all' }) 
       {one('rev', '#f5b942')}
       {one('score', '#c084fc')}
       <div className="bg-bg2 border border-line rounded-lg p-2">
-        <h4 className="text-muted text-xs">{t('ch_valShare')}</h4>
+        <h4 className="caps m-0 mb-1">{t('ch_valShare')}</h4>
         <DonutChart
           items={ids.map((id) => ({
             label: id === 'you' ? t('you') : companyName(S, id),
@@ -146,7 +145,7 @@ function Charts({ S, range }: { S: GameState; range: 'year' | 'five' | 'all' }) 
         />
       </div>
       <div className="bg-bg2 border border-line rounded-lg p-2">
-        <h4 className="text-muted text-xs">{t('ch_valShareHist')}</h4>
+        <h4 className="caps m-0 mb-1">{t('ch_valShareHist')}</h4>
         <LineChart
           tall
           yMin={0}

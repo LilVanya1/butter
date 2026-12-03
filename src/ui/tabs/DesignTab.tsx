@@ -1,30 +1,22 @@
-
-import { t } from '../../i18n/t';
-import { Card, } from '../chrome/Kit';
-import { useShell, } from '../game/store';
-import { launch } from '../design/draft';
+import { useShell } from '../game/store';
 import { DesignSpecForm } from '../design/DesignSpecForm';
 import { PlatformPanel } from '../design/PlatformPanel';
 import { DesignEstimate } from '../design/DesignEstimate';
 import { designCtx } from '../design/context';
 
+/** 0.0.5b: two-column master screen — spec + platform on the left, sticky result panel on the right. */
 export function DesignTab() {
   const { sh, bump } = useShell('month');
   const c = designCtx(sh, bump);
-  const { S, d, e } = c;
   return (
-    <>
-      <DesignSpecForm c={c} />
-      <PlatformPanel c={c} />
-      <DesignEstimate c={c} />
-      <Card>
-        <div className="flex justify-end gap-2 items-center">
-          <span className="text-muted text-[11px]">{t('designTip')}</span>
-          <button className="btn primary big" data-testid="design-start" disabled={e.errors.length > 0} onClick={() => launch(sh, S, d, bump)}>
-            {t('startDesign')}
-          </button>
-        </div>
-      </Card>
-    </>
+    <div className="grid grid-cols-[minmax(0,1fr)_380px] max-[1100px]:grid-cols-1 gap-3 items-start">
+      <div className="flex flex-col gap-3 min-w-0">
+        <DesignSpecForm c={c} />
+        <PlatformPanel c={c} />
+      </div>
+      <div className="sticky top-0 min-w-0">
+        <DesignEstimate c={c} />
+      </div>
+    </div>
   );
 }

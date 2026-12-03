@@ -12,7 +12,7 @@ export function PlatformPanel({ c }: { c: DesignCtx }) {
   const y = gameYear(S);
   const cur = pf.sockets.find((x) => x.id === (d.socketId || pf.defaultSocketId));
   return (
-    <Card title={t('plt_cardTitle')}>
+    <Card title={t('plt_cardTitle')} className="mb-0">
       <div className="flex gap-2 flex-wrap items-center text-xs">
         <span className="text-muted">{t('socketLabel')}</span>
         <select
@@ -55,7 +55,10 @@ export function PlatformPanel({ c }: { c: DesignCtx }) {
       </div>
       <div className="flex flex-col gap-2 text-xs mt-2 pt-2 border-t border-line">
         <label className="flex items-center justify-between gap-2 flex-wrap">
-          <span>{t('sdkBudgetLbl')}: <b>{fmtMoney(pf.sdkBudget)}</b></span>
+          <span>
+            {t('sdkBudgetLbl')}: <b className="num">{fmtMoney(pf.sdkBudget)}</b>{' '}
+            <span className="chip border-accent/50 text-accent num ml-1" data-tip={t('toolchainMult', { m: toolchainMult(S).toFixed(2) })}>×{toolchainMult(S).toFixed(2)}</span>
+          </span>
           <input
             type="range"
             data-testid="sdk-budget-slider"
@@ -64,10 +67,9 @@ export function PlatformPanel({ c }: { c: DesignCtx }) {
             step={250_000}
             value={pf.sdkBudget}
             onChange={(e) => fail(sh, dispatch(S, { t: 'sdkBudget', v: +e.target.value }), bump)}
-            className="w-56"
+            className="w-56 accent-[#22c3a6]"
           />
         </label>
-        <div className="text-muted">{t('toolchainMult', { m: toolchainMult(S).toFixed(2) })}</div>
         <label className="flex gap-2 items-center">
           <input
             type="checkbox"

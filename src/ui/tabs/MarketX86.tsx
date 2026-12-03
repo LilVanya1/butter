@@ -26,7 +26,7 @@ export function X86Card({ S, onLicense }: { S: GameState; onLicense: () => void 
           })}
         </p>
       ) : null}
-      <table className="w-full text-xs">
+      <table className="tbl">
         <tbody>
           {X86_ROUTES.map((r) => {
             const st = (X.failed || []).includes(r.id) ? (
