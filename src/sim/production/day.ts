@@ -14,8 +14,11 @@ export function productionDay(S: GameState): void {
   const perLineDay = WAFERS_PER_LINE_MONTH / 30;
   const active = S.products.filter((p) => p.status === 'sale' || p.status === 'contract');
   active.forEach((p) => { p.prodLines = 0; });
+  const reserved = (pid: number) => (S.contracts?.active || [])
+    .reduce((sum, c) => sum + (c.status === 'active' && c.productId === pid ? c.lines || 0 : 0), 0);
   active.forEach((p) => {
-    if (p.lines > 0) { const n = Math.min(p.lines, linesFree); p.prodLines = n; linesFree -= n; }
+    const fixed = p.lines + reserved(p.id);
+    if (fixed > 0) { const n = Math.min(fixed, linesFree); p.prodLines = n; linesFree -= n; }
   });
   const autos = active.filter((p) => p.lines === 0);
   const need = autos.map((p) => {
@@ -24,12 +27,12 @@ export function productionDay(S: GameState): void {
       .reduce((sum, ac) => sum + Math.min(ac.unitsTotal / Math.max(1, ac.durationDays), Math.max(0, ac.unitsTotal - ac.unitsDelivered)), 0);
     const target = Math.max(p.avgSales * 60, cDaily * 30, 5);
     const deficit = Math.max(0, target - p.stock);
-    return deficit / Math.max(1e-9, p.dpw * p.yield) / perLineDay / 20;
+    return Math.max(0, deficit / Math.max(1e-9, p.dpw * p.yield) / perLineDay / 20 - (p.prodLines || 0));
   });
   const totalNeed = need.reduce((a, b) => a + b, 0);
   if (totalNeed > 0) {
     const scale = Math.min(1, linesFree / totalNeed);
-    autos.forEach((p, i) => { p.prodLines = need[i] * scale; });
+    autos.forEach((p, i) => { p.prodLines = (p.prodLines || 0) + need[i] * scale; });
   }
   const isFabless = S.foundry?.bizModel === 'fabless';
   let used = 0;

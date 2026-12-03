@@ -18,6 +18,7 @@ export function newsText(_S: GameState, n: NewsItem): string {
     return a ? t('nw_fun_ach', { name: a[4] + ' ' + a[en() ? 1 : 0] }) : '';
   }
   if (n.k === 'flavour') return FLAVOUR[getLang() === 'en' ? 'en' : 'ru'][Number(p.i)] || '';
+  if (p.titleRu !== undefined && !en()) p.title = p.titleRu;
   if (p.cat && p.id) p.name = techName(String(p.cat), String(p.id));
   if (n.k.indexOf('campaign') === 0 && p.id) p.name = mktName(String(p.id));
   return t('nw_' + n.k, p);

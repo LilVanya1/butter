@@ -9,9 +9,8 @@ import { waferSize } from '../economy/fab';
 import { planDesign, startDesign } from '../projects/actions';
 import { bestPrice } from '../market/price';
 import { effectiveFoundryLines } from '../foundry/actions';
-import { setLines } from '../products/actions';
 import { news } from '../tick/news';
-import { fmtMoney } from '../format';
+import { fmtMoney, fmtNum } from '../format';
 import { eligibleProductsForTender, eligibleProjectsForTender, evaluateBid, isExclusiveContractKind, resolveBidTargetEval } from './eval';
 import { ensureClient, initContracts, nextContractId } from './init';
 
@@ -54,7 +53,6 @@ export function contractOnLaunch(S: GameState, p: Project, prod: Product): void 
   prod.contractId = bound[0].id;
   for (const c of bound) {
     c.productId = prod.id;
-    if (c.lines && c.lines > 0 && prod.lines === 0) setLines(S, prod.id, c.lines);
     if (isExclusiveContractKind(c.kind)) prod.status = 'contract';
     if (c.kind === 'second_source') grantSecondSource(S, c, prod);
   }
@@ -66,8 +64,9 @@ export function setContractLines(S: GameState, cid: number, v: number): void {
   if (!c) return;
   const cap = Math.floor(effectiveFoundryLines(S));
   const lines = Math.max(0, Math.min(cap, Math.round(+v || 0)));
+  // Lines reserved for a contract are added on top of the product's own retail lines (see productionDay),
+  // so one serial chip can serve retail and several OEM contracts without one setting overwriting another.
   c.lines = lines;
-  if (c.productId !== undefined) setLines(S, c.productId, lines);
 }
 
 export function breachContract(S: GameState, cid: number, reason: 'breached' | 'abandoned'): { ok: boolean; penalty: number } {
@@ -85,8 +84,8 @@ export function breachContract(S: GameState, cid: number, reason: 'breached' | '
   if (c.productId !== undefined) {
     const prod = S.products.find((x) => x.id === c.productId);
     if (prod) {
-      if (prod.status === 'contract') prod.status = 'disc';
       const stillBound = cs.active.find((x) => x.status === 'active' && x.id !== c.id && x.productId === prod.id);
+      if (prod.status === 'contract' && !stillBound) prod.status = 'disc';
       prod.contractId = stillBound ? stillBound.id : undefined;
     }
   }
@@ -98,7 +97,7 @@ export function breachContract(S: GameState, cid: number, reason: 'breached' | '
     }
   }
   archiveContract(S, c);
-  news(S, 'contract_breach', { client: c.clientName, title: c.titleEn, cost: fmtMoney(penalty) }, 'bad');
+  news(S, 'contract_breach', { client: c.clientName, title: c.titleEn, titleRu: c.titleRu, cost: fmtMoney(penalty) }, 'bad');
   return { ok: true, penalty };
 }
 
@@ -141,7 +140,7 @@ export function bidContract(S: GameState, bid: ContractBidInput): { ok: boolean;
     const cl = ensureClient(S, tender.clientId, tender.clientName);
     cl.rep = clamp(cl.rep - 2, 0, 100);
     news(S, 'contract_lost', {
-      client: tender.clientName, title: tender.titleEn,
+      client: tender.clientName, title: tender.titleEn, titleRu: tender.titleRu,
       rival: scored.bestChipName ? `${tender.winnerName} (${scored.bestChipName})` : tender.winnerName,
     }, 'warn');
     return { ok: true, won: false };
@@ -226,6 +225,6 @@ export function bidContract(S: GameState, bid: ContractBidInput): { ok: boolean;
   cl.won++;
   cl.rep = clamp(cl.rep + 4, 0, 100);
   cs.active.push(active);
-  news(S, 'contract_won', { client: tender.clientName, title: tender.titleEn, units: `${Math.round(tender.unitsTotal / 1e6)}M` }, 'good');
+  news(S, 'contract_won', { client: tender.clientName, title: tender.titleEn, titleRu: tender.titleRu, units: fmtNum(tender.unitsTotal) }, 'good');
   return { ok: true, won: true, contractId: cid };
 }

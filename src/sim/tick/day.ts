@@ -1,3 +1,4 @@
+import { boundToContract } from '../products/actions';
 import { FLAVOUR } from '../../data/world';
 import type { GameState } from '../../types/state';
 import type { SimEvent } from '../../types/events';
@@ -30,7 +31,7 @@ function tick(S: GameState): void {
   if (c.debt > 0) spend(S, 'interest', c.debt * interestRate(S));
   S.products.forEach((p) => {
     if (p.status === 'sale' && p.noSaleDays > 120 && S.day - p.launch > 180) {
-      p.status = 'disc';
+      p.status = boundToContract(S, p.id) ? 'contract' : 'disc';
       news(S, 'auto_retire', { name: p.name }, 'warn');
     }
   });

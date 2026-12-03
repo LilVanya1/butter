@@ -1,4 +1,4 @@
-import { CONTRACT_ARCHIVE_LIMIT, CONTRACT_CLIENTS, HIST_TENDERS, TENDER_MAX_OPEN } from '../../data/contracts';
+import { CONTRACT_ARCHIVE_LIMIT, CONTRACT_CLIENTS, HIST_TENDERS, PROC_DESC, PROC_TITLE, TENDER_MAX_OPEN } from '../../data/contracts';
 import { hasSanctionsCrisis } from '../../data/crises';
 import { DEMAND } from '../../data/demand';
 import { segById } from '../../data/lookup';
@@ -22,6 +22,8 @@ function spawnHistTenders(S: GameState, yf: number): void {
   for (const h of HIST_TENDERS) {
     if (yf < h.yearOpen || cs.firedHist.includes(h.id)) continue;
     cs.firedHist.push(h.id);
+    // A save from an older version may meet a tender added later whose window has long closed: skip it, no anachronism.
+    if (yf > h.yearOpen + h.windowDays / 365) continue;
     const cl = ensureClient(S, h.clientId);
     const tender: Tender = {
       id: nextContractId(S),
@@ -46,9 +48,11 @@ function spawnHistTenders(S: GameState, yf: number): void {
       status: 'open',
     };
     cs.tenders.unshift(tender);
-    news(S, 'tender_open', { client: tender.clientName, title: tender.titleEn }, 'info');
+    news(S, 'tender_open', { client: tender.clientName, title: tender.titleEn, titleRu: tender.titleRu }, 'info');
   }
 }
+
+
 
 function spawnProcTender(S: GameState, yf: number): void {
   const cs = initContracts(S);
@@ -64,7 +68,6 @@ function spawnProcTender(S: GameState, yf: number): void {
     : pool[Math.floor(contractHash(S, S.day + 7) * pool.length)];
   const clDef = CONTRACT_CLIENTS[cid];
   const cl = ensureClient(S, cid, clDef.nameEn);
-  const fr = frontier(yf);
   const h = contractHash(S, S.day + 13);
 
   let kind: ContractKind = 'fixed';
@@ -72,16 +75,21 @@ function spawnProcTender(S: GameState, yf: number): void {
   else if (cid === 'cloud_dc') kind = yf >= 2014 && h > 0.45 ? 'semi_custom' : (h > 0.65 ? 'exclusive' : 'fixed');
   else if (cid === 'oem_pc' && h > 0.72) kind = 'exclusive';
 
-  const scale = cid === 'aerospace' ? 0.45 : cid === 'industrial' || cid === 'automotors' ? 0.35 : cid === 'cloud_dc' ? 0.7 : 0.6;
-  const minPerf = Math.max(0.05, +(fr * scale * (0.8 + 0.35 * h)).toPrecision(3));
+  // Embedded / auto / space buy proven silicon 8–10 years behind the frontier (GM 1998 ECU ≈ MPC555 ≈ 50 MIPS vs a
+  // Pentium II; RAD750 2001 ≈ PowerPC 750 1997). PC OEMs buy mainstream (≈45% of the flagship), cloud buys near the top.
+  const lag = cid === 'aerospace' ? 10 : cid === 'automotors' ? 8 : cid === 'industrial' ? 9 : 0;
+  const scale = cid === 'aerospace' ? 0.7 : cid === 'industrial' || cid === 'automotors' ? 0.6 : cid === 'cloud_dc' ? 0.7 : 0.45;
+  const minPerf = yf - lag < 1972 ? 0.05 : Math.max(0.05, +(frontier(yf - lag) * scale * (0.8 + 0.35 * h)).toPrecision(3));
   const segRef = segById(cid === 'aerospace' ? 'high' : cid === 'cloud_dc' ? 'server' : cid === 'oem_pc' ? 'mid' : 'emb');
+  const embPow = yf < 2000 ? 3.4 : yf < 2010 ? 5 : 10;
   const maxPower = cid === 'aerospace'
-    ? Math.max(2, +(Math.max(1.5, segById('emb').powHalf * 0.7)).toPrecision(2))
+    ? (yf < 2000 ? 2.8 : 5)
     : cid === 'industrial' || cid === 'automotors'
-      ? Math.max(2, +(Math.max(1.5, segRef.powHalf * 0.85)).toPrecision(2))
+      ? embPow
       : cid === 'cloud_dc'
-        ? Math.max(35, Math.round(segRef.powHalf * 0.95))
-        : Math.max(3, Math.round(Math.max(3, segRef.powHalf * 0.9)));
+        ? Math.round(logInterp([[1995, 40], [2005, 110], [2015, 150], [2022, 240], [2030, 280]], yf))
+        // Mainstream desktop TDP by era: 386 ≈ 3 W, Pentium ≈ 15 W, P4 ≈ 90 W, then flat around 65–125 W.
+        : Math.max(3, Math.round(logInterp([[1971, 3], [1990, 6], [1995, 16], [2000, 38], [2005, 90], [2030, 105]], yf)));
   const anchor = segAnchor(segRef, yf);
   const maxPrice = Math.max(18, Math.round(
     cid === 'aerospace' ? anchor * (1.25 + 0.35 * h)
@@ -91,14 +99,18 @@ function spawnProcTender(S: GameState, yf: number): void {
   ));
   const durationDays = cid === 'aerospace' || cid === 'automotors' ? 1825 : 1460;
   const worldDay = logInterp(DEMAND, yf);
-  const shareW = cid === 'aerospace'
-    ? 0.015 + h * 0.025
-    : cid === 'cloud_dc'
-      ? 0.04 + h * 0.07
-      : cid === 'industrial' || cid === 'automotors'
-        ? 0.07 + h * 0.11
-        : 0.09 + h * 0.14;
-  const unitsTotal = Math.max(5_000, Math.round((worldDay * durationDays * shareW) / 1000) * 1000);
+  // Share of world CPU demand one customer takes over the contract: GM ≈ 2–5%, a PC OEM (Compaq/Dell) ≈ 3–7%,
+  // a hyperscaler ≈ 1–3%, an industrial group ≈ 0.4–1.2%. Space buys thousands, not millions.
+  const shareW = cid === 'cloud_dc'
+    ? 0.01 + h * 0.02
+    : cid === 'automotors'
+      ? 0.02 + h * 0.03
+      : cid === 'industrial'
+        ? 0.004 + h * 0.008
+        : 0.03 + h * 0.04;
+  const unitsTotal = cid === 'aerospace'
+    ? Math.round((5_000 + h * 55_000) / 1000) * 1000
+    : Math.max(5_000, Math.round((worldDay * durationDays * shareW) / 1000) * 1000);
   const devDays = yf < 1978 ? 320 : yf < 1985 ? 450 : yf < 2000 ? 680 : 880;
 
   const tender: Tender = {
@@ -106,10 +118,10 @@ function spawnProcTender(S: GameState, yf: number): void {
     clientId: cid,
     clientName: cl.name,
     kind,
-    titleRu: `${clDef.nameRu}: заказ ${Math.floor(yf)} г.`,
-    titleEn: `${clDef.nameEn} Supply ${Math.floor(yf)}`,
-    descRu: kind === 'cost_plus' ? 'Контракт с гарантированной маржой на малую серию.' : 'Процедурный OEM-тендер на крупную поставку процессоров.',
-    descEn: kind === 'cost_plus' ? 'Low-volume guaranteed-margin supply contract.' : 'Procedural multi-year processor supply tender.',
+    titleRu: `${PROC_TITLE[cid]?.[0] || 'Поставка процессоров'}, ${Math.floor(yf)} г.`,
+    titleEn: `${PROC_TITLE[cid]?.[1] || 'Processor supply'} ${Math.floor(yf)}`,
+    descRu: PROC_DESC[cid]?.[0] || 'Многолетняя поставка процессоров.',
+    descEn: PROC_DESC[cid]?.[1] || 'Multi-year processor supply.',
     yearOpen: yf,
     openDay: S.day,
     expiresDay: S.day + 420,
@@ -122,7 +134,7 @@ function spawnProcTender(S: GameState, yf: number): void {
       maxTemp: cid === 'aerospace' ? 68 : 82,
       maxPrice,
       pkgClass: cid === 'cloud_dc' ? 'server' : cid === 'industrial' || cid === 'automotors' ? 'compact' : 'any',
-      needFpu: yf >= 1992 && cid !== 'industrial',
+      needFpu: (cid === 'oem_pc' && yf >= 1992) || cid === 'cloud_dc' || (cid === 'aerospace' && yf >= 1996) || (cid === 'automotors' && yf >= 2008),
       minCores: cid === 'cloud_dc' && yf >= 2006 ? 4 : undefined,
     },
     costPlusMargin: kind === 'cost_plus' ? 0.3 : undefined,
@@ -147,18 +159,18 @@ function finishContract(S: GameState, c: ActiveContract): void {
     cl.rep = clamp(cl.rep - 15, 0, 100);
     cl.failed++;
     c.status = 'breached';
-    news(S, 'contract_breach', { client: c.clientName, title: c.titleEn, cost: fmtMoney(fine) }, 'bad');
+    news(S, 'contract_breach', { client: c.clientName, title: c.titleEn, titleRu: c.titleRu, cost: fmtMoney(fine) }, 'bad');
   } else {
     cl.rep = clamp(cl.rep + 12, 0, 100);
     c.status = 'completed';
     unlock(S, 'contract_done');
-    news(S, 'contract_done', { client: c.clientName, title: c.titleEn }, 'good');
+    news(S, 'contract_done', { client: c.clientName, title: c.titleEn, titleRu: c.titleRu }, 'good');
   }
   if (c.productId !== undefined) {
     const p = S.products.find((x) => x.id === c.productId);
     if (p) {
-      if (p.status === 'contract') p.status = 'disc';
       const stillBound = cs.active.find((x) => x.status === 'active' && x.id !== c.id && x.productId === p.id);
+      if (p.status === 'contract' && !stillBound) p.status = 'disc';
       p.contractId = stillBound ? stillBound.id : undefined;
     }
   }
@@ -193,7 +205,7 @@ function awardRivalTender(S: GameState, t: Tender): void {
     });
   }
   news(S, 'contract_lost', {
-    client: t.clientName, title: t.titleEn, rival: `${top.rivalName} (${top.chipName})`,
+    client: t.clientName, title: t.titleEn, titleRu: t.titleRu, rival: `${top.rivalName} (${top.chipName})`,
   }, 'rival');
 }
 
@@ -239,7 +251,7 @@ export function contractsDay(S: GameState, yf = gameYf(S)): void {
         if (c.lateDays === 1) {
           const cl = ensureClient(S, c.clientId, c.clientName);
           cl.rep = clamp(cl.rep - 5, 0, 100);
-          news(S, 'contract_late', { client: c.clientName, title: c.titleEn }, 'warn');
+          news(S, 'contract_late', { client: c.clientName, title: c.titleEn, titleRu: c.titleRu }, 'warn');
         }
         const dailyFine = c.unitsTotal * c.unitPrice * 0.0004 * (c.strictSla ? 1.5 : 1);
         spend(S, 'contract_penalty', dailyFine);

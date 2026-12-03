@@ -176,9 +176,13 @@ describe('ContractsTab & Negotiation Modal UI integration', () => {
     while ((bridge.state()?.projects.length || 0) > 0) await bridge.step(10);
     const prod = S.products.find((p) => p.id === active[0].productId)!;
     expect(prod).toBeDefined();
-    expect(prod.lines).toBe(3);
+    // Contract reservation is added on top of the product's own (retail) lines.
+    await bridge.step(1);
+    expect(prod.prodLines).toBeGreaterThanOrEqual(3);
 
     fireEvent.change(screen.getByTestId(`contract-lines-${cid}`), { target: { value: '5' } });
-    expect(prod.lines).toBe(5);
+    expect(active[0].lines).toBe(5);
+    await bridge.step(1);
+    expect(prod.prodLines).toBeGreaterThanOrEqual(5);
   });
 });

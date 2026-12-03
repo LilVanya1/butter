@@ -315,16 +315,19 @@ describe('Phase 1 contracts, tenders, semi-custom, second-source, and anti-explo
     const ac = H.contracts!.active.find((x) => x.id === cid)!;
     expect(ac.lines).toBe(3);
 
-    // Fast-forward past launch -> prod.lines inherits reserved 3 lines even with S.fab.lines === 0
+    // Fast-forward past launch -> the 3 reserved lines produce for the contract chip even with S.fab.lines === 0
     while (ac.productId === undefined) step(H, 5);
     const prod = H.products.find((p) => p.id === ac.productId)!;
     expect(prod).toBeDefined();
     expect(H.fab.lines).toBe(0);
-    expect(prod.lines).toBe(3);
+    step(H, 1);
+    expect(prod.prodLines).toBeGreaterThanOrEqual(3);
 
-    // Post-launch adjustment via setContractLines & command updates prod.lines cleanly
+    // Post-launch adjustment: reservation is per contract and adds on top of the product's own lines
     setContractLines(H, cid, 4);
-    expect(prod.lines).toBe(4);
+    expect(ac.lines).toBe(4);
+    step(H, 1);
+    expect(prod.prodLines).toBeGreaterThanOrEqual(4);
 
     // Fast-forward to 1989 for Sega Genesis (1988), then 1995 for Sony PlayStation (1994)
     fastForwardToYear(H, 1989);

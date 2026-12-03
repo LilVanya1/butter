@@ -17,14 +17,19 @@ export function setLines(S: GameState, id: number, n: number): void {
   if (p) p.lines = Math.max(0, Math.min(cap, Math.round(+n || 0)));
 }
 
+/** A chip still owed to an OEM contract leaves the shelf but keeps being made for the customer. */
+export function boundToContract(S: GameState, id: number): boolean {
+  return (S.contracts?.active || []).some((c) => c.status === 'active' && c.productId === id);
+}
+
 export function discontinue(S: GameState, id: number): void {
   const p = prodById(S, id);
-  if (p && p.status === 'sale') { p.status = 'disc'; news(S, 'discontinued', { name: p.name }); }
+  if (p && p.status === 'sale') { p.status = boundToContract(S, id) ? 'contract' : 'disc'; news(S, 'discontinued', { name: p.name }); }
 }
 
 export function resume(S: GameState, id: number): void {
   const p = prodById(S, id);
-  if (p && p.status === 'disc') { p.status = 'sale'; p.noSaleDays = 0; news(S, 'resumed', { name: p.name }); }
+  if (p && (p.status === 'disc' || (p.status === 'contract' && !(S.contracts?.active || []).some((c) => c.status === 'active' && c.productId === id && (c.kind === 'exclusive' || c.kind === 'semi_custom'))))) { p.status = 'sale'; p.noSaleDays = 0; news(S, 'resumed', { name: p.name }); }
 }
 
 export function deleteProduct(S: GameState, id: number): void {

@@ -130,9 +130,9 @@ export function ContractsTab() {
                     }}
                   />
                   <span className="text-muted">
-                    / {capLines}{' '}
+                    {t('ct_linesOf', { n: capLines })}{' '}
                     {linkedProd
-                      ? t('linesHint', { e: (linkedProd.prodLines || 0).toFixed(1) })
+                      ? t('ct_linesHint', { p: linkedProd.name, e: (linkedProd.prodLines || 0).toFixed(1) })
                       : t('ct_linesReserved', { v: curLines })}
                   </span>
                 </div>
@@ -168,7 +168,7 @@ export function ContractsTab() {
             {cs.history.slice(0, 8).map((h) => (
               <div key={'h-' + h.id} className="flex justify-between">
                 <span>{h.clientName} · {lang === 'ru' ? h.titleRu : h.titleEn}</span>
-                <span className={h.status === 'completed' ? 'text-good' : 'text-bad'}>{h.status}</span>
+                <span className={h.status === 'completed' ? 'text-good' : 'text-bad'}>{t('ct_st_' + h.status)}</span>
               </div>
             ))}
             {cs.tenders.filter((x) => x.status === 'awarded_rival').slice(0, 6).map((x) => (

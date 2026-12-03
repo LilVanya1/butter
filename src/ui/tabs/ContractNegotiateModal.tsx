@@ -3,7 +3,7 @@ import { getLang } from '../../i18n/lang';
 import { t } from '../../i18n/t';
 import {
   defaultSpec, eligibleProductsForTender, eligibleProjectsForTender, evalDesign, evaluateBid,
-  fmtMoney, fmtPerf, gameYf, pkgMatchesClass, planDesign, waferSize,
+  fmtMoney, fmtNum, fmtPerf, gameYf, pkgMatchesClass, planDesign, specFitsReq, waferSize,
 } from '../../sim';
 import type { ContractBidInput, Tender } from '../../types/contracts';
 import type { DesignSpec } from '../../types/design';
@@ -23,7 +23,12 @@ export function ContractNegotiateModal({
   const { sh, bump } = useShell();
   const liveS = sh.S || S;
   const lang = getLang();
-  const prods = eligibleProductsForTender(liveS, tender);
+  // Released chips that already meet the spec come first (cheapest to make on top), then the rest by speed.
+  const yf0 = gameYf(liveS), w0 = waferSize(liveS);
+  const prods = eligibleProductsForTender(liveS, tender)
+    .map((p) => { const e = evalDesign(p.spec, yf0, w0); return { p, fit: specFitsReq(p.spec, e, tender.req).ok, cost: e.unitCost }; })
+    .sort((a, b) => (a.fit === b.fit ? (a.fit ? a.cost - b.cost : b.p.perf - a.p.perf) : a.fit ? -1 : 1))
+    .map((x) => x.p);
   const projs = eligibleProjectsForTender(liveS, tender);
   const draft: DesignSpec = sh.draft ? { ...sh.draft } : { ...defaultSpec(liveS) };
   if (tender.req.needFpu && liveS.researched.feat.fpu) draft.fpu = true;
@@ -84,7 +89,7 @@ export function ContractNegotiateModal({
             </select>
             {targetType === 'product' && prods.length ? (
               <select className="field" data-testid="bid-product-select" value={selProd?.id || ''} onChange={(e) => setTargetId(+e.target.value)}>
-                {prods.map((p) => <option key={p.id} value={p.id}>{p.name} ({fmtPerf(p.perf)}, {p.power.toFixed(0)}W)</option>)}
+                {prods.map((p) => <option key={p.id} value={p.id}>{p.name} ({fmtPerf(p.perf)}, {p.power < 10 ? p.power.toFixed(1) : p.power.toFixed(0)} W, {fmtMoney(p.unitCost)})</option>)}
               </select>
             ) : null}
             {targetType === 'project' && projs.length ? (
@@ -141,6 +146,15 @@ export function ContractNegotiateModal({
           {res ? (
             <div className="bg-bg2 border border-line rounded p-2">
               <div>{t('ct_bidScore', { sc: res.score.toFixed(2), th: res.threshold.toFixed(2) })}</div>
+              {specEval ? (() => {
+                const price = tender.kind === 'cost_plus' ? specEval.unitCost * (1 + (tender.costPlusMargin || 0.25)) : unitPrice;
+                const m = price - specEval.unitCost;
+                return (
+                  <div className="text-[11px] mt-0.5" data-testid="bid-economics">
+                    {t('ct_bidEcon', { cost: fmtMoney(specEval.unitCost), m: Math.round((m / Math.max(0.01, price)) * 100), rev: fmtMoney(price * tender.unitsTotal), pr: fmtMoney(m * tender.unitsTotal), u: fmtNum(tender.unitsTotal / Math.max(1, tender.durationDays)) })}
+                  </div>
+                );
+              })() : null}
               <div className="text-[11px] text-muted mt-0.5" data-testid="bid-rival-list">
                 {res.rivalBids.length
                   ? t('ct_rivalBids', { list: res.rivalBids.slice(0, 3).map((b) => `${b.rivalName} ${b.chipName} (${fmtMoney(b.unitPrice)} · ${b.score.toFixed(2)})`).join(' · ') })

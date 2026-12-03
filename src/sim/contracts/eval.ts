@@ -114,7 +114,7 @@ function rivalFitsCapabilities(r: Rival, q: RivalProduct, req: TenderReq, yf: nu
 function scoreRivalOffer(r: Rival, perf: number, power: number, unitPrice: number, req: TenderReq, ready: boolean): number {
   const pScore = clamp(req.maxPrice / Math.max(1, unitPrice), 0.7, 1.3);
   const techFit = Math.min(1.3, perf / Math.max(0.01, req.minPerf))
-    * (1 - 0.12 * Math.max(0, power / Math.max(0.1, req.maxPower) - 0.85));
+    * Math.max(0.2, 1 - 0.12 * Math.max(0, power / Math.max(0.1, req.maxPower) - 0.85));
   return 0.45 * pScore + 0.35 * techFit + 0.14 * (r.brand / 100) + (ready ? 0.04 : -0.04);
 }
 
@@ -190,7 +190,7 @@ export function evaluateBid(S: GameState, tender: Tender, spec: DesignSpec, eval
     : clamp(bid.unitPrice, tender.req.maxPrice * 0.85, tender.req.maxPrice * 1.15);
   const priceScore = clamp(tender.req.maxPrice / Math.max(1, effPrice), 0.7, 1.3);
   const techFit = Math.min(1.3, evalRes.perf / Math.max(0.01, tender.req.minPerf))
-    * (1 - 0.12 * Math.max(0, evalRes.power / Math.max(0.1, tender.req.maxPower) - 0.85));
+    * Math.max(0.2, 1 - 0.12 * Math.max(0, evalRes.power / Math.max(0.1, tender.req.maxPower) - 0.85));
   const nreShare = clamp(bid.nreShare, 0, tender.maxNreShare);
   const readyBonus = bid.targetType === 'product' && (tender.kind === 'fixed' || tender.kind === 'second_source') ? 0.04 : 0;
   const score = 0.45 * priceScore + 0.35 * techFit + 0.2 * (cl.rep / 100) - nreShare * 0.12 + (bid.strictSla ? 0.05 : 0) + readyBonus;
