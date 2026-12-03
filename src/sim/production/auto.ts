@@ -34,9 +34,40 @@ function behind(S: GameState, c: ActiveContract): boolean {
   return c.unitsDelivered < 0.9 * c.unitsTotal * Math.min(1, el / Math.max(1, c.durationDays));
 }
 
+type Raw = Slice & { backlog?: number; leftDays?: number; quota?: number };
+
+/** Spend existing warehouse stock on slices (must-contracts first, then by margin) so a fully covered contract asks for 0 lines. */
+function applyStock(p: Product, raw: Raw[]): Slice[] {
+  const slices = sorted(raw);
+  let stock = Math.max(0, p.stock);
+  for (const s of slices) {
+    if (s.kind === 'contract') {
+      const rem = s.backlog || 0;
+      const take = Math.min(stock, rem);
+      stock -= take;
+      const leftRem = rem - take;
+      if (leftRem <= 1e-9) {
+        s.units = 0;
+        s.why = 'saturated';
+      } else {
+        const left = s.leftDays || 30;
+        const quota = s.quota || 0;
+        s.units = Math.min(leftRem, Math.max(quota, leftRem / left) * 1.05);
+      }
+    } else {
+      const want = TUNE.cover * Math.max(0, s.units);
+      const take = Math.min(stock, want);
+      stock -= take;
+      const refill = (want - take) / 20;
+      s.units = Math.max(0, s.units - (s.units > 0 ? take / TUNE.cover : 0)) + refill;
+    }
+  }
+  return slices;
+}
+
 export function chipSlices(S: GameState, p: Product): Slice[] {
   const rl = royaltyRate(S) + (S.x86?.licensed && S.x86.royalty ? S.x86.royalty : 0);
-  const out: Slice[] = [];
+  const out: Raw[] = [];
   if (p.status === 'sale') {
     const m = p.price * (1 - rl) - p.unitCost;
     const d = Math.max(0, p.avgSales);
@@ -54,30 +85,20 @@ export function chipSlices(S: GameState, p: Product): Slice[] {
     const price = c.kind === 'cost_plus' ? p.unitCost * (1 + (c.costPlusMargin || 0.25)) : c.unitPrice;
     // premium: avoided breach fee + reputation, and no sales-organisation overhead on direct deals
     const premium = price * (TUNE.penalty * (c.strictSla ? 1.5 : 1) + TUNE.rep + OVERHEAD_SHARE * DIRECT_OVERHEAD_EXEMPT);
-    out.push({ kind: 'contract', id: c.id, units: need, margin: price * (1 - rl) - p.unitCost + premium, base: price * (1 - rl) - p.unitCost, must: behind(S, c), lines: 0, why: 'profit' });
+    out.push({ kind: 'contract', id: c.id, units: need, margin: price * (1 - rl) - p.unitCost + premium, base: price * (1 - rl) - p.unitCost, must: behind(S, c), lines: 0, why: 'profit', backlog: rem, leftDays: left, quota });
   }
-  return out;
+  return applyStock(p, out);
 }
 
 /** Order: mandatory contracts first, then by margin per unit. */
-function sorted(sl: Slice[]): Slice[] {
+function sorted<T extends Slice>(sl: T[]): T[] {
   return sl.slice().sort((a, b) => (a.must === b.must ? b.margin - a.margin : a.must ? -1 : 1));
 }
 
-/** Share of the chip's slices that its stock does not already cover (aim: ~60 days of cover). */
-function flowFactor(p: Product, D: number): number {
-  if (D <= 0) return 0;
-  return Math.min(4, Math.max(0, (D + (TUNE.cover * D - p.stock) / 20) / D));
-}
-
 export function planAuto(S: GameState, free: number, pinnedLines: (p: Product) => number): ChipPlan[] {
-  const plans: ChipPlan[] = S.products.filter(open).map((p) => {
-    const raw = chipSlices(S, p);
-    const D = raw.reduce((a, s) => a + s.units, 0);
-    const f = flowFactor(p, D);
-    const slices = sorted(raw).map((s) => ({ ...s, units: s.units * f }));
-    return { p, perLine: perLineGood(p), slices, auto: 0 };
-  });
+  const plans: ChipPlan[] = S.products.filter(open).map((p) => ({
+    p, perLine: perLineGood(p), slices: chipSlices(S, p), auto: 0,
+  }));
   // pinned lines serve the best slices first
   const cursor = new Map<number, number>();
   for (const pl of plans) {

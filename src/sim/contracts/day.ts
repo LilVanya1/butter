@@ -172,8 +172,16 @@ function finishContract(S: GameState, c: ActiveContract): void {
     const p = S.products.find((x) => x.id === c.productId);
     if (p) {
       const stillBound = cs.active.find((x) => x.status === 'active' && x.id !== c.id && x.productId === p.id);
-      if (p.status === 'contract' && !stillBound) p.status = 'disc';
-      p.contractId = stillBound ? stillBound.id : undefined;
+      if (!stillBound) {
+        p.contractId = undefined;
+        if (p.status === 'contract') {
+          // Exclusive custom leftover stays off the shelf (user can resume). OEM leftover goes back to retail.
+          const custom = c.kind === 'exclusive' || c.kind === 'semi_custom';
+          p.status = custom ? 'disc' : 'sale';
+          p.noSaleDays = 0;
+          if (custom && p.stock > 0) p.retailHold = true;
+        }
+      } else p.contractId = stillBound.id;
     }
   }
   cs.active = cs.active.filter((x) => x.id !== c.id);
@@ -273,15 +281,15 @@ export function contractsDay(S: GameState, yf = gameYf(S)): void {
     }
 
     if (prod.status === 'sale' || prod.status === 'contract') {
-      const quota = c.unitsTotal / Math.max(1, c.durationDays);
-      // Contracts on one serial chip split its stock pro rata to their quotas instead of first-come-first-served.
+      const rem = Math.max(0, c.unitsTotal - c.unitsDelivered);
+      // Ship from the warehouse first, ahead of the daily quota: leftover stock from retail (or overproduction)
+      // can close the contract in one day. Several contracts on one SKU split the stock pro rata to remaining units.
       if (!shareOf.has(prod.id)) {
-        const demand = cs.active.reduce((a, x) => a + (x.status === 'active' && x.productId === prod.id ? Math.min(x.unitsTotal / Math.max(1, x.durationDays), Math.max(0, x.unitsTotal - x.unitsDelivered)) : 0), 0);
+        const demand = cs.active.reduce((a, x) => a + (x.status === 'active' && x.productId === prod.id ? Math.max(0, x.unitsTotal - x.unitsDelivered) : 0), 0);
         shareOf.set(prod.id, demand > prod.stock && demand > 0 ? prod.stock / demand : 1);
       }
       const share = shareOf.get(prod.id) || 0;
-      const rem = Math.max(0, c.unitsTotal - c.unitsDelivered);
-      const ship = Math.min(prod.stock, quota * share, rem);
+      const ship = Math.min(prod.stock, rem * share, rem);
       if (ship > 0) {
         const unitPrice = c.kind === 'cost_plus' ? prod.unitCost * (1 + (c.costPlusMargin || 0.25)) : c.unitPrice;
         const rev = ship * unitPrice;

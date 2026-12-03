@@ -15,6 +15,7 @@ import { initRegulators } from '../regulators/actions';
 import { FEATS } from '../../data/features';
 import { MEMGENS } from '../../data/memgen';
 import { PROCS } from '../../data/process';
+import { repairProductFlags } from '../products/actions';
 
 /**
  * 0.0.2b (format 3 → 4): new research categories. A 0.0.1b company implicitly had era memory, on-chip caches
@@ -114,6 +115,7 @@ export function deserialize(json: string | { app?: string; format?: number; vers
   // 0.0.3b/0.0.4b: keep achievement state; drop joke fields and pending scandals
   if (!S.fun) S.fun = achInit();
   migrateFun(S);
+  repairProductFlags(S);
   S.history = S.history || [];
   S.shareHist = S.shareHist || [];
   S.segStats = S.segStats || {};

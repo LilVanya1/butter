@@ -31,10 +31,10 @@ export function productionDay(S: GameState): void {
     plans.forEach((pl) => { pl.p.prodLines = (pl.p.prodLines || 0) + pl.auto; });
   }
   const need = (isLegacyAuto() ? autos : []).map((p) => {
-    const cDaily = (S.contracts?.active || [])
+    const cRem = (S.contracts?.active || [])
       .filter((x) => x.status === 'active' && x.productId === p.id)
-      .reduce((sum, ac) => sum + Math.min(ac.unitsTotal / Math.max(1, ac.durationDays), Math.max(0, ac.unitsTotal - ac.unitsDelivered)), 0);
-    const target = Math.max(p.avgSales * 60, cDaily * 30, 5);
+      .reduce((sum, ac) => sum + Math.max(0, ac.unitsTotal - ac.unitsDelivered), 0);
+    const target = p.status === 'sale' ? Math.max(p.avgSales * 60, cRem, 5) : cRem;
     const deficit = Math.max(0, target - p.stock);
     return Math.max(0, deficit / Math.max(1e-9, p.dpw * p.yield) / perLineDay / 20 - (p.prodLines || 0));
   });

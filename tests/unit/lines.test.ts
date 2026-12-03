@@ -61,7 +61,7 @@ describe('line allocation (one pool)', () => {
     const prod = S.products.find((p: any) => p.id === a.productId);
     dispatch(S, { t: 'contractLines', cid: a.id, v: 1 });
     step(S, 1);
-    const low = prod.prodLines;
+    const _low = prod.prodLines;
     dispatch(S, { t: 'contractLines', cid: a.id, v: 9 });
     step(S, 1);
     expect(prod.prodLines).toBeGreaterThanOrEqual(9);
@@ -72,18 +72,18 @@ describe('line allocation (one pool)', () => {
     expect(Number.isFinite(tot)).toBe(true);
   });
 
-  it('contracts on one chip split its stock by quota', () => {
+  it('contracts on one chip split its stock by remaining units', () => {
     const S = load();
     const [a, b] = ctr(S);
     b.productId = a.productId;
     const prod = S.products.find((p: any) => p.id === a.productId);
-    const qa = a.unitsTotal / a.durationDays, qb = b.unitsTotal / b.durationDays;
-    prod.stock = (qa + qb) / 2;
+    const ra = a.unitsTotal - a.unitsDelivered, rb = b.unitsTotal - b.unitsDelivered;
+    prod.stock = (ra + rb) / 2;
     prod.status = 'contract';
     const da = a.unitsDelivered, db = b.unitsDelivered;
     S.fab.lines = 0; // no new production this day
     step(S, 1);
     const sa = a.unitsDelivered - da, sb = b.unitsDelivered - db;
-    expect(sa / sb).toBeCloseTo(qa / qb, 1);
+    expect(sa / sb).toBeCloseTo(ra / rb, 1);
   });
 });

@@ -25,8 +25,9 @@ function tick(S: GameState): void {
   worldDay(S, dt, yf);
   progressDay(S);
   productionDay(S);
-  marketDay(S, yf);
+  // Contracts take warehouse stock first (including leftover retail stock); leftover can then sell at retail.
   contractsDay(S, yf);
+  marketDay(S, yf);
   rivalsDay(S, yf);
   if (c.debt > 0) spend(S, 'interest', c.debt * interestRate(S));
   S.products.forEach((p) => {

@@ -5,7 +5,7 @@ import { activeSegments } from '../../data/segments';
 import { segName, techName } from '../../i18n/names';
 import { nodeById, transById } from '../../data/lookup';
 import { t } from '../../i18n/t';
-import { bestPrice, dateOf, fmtFreq, fmtMoney, fmtNum, fmtPct, fmtPerf, gameYear, gameYf, lineEconomics, maxFreq, maxLinesFor } from '../../sim';
+import { bestPrice, canSellRetail, dateOf, exclusiveBound, fmtFreq, fmtMoney, fmtNum, fmtPct, fmtPerf, gameYear, gameYf, lineEconomics, maxFreq, maxLinesFor } from '../../sim';
 import { dispatch } from '../game/engine';
 import type { GameState, Product } from '../../types/state';
 import { Bar, Card, Empty, Seg, Stack, Tip } from '../chrome/Kit';
@@ -112,14 +112,18 @@ function ProductCard({
           <span className="num text-muted text-[11px]">{dateOf(p.launch).y} · {t('age', { y: y - dateOf(p.launch).y })}</span>
         </div>
         <div className="flex gap-1 items-center">
-          <input
-            className="field w-[84px] num h-7"
-            disabled={p.status === 'recalled'}
-            value={price}
-            onChange={(e) => setP(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter') applyPrice(); }}
-          />
-          <button className="btn h-7" disabled={p.status === 'recalled'} onClick={applyPrice}>{t('set')}</button>
+          {canSellRetail(S, p) ? (
+            <>
+              <input
+                className="field w-[84px] num h-7"
+                disabled={p.status === 'recalled'}
+                value={price}
+                onChange={(e) => setP(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter') applyPrice(); }}
+              />
+              <button className="btn h-7" disabled={p.status === 'recalled'} onClick={applyPrice}>{t('set')}</button>
+            </>
+          ) : null}
           {p.status === 'sale' ? (
             <button className="btn h-7 w-8 px-0" data-tip={t('optPrice')} onClick={() => { dispatch(S, { t: 'price', pid: p.id, v: bestPrice(S, p, p.price) }); onChange(); }}>
               <Icon name="bulb" size={15} className="text-warn" />
@@ -137,8 +141,8 @@ function ProductCard({
             <button className="btn h-7 w-8 px-0" data-tip={t('discontinue')} onClick={() => { dispatch(S, { t: 'disc', pid: p.id }); onChange(); }}>
               <Icon name="stop" size={14} />
             </button>
-          ) : p.status === 'disc' ? (
-            <button className="btn h-7" onClick={() => { dispatch(S, { t: 'resume', pid: p.id }); onChange(); }}>{t('resume')}</button>
+          ) : p.status === 'disc' || p.retailHold || (p.status === 'contract' && !exclusiveBound(S, p.id)) ? (
+            <button className="btn h-7" data-testid={'prod-resume-' + p.id} onClick={() => { dispatch(S, { t: 'resume', pid: p.id }); onChange(); }}>{p.status === 'contract' || p.retailHold ? t('resumeRetail') : t('resume')}</button>
           ) : null}
           {!active ? (
             <button className="btn danger h-7 w-8 px-0" data-tip={t('confirmDelete', { name: p.name })} onClick={() => askFn(t('confirmDelete', { name: p.name }), () => { dispatch(S, { t: 'delete', pid: p.id }); onChange(); })}>

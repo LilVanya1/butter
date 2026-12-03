@@ -114,6 +114,8 @@ export interface Product {
   dayUnits?: number;
   segWant?: Record<string, number>;
   contractId?: number;
+  /** After an exclusive/semi-custom deal ends, leftover stock stays off the shelf until the player releases it. */
+  retailHold?: boolean;
 }
 
 export interface RivalProduct {

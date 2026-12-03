@@ -100,6 +100,7 @@ export function startDesign(S: GameState, spec: DesignSpec): { ok: boolean; reas
   const p: Project = {
     id: S.nextId++, name, brand: (spec.brand || '').trim(), spec: JSON.parse(JSON.stringify(spec)) as DesignSpec, est: e,
     progress: 0, days: e.rdDays, invest: 1, spent: 0, baseDaily: e.rdCost / e.rdDays, started: S.day,
+    contractId: undefined,
   };
   S.projects.push(p);
   news(S, 'design_start', { name, days: e.rdDays, cost: fmtMoney(e.rdCost) });

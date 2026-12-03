@@ -167,7 +167,7 @@ function alertList(S: GameState): [string, string][] {
 }
 
 const BADGE_TONE: Record<string, string> = {
-  sale: 'good', contract: 'violet', disc: 'muted', oos: 'warn', classic: 'blue', legendary: 'warn', recalled: 'bad', hot2: 'bad', hot3: 'bad',
+  sale: 'good', contract: 'violet', contract_retail: 'violet', contract_only: 'violet', disc: 'muted', oos: 'warn', classic: 'blue', legendary: 'warn', recalled: 'bad', hot2: 'bad', hot3: 'bad',
 };
 export function Badges({ S, p }: { S: GameState; p: Product }) {
   return (

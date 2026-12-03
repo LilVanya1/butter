@@ -46,9 +46,10 @@ export function grantSecondSource(S: GameState, c: ActiveContract, prod: Product
 }
 
 export function contractOnLaunch(S: GameState, p: Project, prod: Product): void {
-  if (!p.contractId) return;
+  // Only contracts awarded to THIS project in the negotiation modal. A derivative must not inherit
+  // the parent's contractId / status, and must not steal the parent's binding.
   const cs = initContracts(S);
-  const bound = cs.active.filter((x) => x.status === 'active' && (x.id === p.contractId || x.projectId === p.id));
+  const bound = cs.active.filter((x) => x.status === 'active' && x.projectId === p.id);
   if (!bound.length) return;
   prod.contractId = bound[0].id;
   for (const c of bound) {
@@ -82,8 +83,15 @@ export function breachContract(S: GameState, cid: number, reason: 'breached' | '
     const prod = S.products.find((x) => x.id === c.productId);
     if (prod) {
       const stillBound = cs.active.find((x) => x.status === 'active' && x.id !== c.id && x.productId === prod.id);
-      if (prod.status === 'contract' && !stillBound) prod.status = 'disc';
-      prod.contractId = stillBound ? stillBound.id : undefined;
+      if (!stillBound) {
+        prod.contractId = undefined;
+        if (prod.status === 'contract') {
+          const custom = c.kind === 'exclusive' || c.kind === 'semi_custom';
+          prod.status = custom ? 'disc' : 'sale';
+          prod.noSaleDays = 0;
+          if (custom && prod.stock > 0) prod.retailHold = true;
+        }
+      } else prod.contractId = stillBound.id;
     }
   }
   if (c.projectId !== undefined) {

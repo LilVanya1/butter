@@ -18,7 +18,7 @@ export { startDesign, setInvest, cancelProject, planDesign, isDerivative, nodeAv
 export { dispatch, replay, canReplay, commandKey } from './commands';
 export { appealVec, memLag, featErrors } from './design/features';
 export { designSpeed } from './tick/progress';
-export { setPrice, setLines, discontinue, resume, deleteProduct, badges, prodById } from './products/actions';
+export { setPrice, setLines, discontinue, resume, deleteProduct, badges, prodById, boundToContract, exclusiveBound, canSellRetail, contractRemaining, repairProductFlags } from './products/actions';
 export { startCampaign, campaignCost } from './marketing/actions';
 export { expandFab, sellFab } from './factory/actions';
 export { takeLoan, repayLoan } from './finance/actions';

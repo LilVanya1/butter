@@ -7,6 +7,7 @@ import { histNonX86, x86Mult, x86Share } from '../x86/bonus';
 import { rivalEco, rivalEmb } from '../rivals/init';
 import { appealVec } from '../design/features';
 import { pkgChassisFit, socketAppealMult, toolchainMult } from '../platform/actions';
+import { canSellRetail } from '../products/actions';
 
 export interface SpecOfferFactors {
   fx: Record<string, number>;
@@ -84,8 +85,9 @@ export function offers(S: GameState, yf = gameYf(S)): Offer[] {
   const list: Offer[] = [];
   const boost = S.campaign ? S.campaign.boost : 0;
   S.products.forEach((p) => {
-    if (p.status === 'recalled' || p.status === 'contract') return;
+    if (p.status === 'recalled' || !canSellRetail(S, p)) return;
     if (p.status === 'disc' && p.stock < 1) return;
+    if (p.status === 'contract' && p.stock < 1) return;
     const f = specOfferFactors(S, p.spec, p.id, yf);
     list.push({
       owner: 'you', p, perf: p.perf, price: p.price, power: p.power, temp: p.temp, brand: S.company.brand,

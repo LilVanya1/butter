@@ -1,3 +1,4 @@
+import { isExclusiveContractKind } from '../contracts/eval';
 import type { GameState, Product } from '../../types/state';
 import { clampLines } from '../production/alloc';
 import { news } from '../tick/news';
@@ -21,6 +22,37 @@ export function boundToContract(S: GameState, id: number): boolean {
   return (S.contracts?.active || []).some((c) => c.status === 'active' && c.productId === id);
 }
 
+export function exclusiveBound(S: GameState, id: number): boolean {
+  return (S.contracts?.active || []).some((c) => c.status === 'active' && c.productId === id && isExclusiveContractKind(c.kind));
+}
+
+/** Remaining units still owed on this SKU (all active contracts combined). */
+export function contractRemaining(S: GameState, id: number): number {
+  return (S.contracts?.active || []).reduce((a, c) => a + (c.status === 'active' && c.productId === id ? Math.max(0, c.unitsTotal - c.unitsDelivered) : 0), 0);
+}
+
+export function canSellRetail(S: GameState, p: Product): boolean {
+  if (p.status === 'recalled' || p.retailHold) return false;
+  if (p.status === 'sale' || p.status === 'disc') return true;
+  // Non-exclusive contract SKUs may sell leftover stock once contracts have taken their share.
+  if (p.status === 'contract') return !exclusiveBound(S, p.id);
+  return false;
+}
+
+/** On load: a 'contract' flag with no binding is a leftover from a derivative or a finished deal. */
+export function repairProductFlags(S: GameState): void {
+  const bound = new Set((S.contracts?.active || []).filter((c) => c.status === 'active' && c.productId !== undefined).map((c) => c.productId as number));
+  for (const p of S.products) {
+    if (p.status === 'contract' && !bound.has(p.id)) {
+      p.status = 'sale';
+      p.contractId = undefined;
+      p.noSaleDays = 0;
+    }
+  }
+  const ids = S.products.map((p) => p.id).concat(S.projects.map((p) => p.id));
+  if (ids.length) S.nextId = Math.max(S.nextId || 1, ...ids) + 1;
+}
+
 export function discontinue(S: GameState, id: number): void {
   const p = prodById(S, id);
   if (p && p.status === 'sale') { p.status = boundToContract(S, id) ? 'contract' : 'disc'; news(S, 'discontinued', { name: p.name }); }
@@ -28,7 +60,10 @@ export function discontinue(S: GameState, id: number): void {
 
 export function resume(S: GameState, id: number): void {
   const p = prodById(S, id);
-  if (p && (p.status === 'disc' || (p.status === 'contract' && !(S.contracts?.active || []).some((c) => c.status === 'active' && c.productId === id && (c.kind === 'exclusive' || c.kind === 'semi_custom'))))) { p.status = 'sale'; p.noSaleDays = 0; news(S, 'resumed', { name: p.name }); }
+  if (p && (p.status === 'disc' || p.retailHold || (p.status === 'contract' && !exclusiveBound(S, id)))) {
+    p.status = 'sale'; p.noSaleDays = 0; p.retailHold = false;
+    news(S, 'resumed', { name: p.name });
+  }
 }
 
 export function deleteProduct(S: GameState, id: number): void {
@@ -38,7 +73,10 @@ export function deleteProduct(S: GameState, id: number): void {
 
 export function badges(S: GameState, p: Product): string[] {
   const b: string[] = [];
+  const bound = boundToContract(S, p.id);
   if (p.status === 'recalled') b.push('recalled');
+  else if (p.status === 'contract' && exclusiveBound(S, p.id)) b.push('contract_only');
+  else if (bound && (p.status === 'sale' || p.status === 'contract')) b.push('contract_retail');
   else if (p.status === 'contract') b.push('contract');
   else if (p.status === 'disc') b.push('disc');
   else if (p.stock < 1 && p.avgSales > 0.5) b.push('oos');
