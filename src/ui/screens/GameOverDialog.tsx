@@ -47,7 +47,7 @@ export function GameOverDialog() {
             <Kpi key={k} label={k} value={v} />
           ))}
         </Kpis>
-        <table className="w-full text-xs">
+        <table className="tbl">
           <tbody>
             {ranking.map((r, i) => (
               <tr key={r.id} className={r.id === 'you' ? 'bg-accent/10' : ''}>

@@ -5,6 +5,7 @@ import { fmtDate } from '../../sim/calendar';
 import { fmtMoney } from '../../sim/format';
 import { ask, bootGame, pushToast, safeLoad, type Shell } from '../game/store';
 import { Box } from '../chrome/Modal';
+import { Icon } from '../chrome/Icons';
 
 export function Saves({ sh, bump }: { sh: Shell; bump: () => void }) {
   const rows = [];
@@ -122,7 +123,7 @@ function Slot({ n, sh, bump }: { n: number; sh: Shell; bump: () => void }) {
               bump();
             }}
           >
-            🗑
+            <Icon name="trash" size={14} />
           </button>
         ) : null}
       </div>
