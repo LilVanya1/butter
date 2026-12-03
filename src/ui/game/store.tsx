@@ -100,7 +100,7 @@ function fresh(): Shell {
     block: false,
     toasts: [],
     log: [],
-    logOpen: true,
+    logOpen: false,
     achSeen: 0,
     nid: 1,
     ping: () => {},

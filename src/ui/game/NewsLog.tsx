@@ -1,21 +1,47 @@
-// Bottom news ticker and toasts.
+// Bottom event ticker (36 px collapsed / 168 px open) and toasts. Every line carries a symbol as well as a colour.
+import { t } from '../../i18n/t';
 import { fmtDate } from '../../sim';
+import { Icon } from '../chrome/Icons';
 import { useShell } from './store';
+
+export const SYM: Record<string, string> = {
+  good: '✓', bad: '!', warn: '!', rival: '◆', world: '●', chronicle: '★', report: '▲', flavour: '·', tip: '›',
+};
+const TONES: Record<string, string> = {
+  good: 'text-good', bad: 'text-bad', warn: 'text-warn', rival: 'text-[#b9c7ff]', world: 'text-[#9fe6ff]',
+  chronicle: 'text-[#f3d9a4]', report: 'text-violet', flavour: 'text-muted', tip: 'text-accent',
+};
+export const toneOf = (k: string) => TONES[k] || 'text-ink2';
 
 export function NewsLog() {
   const { sh, bump } = useShell();
+  const last = sh.log[sh.log.length - 1];
+  const toggle = () => { sh.logOpen = !sh.logOpen; bump(); };
   return (
-    <aside className={'relative border-t border-line bg-[#090d14]/95 overflow-y-auto ' + (sh.logOpen ? 'h-28' : 'h-6 overflow-hidden')}>
-      <button className="btn sticky top-0 float-right m-1 text-[11px] py-0" onClick={() => { sh.logOpen = !sh.logOpen; bump(); }}>
-        {sh.logOpen ? '▾' : '▴'}
+    <aside className={'relative shrink-0 border-t border-line bg-bg2 ' + (sh.logOpen ? 'h-[168px]' : 'h-9')} data-testid="ticker">
+      <button className="btn sm absolute right-2 top-1.5 z-10" data-testid="log-toggle" onClick={toggle}>
+        <Icon name={sh.logOpen ? 'chevDown' : 'chevUp'} size={13} />
+        {sh.logOpen ? t('log_close') : t('log_open', { n: sh.log.length })}
       </button>
-      <ul className="font-mono text-[11px] px-3 py-1 list-none m-0">
-        {sh.log.map((n, i) => (
-          <li key={i} className={tone(n.t)}>
-            [{fmtDate(n.day)}] {n.text}
-          </li>
-        ))}
-      </ul>
+      {sh.logOpen ? (
+        <ul className="font-mono text-[11px] leading-[18px] px-3 py-1.5 pr-36 list-none m-0 h-full overflow-y-auto flex flex-col-reverse">
+          {sh.log.slice().reverse().map((n, i) => (
+            <li key={sh.log.length - i} className={toneOf(n.t)}>
+              <span className="text-muted">[{fmtDate(n.day)}]</span> {SYM[n.t] || '·'} {n.text}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="font-mono text-[11px] h-full flex items-center px-3 pr-36 truncate cursor-pointer" onClick={toggle}>
+          {last ? (
+            <span className={'truncate ' + toneOf(last.t)}>
+              <span className="text-muted">[{fmtDate(last.day)}]</span> {SYM[last.t] || '·'} {last.text}
+            </span>
+          ) : (
+            <span className="text-muted">{t('log_empty')}</span>
+          )}
+        </div>
+      )}
     </aside>
   );
 }
@@ -23,28 +49,21 @@ export function NewsLog() {
 export function Toasts() {
   const { sh } = useShell();
   return (
-    <div className="fixed top-24 right-3 z-50 flex flex-col gap-1.5">
+    <div className="fixed top-[66px] right-3 z-50 flex flex-col gap-1.5">
       {sh.toasts.map((x) => (
-        <div key={x.id} className={'max-w-[340px] rounded-lg border px-3 py-2 shadow-lg ' + toastCls(x.cls)}>
-          {x.text}
+        <div key={x.id} className={'max-w-[360px] rounded-lg border px-3 py-2 text-[12px] font-medium shadow-[0_8px_24px_rgba(0,0,0,0.45)] ' + toastCls(x.cls)}>
+          {TSYM[x.cls] || '★'} {x.text}
         </div>
       ))}
     </div>
   );
 }
 
-const TONES: Record<string, string> = {
-  good: 'text-[#a6f3c8]', bad: 'text-[#ffb0b0]', warn: 'text-[#ffd98a]', rival: 'text-[#b9c7ff]', world: 'text-[#9fe6ff]',
-  chronicle: 'text-[#f3d9a4]', report: 'text-[#e7c6ff]', flavour: 'text-[#8d9ab0] italic', tip: 'text-[#7ff0d8]', fun: 'text-[#ffb3e6]',
-};
-function tone(t: string) {
-  return TONES[t] || '';
-}
-
+const TSYM: Record<string, string> = { good: '✓', bad: '!', warn: '!', muted: '·' };
 const TOASTS: Record<string, string> = {
-  good: 'bg-[#133a2a] border-good', bad: 'bg-[#3f171b] border-bad', warn: 'bg-[#3a2f13] border-warn',
-  muted: 'bg-[#1a2130] border-line text-muted', fun: 'bg-[#3a1736] border-[#ff7eb6]',
+  good: 'bg-good-tint border-good/70 text-good', bad: 'bg-bad-tint border-bad/70 text-[#ffb0b0]', warn: 'bg-warn-tint border-warn/70 text-warn',
+  muted: 'bg-panel2 border-line text-muted',
 };
 function toastCls(c: string) {
-  return TOASTS[c] || 'bg-[#17324a] border-blue';
+  return TOASTS[c] || 'bg-blue-tint border-blue/60 text-blue';
 }

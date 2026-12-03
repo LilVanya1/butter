@@ -1,42 +1,67 @@
 @import "tailwindcss";
 
+/* 0.0.5b design tokens (see docs/ui-0.0.5b/TOKENS_SPEC.json). Old colour names are kept as aliases so every
+   component picks the new palette up without per-file edits. */
 @theme {
-  --color-bg: #0b0f16;
-  --color-bg2: #111824;
-  --color-panel: #141c2a;
-  --color-panel2: #1a2436;
-  --color-line: #26324a;
-  --color-ink: #dde6f3;
-  --color-muted: #7d8aa0;
+  --color-bg: #090d14;
+  --color-bg2: #0d131d;
+  --color-panel: #121a27;
+  --color-panel2: #182232;
+  --color-raise: #1e2b40;
+  --color-line: #283650;
+  --color-line2: #3b4d6e;
+  --color-ink: #e7eef8;
+  --color-ink2: #c2cedf;
+  --color-muted: #8393ac;
   --color-accent: #22c3a6;
-  --color-accent2: #1a9e87;
+  --color-accent2: #189a83;
+  --color-accent-tint: #113432;
   --color-violet: #a78bfa;
+  --color-violet-tint: #231b45;
   --color-good: #3ddc84;
+  --color-good-tint: #113726;
   --color-warn: #f5b942;
+  --color-warn-tint: #3a2b12;
   --color-bad: #ff5d5d;
+  --color-bad-tint: #3f181d;
   --color-blue: #4ea1ff;
-  --font-sans: "Segoe UI", system-ui, sans-serif;
+  --color-blue-tint: #142c47;
+  --font-sans: Inter, "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", Consolas, ui-monospace, monospace;
 }
 
 html, body, #root { height: 100%; }
 body {
   margin: 0;
-  background: radial-gradient(circle at 20% -10%, #15243a 0, var(--color-bg) 55%) fixed;
+  background: var(--color-bg);
   color: var(--color-ink);
   font: 13px/1.45 var(--font-sans);
 }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--color-line); border-radius: 6px; border: 2px solid var(--color-bg); }
+::-webkit-scrollbar-track { background: transparent; }
 
 @layer components {
-  .btn { @apply bg-panel2 text-ink border border-line rounded-md px-2.5 py-1 cursor-pointer whitespace-nowrap hover:border-accent disabled:opacity-40 disabled:cursor-not-allowed; }
-  .btn.primary { @apply bg-accent2 border-accent text-white; }
-  .btn.danger { @apply bg-[#3a1820] border-[#6d2330] text-[#ffb3b3]; }
+  .btn { @apply inline-flex items-center justify-center gap-1.5 bg-raise text-ink border border-line rounded-md px-2.5 py-1 cursor-pointer whitespace-nowrap transition-colors hover:border-accent hover:bg-[#233350] disabled:opacity-40 disabled:cursor-not-allowed; }
+  .btn.primary { @apply bg-accent2 border-accent text-white hover:bg-accent; }
+  .btn.danger { @apply bg-bad-tint border-[#7a2a33] text-[#ffb3b3] hover:border-bad; }
+  .btn.ghost { @apply bg-transparent border-transparent text-muted hover:text-ink hover:border-line; }
   .btn.big { @apply px-5 py-2 text-sm; }
-  .card { @apply bg-linear-to-b from-panel to-[#111826] border border-line rounded-[10px] px-3.5 py-3 mb-3; }
-  .kpi { @apply bg-bg2 border border-line rounded-lg px-2.5 py-1.5; }
-  .kpi b { @apply text-base text-blue; }
-  .bar { @apply flex-1 min-w-15 h-2 bg-bg2 rounded border border-line overflow-hidden inline-block align-middle; }
-  .bar > i { @apply block h-full bg-linear-to-r from-accent2 to-accent; }
-  .field { @apply bg-bg2 text-ink border border-line rounded-md px-2 py-1; }
+  .btn.sm { @apply px-2 py-0.5 text-[11px]; }
+  .card { @apply bg-panel border border-line rounded-[12px] px-4 py-3 mb-3 shadow-[0_8px_24px_rgba(0,0,0,0.25)]; }
+  .kpi { @apply bg-bg2 border border-line rounded-[10px] px-3 py-2 min-w-0; }
+  .kpi b { @apply font-mono tabular-nums text-[17px] leading-6 text-blue font-bold; }
+  .bar { @apply flex-1 min-w-15 h-2 bg-bg2 rounded-full border border-line overflow-hidden inline-block align-middle; }
+  .bar > i { @apply block h-full rounded-full bg-linear-to-r from-accent2 to-accent; }
+  .field { @apply bg-bg2 text-ink border border-line rounded-md px-2 py-1 focus:outline-none focus:border-accent; }
+  .num { @apply font-mono tabular-nums; }
+  .caps { @apply text-[10px] font-semibold uppercase tracking-[0.06em] text-muted; }
   .tab { @apply bg-transparent border-0 text-muted px-3 py-2 cursor-pointer border-b-2 border-transparent whitespace-nowrap; }
   .tab.active { @apply text-ink border-accent; }
+  .chip { @apply inline-flex items-center gap-1 rounded-full border px-2 py-px text-[11px] leading-4 whitespace-nowrap; }
+  .tbl { @apply w-full text-[12px] border-collapse; }
+  .tbl th { @apply text-left text-[10px] font-semibold uppercase tracking-[0.05em] text-muted py-1 px-1.5 border-b border-line; }
+  .tbl td { @apply py-1 px-1.5 border-b border-line/40 tabular-nums; }
+  .tbl tbody tr:hover { @apply bg-panel2/60; }
+  .row { @apply flex items-center justify-between gap-2 rounded-md bg-bg2 border border-line/70 px-2.5 py-1.5; }
 }

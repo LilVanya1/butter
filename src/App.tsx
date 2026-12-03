@@ -1,3 +1,4 @@
+import { TipLayer } from './ui/chrome/TipLayer';
 import { GameProvider, useShell } from './ui/game/store';
 import { GameScreen } from './ui/screens/GameScreen';
 import { MenuScreen } from './ui/screens/MenuScreen';
@@ -7,6 +8,7 @@ export function App() {
   return (
     <GameProvider>
       <Shell />
+      <TipLayer />
     </GameProvider>
   );
 }

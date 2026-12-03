@@ -33,9 +33,15 @@ export function GameScreen() {
   return (
     <div className="h-full flex flex-col">
       <TopBar />
-      <TabNav />
-      <main className="flex-1 overflow-y-auto p-3 pb-6"><Body /></main>
-      <NewsLog />
+      <div className="flex-1 flex min-h-0">
+        <TabNav />
+        <div className="flex-1 flex flex-col min-w-0">
+          <main className="flex-1 overflow-y-auto overflow-x-hidden px-4 pt-3 pb-4" data-testid="main">
+            <Body />
+          </main>
+          <NewsLog />
+        </div>
+      </div>
       <Toasts />
       <Dialogs />
       <RegulatorDialog />
