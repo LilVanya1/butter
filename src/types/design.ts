@@ -79,6 +79,8 @@ export interface DesignEval extends YieldCost {
   bwPenalty?: number;
   isaMult?: number;
   derivative?: boolean;
+  /** 0.0.4b: a stepping / speed bump of a shipped chip (same core, node, caches; only clock, socket, cooling, ±10% die). */
+  minorRev?: boolean;
   extCacheCost?: number;
   l2Ext?: boolean;
   /** 0.0.4b chiplet interconnect IPC multiplier & static I/O die power */

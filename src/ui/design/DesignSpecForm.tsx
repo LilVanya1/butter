@@ -7,7 +7,7 @@ import { TRANSISTORS } from '../../data/transistors';
 import { getLang } from '../../i18n/lang';
 import { techName } from '../../i18n/names';
 import { t } from '../../i18n/t';
-import { derivLimit, nodeAvailable, clamp, fmtFreq, fmtKB, fmtMoney, fmtNum } from '../../sim';
+import { derivLimit, nodeAvailable, clamp, fmtFreq, fmtKB, fmtMoney, fmtNum, gameYf } from '../../sim';
 import type { CoolingId } from '../../types/platform';
 import { Card } from '../chrome/Kit';
 import { nearest, retune, Slide } from './draft';
@@ -212,7 +212,7 @@ export function DesignSpecForm({ c }: { c: DesignCtx }) {
           <select
             className="field"
             data-testid="design-cooling"
-            value={d.cooling || 'box'}
+            value={d.cooling || (gameYf(S) < 1990 ? 'passive' : 'box')}
             onChange={(ev) => set({ cooling: ev.target.value as CoolingId })}
           >
             {COOLER_LIST.map((cl) => (

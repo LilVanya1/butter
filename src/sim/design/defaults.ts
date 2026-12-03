@@ -6,6 +6,7 @@ import { TRANSISTORS } from '../../data/transistors';
 import type { DesignSpec } from '../../types/design';
 import type { GameState } from '../../types/state';
 import { maxFreq } from './yield';
+import { gameYf } from '../calendar';
 
 export function bestTech(S: GameState) {
   let node = NODES[0];
@@ -23,6 +24,8 @@ export function defaultSpec(S: GameState): DesignSpec {
     name: '', brand: '', node: b.node.id, trans: b.trans.id, pkg: b.pkg.id,
     freq: +(maxFreq(b.node, b.trans) * 0.9).toPrecision(3),
     area: Math.min(12, b.pkg.maxArea), cores: 1, l1: 0, l2: 0, l3: 0, smt: false,
+    // Before the 486 era CPUs shipped bare (no heatsink); a boxed cooler becomes standard around 1990.
+    cooling: gameYf(S) < 1990 ? 'passive' : 'box',
   };
 }
 

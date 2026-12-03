@@ -52,6 +52,9 @@ test('worker mode, all 10 tabs (ru/en), research, design, charts, and responsive
   await expect(page.getByTestId('design-radar')).toBeVisible();
   await expect(page.getByTestId('design-radar').locator('polygon')).toHaveCount(5);
   await expect(page.getByTestId('design-cooling')).toBeVisible();
+  // 1971 drafts default to no heatsink (passive); use the boxed cooler as the reference point.
+  await expect(page.getByTestId('design-cooling')).toHaveValue('passive');
+  await page.getByTestId('design-cooling').selectOption('box');
   const priceBox = await page.getByTestId('design-sug-price').textContent();
   const heatBox = await page.getByTestId('design-heat').textContent();
   await page.getByTestId('design-cooling').selectOption('passive');

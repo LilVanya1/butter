@@ -40,7 +40,7 @@ export function DesignEstimate({ c }: { c: DesignCtx }) {
             value={
               <>
                 {e.rdDays} {t('days')} <small className="text-muted text-[11px]">≈ {(e.rdDays / 365).toFixed(1)} {t('yearsShort')}</small>
-                {e.derivative ? <small className="block text-good text-[10px] font-normal">{t('derivBadge')}</small> : null}
+                {e.derivative ? <small className="block text-good text-[10px] font-normal" data-testid="design-deriv-badge">{t(e.minorRev ? 'revBadge' : 'derivBadge')}</small> : null}
               </>
             }
           />

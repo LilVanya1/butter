@@ -31,7 +31,7 @@ export function ProgressTab() {
             <p className="text-muted text-[11px]">
               {techName('node', p.spec.node)} · {techName('trans', p.spec.trans)} · {p.spec.pkg} · {fmtFreq(p.spec.freq)} · {p.spec.area} mm² ·{' '}
               {p.spec.cores} {t('cores').toLowerCase()}
-              {p.est.derivative ? <span className="text-good"> · {t('derivBadge')}</span> : null}
+              {p.est.derivative ? <span className="text-good"> · {t(p.est.minorRev ? 'revBadge' : 'derivBadge')}</span> : null}
             </p>
             {p.waiting ? <p className="text-warn text-[11px]">⏳ {t('waitingNode', { n: techName('node', p.spec.node) })}</p> : null}
             <div className="flex gap-2 items-center flex-wrap">

@@ -71,6 +71,9 @@ describe('UI integration (App, tabs, research, design, saves, regulators, i18n)'
     expect(screen.getByTestId('design-socket')).toBeInTheDocument();
 
     const S = bridge.state()!;
+    // 1971 drafts default to no heatsink (passive); switch to the boxed cooler as the reference point.
+    expect((screen.getByTestId('design-cooling') as HTMLSelectElement).value).toBe('passive');
+    await user.selectOptions(screen.getByTestId('design-cooling'), 'box');
     const priceBox = screen.getByTestId('design-sug-price').textContent;
     const heatBox = screen.getByTestId('design-heat').textContent;
     await user.selectOptions(screen.getByTestId('design-cooling'), 'passive');

@@ -42,6 +42,17 @@ export function freshTechs(S: GameState, spec: DesignSpec): string[] {
   return used.filter(([c, id]) => maturity(S, c, id) !== 'volume').map(([c, id]) => c + ':' + id);
 }
 
+const REV_DAYS = 0.25;
+const REV_COST = 0.22;
+
+/** Same silicon, retuned: node, transistors, cores, caches and architecture blocks unchanged, die within ±10%. */
+export function isMinorRevision(par: DesignSpec, spec: DesignSpec): boolean {
+  const same = (a?: string[], b?: string[]) => (a || []).slice().sort().join() === (b || []).slice().sort().join();
+  return par.node === spec.node && par.trans === spec.trans && par.cores === spec.cores && par.l1 === spec.l1
+    && par.l2 === spec.l2 && par.l3 === spec.l3 && !!par.smt === !!spec.smt && !!par.fpu === !!spec.fpu
+    && !!par.igpu === !!spec.igpu && same(par.arch, spec.arch) && Math.abs(spec.area - par.area) <= par.area * 0.1 + 0.5;
+}
+
 /** evalDesign + company context: research stamped into the spec, derivative discount on time and cost. */
 export function planDesign(S: GameState, spec: DesignSpec): DesignEval {
   stampSpec(S, spec);
@@ -49,8 +60,17 @@ export function planDesign(S: GameState, spec: DesignSpec): DesignEval {
   if (spec.base !== undefined && !isDerivative(S, spec, e.transistors)) e.errors.push('derivTooBig');
   else if (isDerivative(S, spec, e.transistors)) {
     e.derivative = true;
-    e.rdDays = Math.max(90, Math.round(e.rdDays * DERIV_DAYS));
-    e.rdCost *= DERIV_COST;
+    const par = S.products.find((p) => p.id === spec.base);
+    if (par && isMinorRevision(par.spec, spec)) {
+      // A new stepping (e.g. 486DX → 486DX "C-step", Pentium 60 → 66): validation and masks for a few layers,
+      // ~3–6 months and about a quarter of the cost of a new derivative design.
+      e.minorRev = true;
+      e.rdDays = Math.max(90, Math.round(e.rdDays * REV_DAYS));
+      e.rdCost *= REV_COST;
+    } else {
+      e.rdDays = Math.max(90, Math.round(e.rdDays * DERIV_DAYS));
+      e.rdCost *= DERIV_COST;
+    }
   }
   // 0.0.3b: first products on a fresh (prototype / pilot) technology take longer — bring-up, errata, respins.
   const fresh = freshTechs(S, spec);
