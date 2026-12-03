@@ -225,9 +225,8 @@ export function bootGame(g: Shell, S: GameState, bump: () => void) {
   g.screen = 'game';
   g.modal = null;
   g.block = false;
-  g.log = S.news
+  g.log = S.news // newest-first, like pushLog
     .slice(0, 6)
-    .reverse()
     .map((n) => ({ day: n.day, text: newsText(S, n), t: n.t, n }));
   g.achSeen = Object.keys(S.fun?.ach || {}).length;
   if (S.reg?.active) g.paused = true;
