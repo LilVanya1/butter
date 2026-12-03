@@ -239,6 +239,7 @@ export function contractsDay(S: GameState, yf = gameYf(S)): void {
   }
 
   const rl = royaltyRate(S);
+  const shareOf = new Map<number, number>();
   for (const c of cs.active.slice()) {
     if (c.status !== 'active') continue;
     if (c.projectId !== undefined && c.productId === undefined) {
@@ -271,8 +272,14 @@ export function contractsDay(S: GameState, yf = gameYf(S)): void {
 
     if (prod.status === 'sale' || prod.status === 'contract') {
       const quota = c.unitsTotal / Math.max(1, c.durationDays);
+      // Contracts on one serial chip split its stock pro rata to their quotas instead of first-come-first-served.
+      if (!shareOf.has(prod.id)) {
+        const demand = cs.active.reduce((a, x) => a + (x.status === 'active' && x.productId === prod.id ? Math.min(x.unitsTotal / Math.max(1, x.durationDays), Math.max(0, x.unitsTotal - x.unitsDelivered)) : 0), 0);
+        shareOf.set(prod.id, demand > prod.stock && demand > 0 ? prod.stock / demand : 1);
+      }
+      const share = shareOf.get(prod.id) || 0;
       const rem = Math.max(0, c.unitsTotal - c.unitsDelivered);
-      const ship = Math.min(prod.stock, quota, rem);
+      const ship = Math.min(prod.stock, quota * share, rem);
       if (ship > 0) {
         const unitPrice = c.kind === 'cost_plus' ? prod.unitCost * (1 + (c.costPlusMargin || 0.25)) : c.unitPrice;
         const rev = ship * unitPrice;

@@ -13,13 +13,17 @@ export function productionDay(S: GameState): void {
   let linesFree = availLines;
   const perLineDay = WAFERS_PER_LINE_MONTH / 30;
   const active = S.products.filter((p) => p.status === 'sale' || p.status === 'contract');
-  active.forEach((p) => { p.prodLines = 0; });
+  S.products.forEach((p) => { p.prodLines = 0; });
   const reserved = (pid: number) => (S.contracts?.active || [])
     .reduce((sum, c) => sum + (c.status === 'active' && c.productId === pid ? c.lines || 0 : 0), 0);
+  // Pins never exceed the pool when the pool is whole; if it shrank (leased out, foundry shortage) all pins scale down together.
+  const pinned = active.reduce((a, p) => a + p.lines + reserved(p.id), 0);
+  const k = pinned > availLines ? availLines / pinned : 1;
   active.forEach((p) => {
-    const fixed = p.lines + reserved(p.id);
-    if (fixed > 0) { const n = Math.min(fixed, linesFree); p.prodLines = n; linesFree -= n; }
+    const fixed = (p.lines + reserved(p.id)) * k;
+    if (fixed > 0) { p.prodLines = fixed; linesFree -= fixed; }
   });
+  linesFree = Math.max(0, linesFree);
   const autos = active.filter((p) => p.lines === 0);
   const need = autos.map((p) => {
     const cDaily = (S.contracts?.active || [])

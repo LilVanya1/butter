@@ -1,5 +1,5 @@
 import type { GameState, Product } from '../../types/state';
-import { effectiveFoundryLines } from '../foundry/actions';
+import { clampLines } from '../production/alloc';
 import { news } from '../tick/news';
 
 export function prodById(S: GameState, id: number): Product | undefined {
@@ -13,8 +13,7 @@ export function setPrice(S: GameState, id: number, price: number): void {
 
 export function setLines(S: GameState, id: number, n: number): void {
   const p = prodById(S, id);
-  const cap = Math.floor(effectiveFoundryLines(S));
-  if (p) p.lines = Math.max(0, Math.min(cap, Math.round(+n || 0)));
+  if (p) p.lines = clampLines(S, { kind: 'product', id }, n);
 }
 
 /** A chip still owed to an OEM contract leaves the shelf but keeps being made for the customer. */

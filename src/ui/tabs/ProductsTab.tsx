@@ -1,10 +1,11 @@
+import { LinePool, LineStepper } from '../chrome/Lines';
 import { useEffect, useState } from 'react';
 import { HEAT } from '../../data/economy';
 import { activeSegments } from '../../data/segments';
 import { segName, techName } from '../../i18n/names';
 import { nodeById, transById } from '../../data/lookup';
 import { t } from '../../i18n/t';
-import { bestPrice, dateOf, effectiveFoundryLines, fmtFreq, fmtMoney, fmtNum, fmtPct, fmtPerf, gameYear, gameYf, maxFreq } from '../../sim';
+import { bestPrice, dateOf, fmtFreq, fmtMoney, fmtNum, fmtPct, fmtPerf, gameYear, gameYf, maxFreq, maxLinesFor } from '../../sim';
 import { dispatch } from '../game/engine';
 import type { GameState, Product } from '../../types/state';
 import { Bar, Card, Empty, Seg, Stack, Tip } from '../chrome/Kit';
@@ -39,6 +40,8 @@ export function ProductsTab() {
   }
 
   return (
+      <>
+      <LinePool S={S} />
       <Card
         title={t('tab_products')}
         tip={t('p_cannibalTip')}
@@ -70,6 +73,7 @@ export function ProductsTab() {
           ))}
         </div>
       </Card>
+      </>
   );
 }
 
@@ -87,7 +91,7 @@ function ProductCard({
   useEffect(() => { setP(String(Math.round(p.price * 100) / 100)); }, [p.price]);
   const margin = p.price > 0 ? (p.price - p.unitCost) / p.price : 0;
   const y = gameYear(S);
-  const maxLines = Math.max(0, Math.floor(effectiveFoundryLines(S)));
+  const maxLines = maxLinesFor(S, { kind: 'product', id: p.id });
   const active = p.status === 'sale' || p.status === 'contract';
   const segs = activeSegments(gameYf(S));
   const heat = p.temp / HEAT.l3;
@@ -164,14 +168,7 @@ function ProductCard({
           <div className="min-w-0">
             <span className="caps flex items-center gap-1">{t('lines')} <Tip text={t('p_linesTip')} /></span>
             <div className="flex items-center gap-1.5">
-              <input
-                type="number"
-                min={0}
-                max={maxLines}
-                className="field w-16 num h-7"
-                value={p.lines}
-                onChange={(e) => { dispatch(S, { t: 'lines', pid: p.id, v: +e.target.value }); onChange(); }}
-              />
+              <LineStepper testid={'prod-lines-' + p.id} value={p.lines} max={maxLines} onSet={(v) => { dispatch(S, { t: 'lines', pid: p.id, v }); onChange(); }} />
               <span className="text-muted text-[11px] num">{t('p_linesAuto', { e: (p.prodLines || 0).toFixed(1) })}</span>
             </div>
           </div>

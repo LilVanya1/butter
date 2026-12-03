@@ -36,6 +36,7 @@ export { fmtMoney, fmtNum, fmtPerf, fmtFreq, fmtKB, fmtPct, toNominal } from './
 export { fmtDate, dateOf, gameYf, gameYear, yearFrac } from './calendar';
 export { clamp } from './math';
 export { eligibleProductsForTender, eligibleProjectsForTender, evaluateBid, isExclusiveContractKind, specFitsReq, pkgMatchesClass, rivalBenchmark } from './contracts/eval';
+export { linePool, reservedLines, maxLinesFor, lineBudget, perLineGood, contractQuota, contractLineInfo } from './production/alloc';
 export { bidContract, setContractLines, abandonContract } from './contracts/actions';
 export { ensureClient, initContracts } from './contracts/init';
 export { chipRadarAxes, type RadarAxes } from './market/axes';

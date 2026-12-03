@@ -239,3 +239,31 @@ test('release ChipTycoon.html strips __ctTest even with ?test=1 and localStorage
   await expect(page.getByTestId('tab-overview')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('line allocation: contract lines stick, stay inside the pool, "need" button works', async ({ page }) => {
+  const errors = watchErrors(page);
+  const save = readFileSync(new URL('../fixtures/save-0.0.5b-lines-1985.json', import.meta.url), 'utf8');
+  await page.goto(HTML_TEST);
+  await page.evaluate((s) => { localStorage.clear(); localStorage.setItem('chipTycoon.slot.1', s); }, save);
+  await page.reload();
+  await page.getByTestId('menu-load').click();
+  await page.getByTestId('load-slot-1').click();
+  await page.getByTestId('tab-contracts').click();
+  const inputs = page.locator('input[data-testid^="contract-lines-"]');
+  expect(await inputs.count()).toBeGreaterThanOrEqual(2);
+  await inputs.first().fill('3');
+  await expect(inputs.first()).toHaveValue('3');
+  await expect(page.getByTestId('line-pool-text')).toContainText('закреплено 3');
+  // the second stepper cannot go above the lines left
+  const max2 = +((await inputs.nth(1).getAttribute('max')) || '0');
+  const pool = +((await page.getByTestId('line-pool-text').textContent())!.match(/из (\d+)/)![1]);
+  expect(max2).toBe(pool - 3);
+  await inputs.nth(1).fill('999');
+  await expect(inputs.nth(1)).toHaveValue(String(pool - 3));
+  await page.locator('button[data-testid^="contract-lines-"][data-testid$="-dec"]').nth(1).click();
+  await expect(inputs.nth(1)).toHaveValue(String(pool - 4));
+  await expect(page.getByTestId('line-pool-text')).toContainText(`закреплено ${pool - 1}`);
+  await page.evaluate(() => (window as unknown as { __ctTest: CtTestBridge }).__ctTest.step(2));
+  await expect(inputs.first()).toHaveValue('3');
+  expect(errors).toEqual([]);
+});

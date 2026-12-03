@@ -1,0 +1,93 @@
+// 0.0.5b line allocation: ONE pool of lines (own fab, or foundry quota when fabless). Every manual reservation draws from it:
+//   p.lines   — lines pinned to a chip for retail (0 = auto, the engine tops up to ~60 days of stock)
+//   c.lines   — lines pinned to one OEM/contract order (0 = auto)
+// A chip is built on  p.lines + Σ c.lines  of its contracts; its stock is shared by retail and those contracts.
+import { WAFERS_PER_LINE_MONTH } from '../../data/economy';
+import type { ActiveContract } from '../../types/contracts';
+import type { GameState, Product } from '../../types/state';
+import { effectiveFoundryLines } from '../foundry/actions';
+
+export type AllocRef = { kind: 'product' | 'contract'; id: number };
+
+const activeContracts = (S: GameState): ActiveContract[] => (S.contracts?.active || []).filter((c) => c.status === 'active');
+
+export function linePool(S: GameState): number {
+  return Math.max(0, Math.floor(effectiveFoundryLines(S)));
+}
+
+const openProduct = (p: Product) => p.status === 'sale' || p.status === 'contract';
+
+/** Whole lines pinned by retail products and contracts (optionally excluding one reservation). */
+export function reservedLines(S: GameState, except?: AllocRef): number {
+  let n = 0;
+  for (const p of S.products) {
+    if (!openProduct(p) || (except?.kind === 'product' && except.id === p.id)) continue;
+    n += p.lines || 0;
+  }
+  for (const c of activeContracts(S)) {
+    if (except?.kind === 'contract' && except.id === c.id) continue;
+    n += c.lines || 0;
+  }
+  return n;
+}
+
+/** Largest value a stepper may take: pool minus everything pinned elsewhere. */
+export function maxLinesFor(S: GameState, ref: AllocRef): number {
+  return Math.max(0, linePool(S) - reservedLines(S, ref));
+}
+
+export function clampLines(S: GameState, ref: AllocRef, v: number): number {
+  const n = Math.round(Number.isFinite(+v) ? +v : 0);
+  return Math.max(0, Math.min(maxLinesFor(S, ref), n));
+}
+
+export interface LineBudget {
+  pool: number; reserved: number; free: number;
+  /** actual lines running last day (S.fab.used) that are not pinned = auto */
+  auto: number;
+  retail: { id: number; name: string; lines: number }[];
+  contracts: { id: number; name: string; lines: number }[];
+}
+
+export function lineBudget(S: GameState): LineBudget {
+  const pool = linePool(S);
+  const retail = S.products.filter((p) => openProduct(p) && p.lines > 0).map((p) => ({ id: p.id, name: p.name, lines: p.lines }));
+  const contracts = activeContracts(S).filter((c) => (c.lines || 0) > 0).map((c) => ({ id: c.id, name: c.clientName, lines: c.lines || 0 }));
+  const reserved = Math.min(pool, retail.reduce((a, r) => a + r.lines, 0) + contracts.reduce((a, r) => a + r.lines, 0));
+  const running = S.fab.used || 0;
+  return { pool, reserved, free: Math.max(0, pool - reserved), auto: Math.max(0, Math.min(pool - reserved, running - reserved)), retail, contracts };
+}
+
+/** Good chips per day one line makes of this product. */
+export function perLineGood(p: Product): number {
+  return (WAFERS_PER_LINE_MONTH / 30) * Math.max(0, p.dpw || 0) * Math.max(0, p.yield || 0);
+}
+
+/** Units/day the contract must ship to finish on time. */
+export function contractQuota(c: ActiveContract): number {
+  return c.unitsTotal / Math.max(1, c.durationDays);
+}
+
+export interface ContractLineInfo {
+  quota: number; productQuota: number; perLine: number;
+  /** suggested pin for this contract (its share of the lines the chip's contracts need) */
+  needed: number;
+  /** units/day the chip is currently built at */
+  supply: number;
+  under: boolean;
+}
+
+export function contractLineInfo(S: GameState, c: ActiveContract): ContractLineInfo {
+  const quota = contractQuota(c);
+  const p = c.productId !== undefined ? S.products.find((x) => x.id === c.productId) : undefined;
+  if (!p) return { quota, productQuota: quota, perLine: 0, needed: 0, supply: 0, under: false };
+  const mates = activeContracts(S).filter((x) => x.productId === p.id);
+  const productQuota = mates.reduce((a, x) => a + contractQuota(x), 0);
+  const perLine = perLineGood(p);
+  const total = perLine > 0 ? Math.ceil(productQuota / perLine - 1e-9) : 0;
+  const needed = perLine > 0 ? Math.min(maxLinesFor(S, { kind: 'contract', id: c.id }), Math.max(1, Math.ceil((total * quota) / Math.max(1e-9, productQuota) - 1e-9))) : 0;
+  const pinned = (p.lines || 0) + mates.reduce((a, x) => a + (x.lines || 0), 0);
+  const supply = (pinned > 0 ? pinned : p.prodLines || 0) * perLine;
+  const under = supply < productQuota * 0.95 && p.stock < productQuota * 30;
+  return { quota, productQuota, perLine, needed, supply, under };
+}

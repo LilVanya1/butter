@@ -1,3 +1,4 @@
+import { clampLines } from '../production/alloc';
 import { CONTRACT_ARCHIVE_LIMIT } from '../../data/contracts';
 import type { ActiveContract, ContractBidInput } from '../../types/contracts';
 import type { GameState, Product, Project } from '../../types/state';
@@ -8,7 +9,6 @@ import { evalDesign } from '../design/eval';
 import { waferSize } from '../economy/fab';
 import { planDesign, startDesign } from '../projects/actions';
 import { bestPrice } from '../market/price';
-import { effectiveFoundryLines } from '../foundry/actions';
 import { news } from '../tick/news';
 import { fmtMoney, fmtNum } from '../format';
 import { eligibleProductsForTender, eligibleProjectsForTender, evaluateBid, isExclusiveContractKind, resolveBidTargetEval } from './eval';
@@ -62,11 +62,8 @@ export function setContractLines(S: GameState, cid: number, v: number): void {
   const cs = initContracts(S);
   const c = cs.active.find((x) => x.id === cid && x.status === 'active');
   if (!c) return;
-  const cap = Math.floor(effectiveFoundryLines(S));
-  const lines = Math.max(0, Math.min(cap, Math.round(+v || 0)));
-  // Lines reserved for a contract are added on top of the product's own retail lines (see productionDay),
-  // so one serial chip can serve retail and several OEM contracts without one setting overwriting another.
-  c.lines = lines;
+  // One pool: a pin can never exceed the lines not pinned elsewhere (see production/alloc.ts).
+  c.lines = clampLines(S, { kind: 'contract', id: c.id }, v);
 }
 
 export function breachContract(S: GameState, cid: number, reason: 'breached' | 'abandoned'): { ok: boolean; penalty: number } {
