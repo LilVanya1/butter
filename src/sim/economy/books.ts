@@ -1,3 +1,4 @@
+import { DIRECT_OVERHEAD_EXEMPT } from '../production/auto';
 import { fxAdd, fxMul } from '../founder';
 import { DIFFICULTY } from '../../data/difficulty';
 import { OVERHEAD_BASE, OVERHEAD_SHARE } from '../../data/economy';
@@ -29,7 +30,9 @@ export function revenue12(S: GameState): number {
 }
 
 export function overheadDay(S: GameState): number {
-  return (OVERHEAD_BASE + OVERHEAD_SHARE * revenue12(S)) / 365;
+  let direct = 0;
+  for (let i = Math.max(0, S.months.length - 12); i < S.months.length; i++) direct += S.months[i].direct || 0;
+  return (OVERHEAD_BASE + OVERHEAD_SHARE * (revenue12(S) - DIRECT_OVERHEAD_EXEMPT * direct)) / 365;
 }
 
 export function valuation(S: GameState): number {

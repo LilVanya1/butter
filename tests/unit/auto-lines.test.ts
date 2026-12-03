@@ -1,0 +1,88 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { overheadDay } from '../../src/sim/economy/books';
+import { lineEconomics, planAuto } from '../../src/sim/production/auto';
+import { perLineGood } from '../../src/sim/production/alloc';
+import { deserialize } from '../../src/sim/save/codec';
+
+const load = () => deserialize(readFileSync(new URL('../fixtures/save-0.0.5b-lines-1985.json', import.meta.url), 'utf8')) as any;
+
+/** Two chips: P serves contract C (retail margin 0), Q is retail-only. Everything else is closed. */
+function scene(contractUnitPrice: number, qPrice: number, must = false, qLines = 0.4) {
+  const S = load();
+  const c = S.contracts.active.find((x: any) => x.status === 'active' && x.productId !== undefined);
+  const P = S.products.find((p: any) => p.id === c.productId);
+  const Q = S.products.find((p: any) => p.status === 'sale' && p.id !== P.id);
+  S.products.forEach((p: any) => { if (p !== P && p !== Q && (p.status === 'sale' || p.status === 'contract')) p.status = 'disc'; });
+  S.contracts.active = [c];
+  P.status = 'contract';
+  P.lines = 0; Q.lines = 0; c.lines = 0;
+  P.stock = 0; Q.stock = 0;
+  P.unitCost = 10; Q.unitCost = 10; P.yield = 0.5; Q.yield = 0.5; P.dpw = 100; Q.dpw = 100; // 100 units/day per line? perLine = 2*100*0.5
+  Q.price = qPrice; Q.avgSales = perLineGood(Q) * qLines;
+  c.unitPrice = contractUnitPrice; c.unitsTotal = 1e9; c.durationDays = 1e6; c.kind = 'fixed'; c.strictSla = false; c.unitsDelivered = 0;
+  c.signedDay = S.day - (must ? 1000 : 0);
+  if (must) { c.unitsTotal = 1000000; c.durationDays = 2000; c.unitsDelivered = 0; }
+  return { S, c, P, Q };
+}
+
+describe('profit line allocator', () => {
+  it('lines go to the more profitable consumer when the pool is scarce (retail wins)', () => {
+    const { S, P, Q } = scene(12, 200, false, 10);
+    const plans = planAuto(S, 2, () => 0);
+    const get = (id: number) => plans.find((x) => x.p.id === id)!.auto;
+    expect(get(Q.id)).toBeGreaterThan(get(P.id));
+    expect(get(Q.id)).toBeCloseTo(2, 5);
+  });
+
+  it('...and the contract wins when it pays more per unit', () => {
+    const { S, P, Q } = scene(300, 40);
+    const plans = planAuto(S, 4, () => 0);
+    const pa = plans.find((x) => x.p.id === P.id)!.auto, qa = plans.find((x) => x.p.id === Q.id)!.auto;
+    expect(pa).toBeGreaterThan(qa * 2); // Q only keeps its shelf-presence floor
+    expect(pa + qa).toBeCloseTo(4, 5);
+  });
+
+  it('a contract behind schedule is mandatory up to its quota even when retail pays more', () => {
+    const { S, c, P, Q } = scene(12, 400, true, 3);
+    const quota = c.unitsTotal / c.durationDays;
+    const plans = planAuto(S, 1000, () => 0);
+    const pl = plans.find((x) => x.p.id === P.id)!;
+    expect(pl.auto * perLineGood(P)).toBeGreaterThanOrEqual(quota * 0.99);
+    expect(plans.find((x) => x.p.id === Q.id)!.auto).toBeGreaterThan(0);
+  });
+
+  it('retail demand saturates; margin <= 0 gets nothing', () => {
+    const { S, P, Q } = scene(12, 200, false, 3); // 3 lines of demand
+    const plans = planAuto(S, 50, () => 0);
+    expect(plans.find((x) => x.p.id === Q.id)!.auto).toBeLessThan(8); // ~ demand x stock cover, not the whole pool
+    Q.price = 5; // below cost
+    const again = planAuto(S, 50, () => 0);
+    expect(again.find((x) => x.p.id === Q.id)!.auto).toBe(0);
+    expect(again.find((x) => x.p.id === P.id)!.auto).toBeGreaterThan(0);
+  });
+
+  it('manual pins are respected and never auto-topped on that chip', () => {
+    const { S, P, Q } = scene(300, 40);
+    Q.lines = 2;
+    const plans = planAuto(S, 5, (p) => (p.id === Q.id ? 2 : 0));
+    expect(plans.find((x) => x.p.id === Q.id)!.auto).toBe(0);
+    expect(plans.find((x) => x.p.id === P.id)!.auto).toBeGreaterThan(0);
+  });
+
+  it('explains itself: margin per line per month and a reason', () => {
+    const { S, c, Q } = scene(300, 40);
+    const e = lineEconomics(S);
+    expect(e.contract[c.id].perMonth).toBeGreaterThan(0);
+    expect(['priority', 'profit', 'saturated', 'unprofitable', 'pinned']).toContain(e.retail[Q.id].why);
+  });
+
+  it('direct contract revenue carries less sales overhead', () => {
+    const S = load();
+    S.months = Array.from({ length: 12 }, () => ({ y: 1985, m: 1, income: 1e8, expense: 0, net: 0, direct: 0 }));
+    const a = overheadDay(S);
+    S.months.forEach((m: any) => { m.direct = 5e7; });
+    expect(overheadDay(S)).toBeLessThan(a);
+  });
+});

@@ -1,11 +1,11 @@
-import { LinePool, LineStepper } from '../chrome/Lines';
+import { LineEconChip, LinePool, LineStepper } from '../chrome/Lines';
 import { useEffect, useState } from 'react';
 import { HEAT } from '../../data/economy';
 import { activeSegments } from '../../data/segments';
 import { segName, techName } from '../../i18n/names';
 import { nodeById, transById } from '../../data/lookup';
 import { t } from '../../i18n/t';
-import { bestPrice, dateOf, fmtFreq, fmtMoney, fmtNum, fmtPct, fmtPerf, gameYear, gameYf, maxFreq, maxLinesFor } from '../../sim';
+import { bestPrice, dateOf, fmtFreq, fmtMoney, fmtNum, fmtPct, fmtPerf, gameYear, gameYf, lineEconomics, maxFreq, maxLinesFor } from '../../sim';
 import { dispatch } from '../game/engine';
 import type { GameState, Product } from '../../types/state';
 import { Bar, Card, Empty, Seg, Stack, Tip } from '../chrome/Kit';
@@ -19,6 +19,7 @@ export function ProductsTab() {
   const { sh, bump } = useShell();
   const S = sh.S!;
   const isActiveProd = (p: Product) => p.status === 'sale' || p.status === 'contract';
+  const econ = lineEconomics(S);
   const nAct = S.products.filter(isActiveProd).length;
   const list = S.products
     .filter((p) => sh.prodFilter === 'all' || (sh.prodFilter === 'sale' ? isActiveProd(p) : !isActiveProd(p)))
@@ -62,6 +63,7 @@ export function ProductsTab() {
         <div className="flex flex-col gap-2">
           {list.map((p) => (
             <ProductCard
+              econ={econ}
               key={p.id}
               S={S}
               p={p}
@@ -78,9 +80,10 @@ export function ProductsTab() {
 }
 
 function ProductCard({
-  S, p, onChange, onRevise, ask: askFn, onFail,
+  S, p, econ, onChange, onRevise, ask: askFn, onFail,
 }: {
   S: GameState;
+  econ: ReturnType<typeof lineEconomics>;
   p: Product;
   onChange: () => void;
   onRevise: () => void;
@@ -170,6 +173,7 @@ function ProductCard({
             <div className="flex items-center gap-1.5">
               <LineStepper testid={'prod-lines-' + p.id} value={p.lines} max={maxLines} onSet={(v) => { dispatch(S, { t: 'lines', pid: p.id, v }); onChange(); }} />
               <span className="text-muted text-[11px] num">{t('p_linesAuto', { e: (p.prodLines || 0).toFixed(1) })}</span>
+              <LineEconChip e={econ.retail[p.id]} />
             </div>
           </div>
         ) : null}

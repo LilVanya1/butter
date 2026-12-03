@@ -1,4 +1,4 @@
-import { lineBudget } from '../../sim';
+import { fmtMoney, lineBudget, type LineEcon } from '../../sim';
 import { t } from '../../i18n/t';
 import type { GameState } from '../../types/state';
 import { Icon } from './Icons';
@@ -38,6 +38,17 @@ export function LineStepper({ value, max, onSet, testid }: { value: number; max:
       <input type="number" min={0} max={max} data-testid={testid} className="field w-14 num h-7 text-center" value={value} onChange={(e) => set(+e.target.value)} />
       <button type="button" className="btn sm px-1.5" aria-label="+" disabled={value >= max} data-testid={testid + '-inc'} onClick={() => set(value + 1)}><Icon name="up" size={12} /></button>
       <span className="text-muted text-[11px] num">{t('ln_max', { m: max })}</span>
+    </span>
+  );
+}
+
+/** Compact "margin per line per month" chip; the tooltip says why the allocator put lines here. */
+export function LineEconChip({ e }: { e?: LineEcon }) {
+  if (!e) return null;
+  const tip = t('ln_econTip', { why: t('ln_why_' + e.why), l: e.lines.toFixed(1), m: fmtMoney(e.perMonth) });
+  return (
+    <span className={'chip num ' + (e.perMonth <= 0 ? 'border-bad/60 text-bad' : e.why === 'priority' ? 'border-warn/60 text-warn' : 'text-ink2')} data-testid={'line-econ-' + e.kind + '-' + e.id} data-tip={tip}>
+      {t('ln_margin', { m: fmtMoney(e.perMonth) })}
     </span>
   );
 }

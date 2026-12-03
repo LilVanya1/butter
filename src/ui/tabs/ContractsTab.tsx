@@ -4,10 +4,10 @@ import { t } from '../../i18n/t';
 import { CONTRACT_CLIENTS } from '../../data/contracts';
 import { PACKAGES } from '../../data/packages';
 import { nodeById, pkgById, transById } from '../../data/lookup';
-import { defaultSpec, contractLineInfo, fmtMoney, fmtNum, fmtPct, fmtPerf, initContracts, maxFreq, maxLinesFor, pkgMatchesClass, planDesign, prodById, rivalBenchmark } from '../../sim';
+import { defaultSpec, contractLineInfo, fmtMoney, fmtNum, fmtPct, fmtPerf, initContracts, lineEconomics, maxFreq, maxLinesFor, pkgMatchesClass, planDesign, prodById, rivalBenchmark } from '../../sim';
 import type { Tender } from '../../types/contracts';
 import { Badge, Bar, Card, Empty } from '../chrome/Kit';
-import { LinePool, LineStepper } from '../chrome/Lines';
+import { LineEconChip, LinePool, LineStepper } from '../chrome/Lines';
 import { Icon } from '../chrome/Icons';
 import { dispatch } from '../game/engine';
 import { ask, useShell } from '../game/store';
@@ -18,6 +18,7 @@ export function ContractsTab() {
   const S = sh.S!;
   const lang = getLang();
   const cs = initContracts(S);
+  const econ = lineEconomics(S);
   const [bidTender, setBidTender] = useState<Tender | null>(null);
   const openTenders = cs.tenders.filter((x) => x.status === 'open');
   const clients = Object.values(cs.clients);
@@ -147,6 +148,7 @@ export function ContractsTab() {
                         {t('ln_need', { n: info.needed })}
                       </button>
                     ) : null}
+                    {linkedProd ? <LineEconChip e={econ.contract[c.id]} /> : null}
                     {linkedProd ? (
                       info.under
                         ? <span className="text-bad num" data-testid={'contract-under-' + c.id} data-tip={t('ln_underTip')}>! {t('ln_under', { s: fmtNum(Math.round(info.supply)), q: fmtNum(Math.round(info.productQuota)) })}</span>

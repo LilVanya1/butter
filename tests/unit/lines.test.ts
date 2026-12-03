@@ -55,7 +55,7 @@ describe('line allocation (one pool)', () => {
     expect(lineBudget(S).reserved).toBeLessThanOrEqual(linePool(S));
   });
 
-  it('more lines raise the build rate; a shrunken pool scales pins down, never over the pool', () => {
+  it('a pin is a floor for the build rate (auto may add more); a shrunken pool scales pins down, never over the pool', () => {
     const S = load();
     const [a] = ctr(S);
     const prod = S.products.find((p: any) => p.id === a.productId);
@@ -64,7 +64,7 @@ describe('line allocation (one pool)', () => {
     const low = prod.prodLines;
     dispatch(S, { t: 'contractLines', cid: a.id, v: 9 });
     step(S, 1);
-    expect(prod.prodLines).toBeGreaterThan(low);
+    expect(prod.prodLines).toBeGreaterThanOrEqual(9);
     S.foundry.leasedOutLines = Math.max(0, S.fab.lines - 4);
     step(S, 1);
     const tot = S.products.reduce((s: number, p: any) => s + (p.prodLines || 0), 0);

@@ -66,7 +66,7 @@ export function monthEnd(S: GameState, prev: { y: number; m: number }): void {
     exp += tax;
     S.taxLoss = 0;
   } else S.taxLoss = Math.min(-taxable, 1e15);
-  S.months.push({ y: prev.y, m: prev.m, income: inc, expense: exp, net: inc - exp, detail: mo });
+  S.months.push({ direct: mo.direct || 0, y: prev.y, m: prev.m, income: inc, expense: exp, net: inc - exp, detail: mo });
   if (S.months.length > 800) S.months.shift();
   if (S.months.length > 24) delete S.months[S.months.length - 25].detail;
   S.month = newMonth();

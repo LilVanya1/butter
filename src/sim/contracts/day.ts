@@ -1,3 +1,4 @@
+import { brandGain } from '../marketing/brand';
 import { CONTRACT_ARCHIVE_LIMIT, CONTRACT_CLIENTS, HIST_TENDERS, PROC_DESC, PROC_TITLE, TENDER_MAX_OPEN } from '../../data/contracts';
 import { hasSanctionsCrisis } from '../../data/crises';
 import { DEMAND } from '../../data/demand';
@@ -162,6 +163,7 @@ function finishContract(S: GameState, c: ActiveContract): void {
     news(S, 'contract_breach', { client: c.clientName, title: c.titleEn, titleRu: c.titleRu, cost: fmtMoney(fine) }, 'bad');
   } else {
     cl.rep = clamp(cl.rep + 12, 0, 100);
+    S.company.brand = brandGain(S.company.brand, 2);
     c.status = 'completed';
     unlock(S, 'contract_done');
     news(S, 'contract_done', { client: c.clientName, title: c.titleEn, titleRu: c.titleRu }, 'good');
@@ -292,6 +294,10 @@ export function contractsDay(S: GameState, yf = gameYf(S)): void {
         c.unitsDelivered += ship;
         S.company.cash += rev;
         S.month.income.sales += rev;
+        S.month.direct = (S.month.direct || 0) + rev;
+        S.stats.contractUnits = (S.stats.contractUnits || 0) + ship;
+        S.stats.contractRevenue = (S.stats.contractRevenue || 0) + rev;
+        S.stats.contractProfit = (S.stats.contractProfit || 0) + ship * (unitPrice - prod.unitCost);
         if (S.x86 && S.x86.licensed && S.x86.royalty && rev > 0) spend(S, 'royalty', rev * S.x86.royalty);
         if (rl > 0 && rev > 0) spend(S, 'royalty', rev * rl);
         S.stats.cpusSold += ship;

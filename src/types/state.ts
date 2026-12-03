@@ -179,10 +179,13 @@ export interface Rival {
 
 export interface MonthBucket {
   income: { sales: number; foundry?: number; ip?: number };
+  direct?: number;
   expense: Record<string, number>;
 }
 
 export interface MonthRecord {
+  /** 0.0.5b: revenue from direct contract deliveries (carries less sales overhead) */
+  direct?: number;
   y: number;
   m: number;
   income: number;
@@ -209,6 +212,10 @@ export interface Stats {
   totalRevenue: number;
   peakCash: number;
   researchSpent: number;
+  /** 0.0.5b: direct contract deliveries (units, revenue, gross profit) */
+  contractUnits?: number;
+  contractRevenue?: number;
+  contractProfit?: number;
 }
 
 export interface LiveEvent { mult: Record<string, number>; until: number; i?: number; id?: string; x?: string }

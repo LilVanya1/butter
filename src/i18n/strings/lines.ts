@@ -16,4 +16,11 @@ export const LINES_STRINGS = {
   "ln_ok": ["Квота покрыта: {s} из {q} шт/день","Quota covered: {s} of {q} /day"],
   "ln_sharedWith": ["Чип общий с контрактами: {n}. Запас делится по квотам.","Chip shared with {n} contracts; stock splits by quota."],
   "ln_noChip": ["Бронь до релиза чипа","Reserved until chip release"],
+  "ln_margin": ["{m} / лин. в мес","{m} / line / mo"],
+  "ln_why_priority": ["Контракт отстаёт от графика: линии идут первыми, пока не выйдем на квоту.","Contract is behind schedule: lines go first until the quota is met."],
+  "ln_why_profit": ["Линии идут туда, где следующий чип приносит больше: маржа × выпуск линии. Контракт даёт ещё: без штрафа за срыв и без накладных на продажи.","Lines go where the next chip earns most: margin × line output. A contract also avoids the breach fee and sales overhead."],
+  "ln_why_saturated": ["Спрос закрыт: больше линий не нужно, лишний выпуск лёг бы на склад.","Demand is covered: more lines would only build stock."],
+  "ln_why_unprofitable": ["Маржа ≤ 0: авто не выпускает. Проверьте цену или себестоимость.","Margin ≤ 0: auto will not build it. Check price or unit cost."],
+  "ln_why_pinned": ["Линии закреплены вручную.","Lines pinned by hand."],
+  "ln_econTip": ["{why} Сейчас {l} лин., маржа {m} за линию в месяц.","{why} Now {l} lines, margin {m} per line per month."],
 } as const;

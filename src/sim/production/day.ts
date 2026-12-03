@@ -5,6 +5,7 @@ import { gameYf } from '../calendar';
 import { lineOpex } from '../economy/fab';
 import { overheadDay } from '../economy/books';
 import { spend } from '../economy/spend';
+import { isLegacyAuto, planAuto } from './auto';
 import { effectiveFoundryLines, fablessWaferMult, foundryDay } from '../foundry/actions';
 
 export function productionDay(S: GameState): void {
@@ -25,7 +26,11 @@ export function productionDay(S: GameState): void {
   });
   linesFree = Math.max(0, linesFree);
   const autos = active.filter((p) => p.lines === 0);
-  const need = autos.map((p) => {
+  if (!isLegacyAuto()) {
+    const plans = planAuto(S, linesFree, (p) => (p.prodLines || 0));
+    plans.forEach((pl) => { pl.p.prodLines = (pl.p.prodLines || 0) + pl.auto; });
+  }
+  const need = (isLegacyAuto() ? autos : []).map((p) => {
     const cDaily = (S.contracts?.active || [])
       .filter((x) => x.status === 'active' && x.productId === p.id)
       .reduce((sum, ac) => sum + Math.min(ac.unitsTotal / Math.max(1, ac.durationDays), Math.max(0, ac.unitsTotal - ac.unitsDelivered)), 0);

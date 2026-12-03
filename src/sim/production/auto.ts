@@ -1,0 +1,149 @@
+// 0.0.5b profit-maximising auto allocation of production lines (lines set to 0 = auto).
+// Every open chip is a list of "slices" of daily demand, each with a margin per unit:
+//   retail  — sellable units/day at (price − unit cost − royalties), saturates at the market's demand for the chip
+//   contract — quota/day at (contract price − unit cost + penalty/reputation premium + no sales overhead), capped at quota
+// Lines are handed out in small steps to the chip whose next unit earns the most per line (water-filling). A contract that
+// is behind schedule is mandatory: it goes first, up to its quota. Pinned lines (p.lines, c.lines) are respected as given.
+import { WAFERS_PER_LINE_MONTH } from '../../data/economy';
+import type { ActiveContract } from '../../types/contracts';
+import type { GameState, Product } from '../../types/state';
+import { effectiveFoundryLines } from '../foundry/actions';
+import { royaltyRate } from '../research/actions';
+import { perLineGood } from './alloc';
+
+export const DIRECT_OVERHEAD_EXEMPT = 0.7;
+const OVERHEAD_SHARE = 0.05;
+const STEP = 0.25;
+/** Tuned with tests/lines-compare.ts: cover = days of stock to hold, floor = share of retail demand always served. */
+export const TUNE = { penalty: 0.08, rep: 0.04, cover: 25, floor: 0.25 };
+
+let legacy = false;
+/** Test/balance hook: switch to the pre-0.0.5b allocator. */
+export function setLegacyAuto(v: boolean): void { legacy = v; }
+export function isLegacyAuto(): boolean { return legacy; }
+
+export type Why = 'priority' | 'profit' | 'saturated' | 'unprofitable' | 'pinned';
+export interface Slice { kind: 'retail' | 'contract'; id: number; units: number; margin: number; base: number; must: boolean; lines: number; why: Why }
+export interface ChipPlan { p: Product; perLine: number; slices: Slice[]; auto: number }
+
+const open = (p: Product) => p.status === 'sale' || p.status === 'contract';
+
+function behind(S: GameState, c: ActiveContract): boolean {
+  const el = S.day - c.signedDay;
+  if (el < 60) return false;
+  return c.unitsDelivered < 0.9 * c.unitsTotal * Math.min(1, el / Math.max(1, c.durationDays));
+}
+
+export function chipSlices(S: GameState, p: Product): Slice[] {
+  const rl = royaltyRate(S) + (S.x86?.licensed && S.x86.royalty ? S.x86.royalty : 0);
+  const out: Slice[] = [];
+  if (p.status === 'sale') {
+    const m = p.price * (1 - rl) - p.unitCost;
+    const d = Math.max(0, p.avgSales);
+    // shelf presence: a chip that sells out for ~4 months is dropped by the market, so a profitable chip keeps a floor of its demand
+    const floor = m > 0 ? d * TUNE.floor : 0;
+    if (floor > 0) out.push({ kind: 'retail', id: p.id, units: floor, margin: m, base: m, must: true, lines: 0, why: 'profit' });
+    out.push({ kind: 'retail', id: p.id, units: d - floor, margin: m, base: m, must: false, lines: 0, why: 'profit' });
+  }
+  for (const c of S.contracts?.active || []) {
+    if (c.status !== 'active' || c.productId !== p.id) continue;
+    const rem = Math.max(0, c.unitsTotal - c.unitsDelivered);
+    const quota = c.unitsTotal / Math.max(1, c.durationDays);
+    const left = Math.max(30, c.endDay - S.day);
+    const need = Math.min(rem, Math.max(quota, rem / left) * 1.05);
+    const price = c.kind === 'cost_plus' ? p.unitCost * (1 + (c.costPlusMargin || 0.25)) : c.unitPrice;
+    // premium: avoided breach fee + reputation, and no sales-organisation overhead on direct deals
+    const premium = price * (TUNE.penalty * (c.strictSla ? 1.5 : 1) + TUNE.rep + OVERHEAD_SHARE * DIRECT_OVERHEAD_EXEMPT);
+    out.push({ kind: 'contract', id: c.id, units: need, margin: price * (1 - rl) - p.unitCost + premium, base: price * (1 - rl) - p.unitCost, must: behind(S, c), lines: 0, why: 'profit' });
+  }
+  return out;
+}
+
+/** Order: mandatory contracts first, then by margin per unit. */
+function sorted(sl: Slice[]): Slice[] {
+  return sl.slice().sort((a, b) => (a.must === b.must ? b.margin - a.margin : a.must ? -1 : 1));
+}
+
+/** Share of the chip's slices that its stock does not already cover (aim: ~60 days of cover). */
+function flowFactor(p: Product, D: number): number {
+  if (D <= 0) return 0;
+  return Math.min(4, Math.max(0, (D + (TUNE.cover * D - p.stock) / 20) / D));
+}
+
+export function planAuto(S: GameState, free: number, pinnedLines: (p: Product) => number): ChipPlan[] {
+  const plans: ChipPlan[] = S.products.filter(open).map((p) => {
+    const raw = chipSlices(S, p);
+    const D = raw.reduce((a, s) => a + s.units, 0);
+    const f = flowFactor(p, D);
+    const slices = sorted(raw).map((s) => ({ ...s, units: s.units * f }));
+    return { p, perLine: perLineGood(p), slices, auto: 0 };
+  });
+  // pinned lines serve the best slices first
+  const cursor = new Map<number, number>();
+  for (const pl of plans) {
+    const units = pinnedLines(pl.p) * pl.perLine;
+    cursor.set(pl.p.id, units);
+  }
+  const eligible = (pl: ChipPlan) => pl.p.lines === 0 && pl.perLine > 0;
+  const marginAt = (pl: ChipPlan) => {
+    let cum = 0;
+    const cur = (cursor.get(pl.p.id) || 0);
+    for (const s of pl.slices) {
+      cum += s.units;
+      if (cur < cum - 1e-9) return s.must ? 1e12 + s.margin : s.margin;
+    }
+    return 0;
+  };
+  let left = Math.max(0, free);
+  for (let guard = 0; left > 1e-9 && guard < 4000; guard++) {
+    let best: ChipPlan | null = null;
+    let bv = 0;
+    for (const pl of plans) {
+      if (!eligible(pl)) continue;
+      const v = marginAt(pl);
+      if (v > bv) { bv = v; best = pl; }
+    }
+    if (!best || bv <= 0) break;
+    const st = Math.min(STEP, left);
+    best.auto += st;
+    cursor.set(best.p.id, (cursor.get(best.p.id) || 0) + st * best.perLine);
+    left -= st;
+  }
+  // attribute lines to slices (pinned first, then auto) for the UI
+  for (const pl of plans) {
+    let units = pinnedLines(pl.p) * pl.perLine + pl.auto * pl.perLine;
+    const pinnedOnly = pl.p.lines > 0;
+    for (const s of pl.slices) {
+      const take = Math.min(s.units, units);
+      units -= take;
+      s.lines = pl.perLine > 0 ? take / pl.perLine : 0;
+      s.why = s.margin <= 0 ? 'unprofitable' : pinnedOnly ? 'pinned' : s.must ? 'priority' : take >= s.units - 1e-9 ? (s.units > 0 ? 'saturated' : 'profit') : 'profit';
+    }
+  }
+  return plans;
+}
+
+/** $ per line per month a slice earns at the margin (one more line on it). */
+export function marginPerLineMonth(pl: { perLine: number }, s: { margin: number }): number {
+  return pl.perLine * s.margin * 30;
+}
+export { WAFERS_PER_LINE_MONTH };
+
+export interface LineEcon { kind: 'retail' | 'contract'; id: number; lines: number; perMonth: number; why: Why }
+
+/** What the allocator sees right now, per retail chip and per contract (for tooltips). */
+export function lineEconomics(S: GameState): { retail: Record<number, LineEcon>; contract: Record<number, LineEcon> } {
+  const pool = Math.max(0, Math.floor(effectiveFoundryLines(S)));
+  const pinOf = (p: Product) => (p.lines || 0) + (S.contracts?.active || []).reduce((a, c) => a + (c.status === 'active' && c.productId === p.id ? c.lines || 0 : 0), 0);
+  const pinned = S.products.filter(open).reduce((a, p) => a + pinOf(p), 0);
+  const plans = planAuto(S, Math.max(0, pool - pinned), pinOf);
+  const out = { retail: {} as Record<number, LineEcon>, contract: {} as Record<number, LineEcon> };
+  for (const pl of plans) for (const s of pl.slices) {
+    const e: LineEcon = { kind: s.kind, id: s.id, lines: s.lines, perMonth: pl.perLine * s.base * 30, why: s.why };
+    if (s.kind === 'retail') {
+      const prev = out.retail[s.id];
+      out.retail[s.id] = prev ? { ...e, lines: prev.lines + e.lines, why: prev.why === 'priority' ? 'priority' : e.why } : e;
+    } else out.contract[s.id] = e;
+  }
+  return out;
+}
