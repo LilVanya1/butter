@@ -7,7 +7,7 @@
     "src/sim/contracts/**/*.ts",
     "src/sim/production/**/*.ts",
     "src/sim/products/actions.ts",
-    "src/sim/auto.ts",
+    "src/sim/market/shares.ts",
     "src/sim/economy/spend.ts"
   ],
   "ignorePatterns": ["dist", "dist-e2e", "coverage", "tests/deep/out", "ChipTycoon.html", "0.0.5b-ui", "screenshots"],
