@@ -179,10 +179,17 @@ console.log('Achievements (0.0.4b, humor removed)');
 //  - Phase 3-4 (2.59M-2.69M): HBM/NPU research + crisis 2x inventory carrying + patent/antitrust settlements.
 //  - Phase 5 (4.50M after COTS 0% NRE vs custom rebalance + real rival chip bids): bot bids contracts (incl. IBN PC 1980), designs laptop/server/mobile SKUs, funds SDK/chipset/Co-op MDF, and manages regulators.
 //  - Phase 6 (4.90M after historical/procedural contracts realism rebalance & top-10% crunch speed fix): realistic 1971-2022 tender volumes & prices plus uncapped lab crunch multiplier.
-console.log('Full games to 2030 (expected 0.0.4b Phase 6 calibrated scores)');
+//  - Audit 2026-12-03 (normal 3.57M / easy 5.28M / hard 3.29M; naive 2596): generated tenders no longer ask embedded/auto
+//    customers for flagship speed in 30–80M-unit lots (GM 1998: 290 MIPS / 38M units → ~45 MIPS / ~10M units), so the
+//    oversized procedural contract income is gone (main drop on seed 12345 / 7 / 2026); 13 new historical tenders
+//    (Game Boy, N64, GameCube, Xbox, PS3, Wii, iPhone, PS4, Switch, …) send more revenue/brand to rivals that win them, and
+//    on seed 12345 the bot now takes the Game Boy deal and misses PS2. Contract chips no longer silently stop shipping
+//    (fewer breaches/penalties), contract lines add on top of retail lines. Easy > normal > hard now (hard was ≈ normal).
+//    20-seed medians (npm run balance): strong 5.18M / 4.27M / 3.62M on easy / normal / hard — up on normal & hard.
+console.log('Full games to 2030 (expected 0.0.4b audit calibrated scores)');
 const games: [Diff, number, BotMode, string, number][] = quick
-  ? [['normal', 12345, 'bot', 'end', 4897605]]
-  : [['normal', 12345, 'bot', 'end', 4897605], ['easy', 7, 'bot', 'end', 6454155], ['hard', 2026, 'bot', 'end', 4913349], ['normal', 7, 'naive', 'bankrupt', 2600]];
+  ? [['normal', 12345, 'bot', 'end', 3569653]]
+  : [['normal', 12345, 'bot', 'end', 3569653], ['easy', 7, 'bot', 'end', 5283755], ['hard', 2026, 'bot', 'end', 3286724], ['normal', 7, 'naive', 'bankrupt', 2596]];
 let normalGame: GameState | null = null;
 for (const [d, seed, mode, reason, score] of games) {
   const r = play(d, seed, mode);
