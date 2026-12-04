@@ -10,6 +10,7 @@ import { waferSize } from '../economy/fab';
 import { clamp } from '../math';
 import { histStats } from '../rivals/hist-model';
 import { ensureClient } from './init';
+import { bidBand, costPlusPrice, priceScoreOf, snapBid } from './pricing';
 
 export function isExclusiveContractKind(kind: Tender['kind']): boolean {
   return kind === 'exclusive' || kind === 'semi_custom';
@@ -112,8 +113,9 @@ function rivalFitsCapabilities(r: Rival, q: RivalProduct, req: TenderReq, yf: nu
   return true;
 }
 
-function scoreRivalOffer(r: Rival, perf: number, power: number, unitPrice: number, req: TenderReq, ready: boolean): number {
-  const pScore = clamp(req.maxPrice / Math.max(1, unitPrice), 0.7, 1.3);
+function scoreRivalOffer(r: Rival, perf: number, power: number, unitPrice: number, tender: Tender, ready: boolean): number {
+  const { req } = tender;
+  const pScore = priceScoreOf(tender, unitPrice);
   const techFit = Math.min(1.3, perf / Math.max(0.01, req.minPerf))
     * Math.max(0.2, 1 - 0.12 * Math.max(0, power / Math.max(0.1, req.maxPower) - 0.85));
   return 0.45 * pScore + 0.35 * techFit + 0.14 * (r.brand / 100) + (ready ? 0.04 : -0.04);
@@ -125,6 +127,11 @@ export function rivalBenchmark(S: GameState, tender: Tender): RivalBenchmarkResu
   const { req } = tender;
   const allowCustom = tender.kind === 'semi_custom' || tender.kind === 'cost_plus';
   const rivalBids: RivalBidInfo[] = [];
+  const band = bidBand(S, tender);
+  // A rival quotes its usual OEM price (≈ 0.8 × retail, never below cost + 18 %) inside the buyer's band.
+  const quote = (unitCost: number, oem: number) => (tender.kind === 'cost_plus'
+    ? Math.round(costPlusPrice(tender, unitCost) * 100) / 100
+    : Math.round(clamp(oem, band.floor, band.ceil) * 100) / 100);
 
   S.rivals.forEach((r) => {
     if (r.dead || (r.hist && r.entered === false) || !r.products.length) return;
@@ -134,9 +141,9 @@ export function rivalBenchmark(S: GameState, tender: Tender): RivalBenchmarkResu
       if (q.perf < req.minPerf * 0.92 || q.power > req.maxPower * 1.08 || q.temp > req.maxTemp + 4) return;
       if (!rivalFitsCapabilities(r, q, req, yf)) return;
       const oemPrice = Math.max(q.unitCost * 1.18, q.price * 0.8);
-      if (oemPrice > req.maxPrice * 1.15) return;
-      const quotePrice = Math.round(clamp(oemPrice, req.maxPrice * 0.85, req.maxPrice * 1.15) * 100) / 100;
-      const sc = scoreRivalOffer(r, q.perf, q.power, quotePrice, req, true);
+      if (q.unitCost * 1.05 > band.ceil) return; // would sell at a loss
+      const quotePrice = quote(q.unitCost, oemPrice);
+      const sc = scoreRivalOffer(r, q.perf, q.power, quotePrice, tender, true);
       if (!bestForRival || sc > bestForRival.score) {
         bestForRival = { rivalId: r.id, rivalName: r.name, chipName: q.name, unitPrice: quotePrice, unitCost: q.unitCost, score: sc };
       }
@@ -144,9 +151,9 @@ export function rivalBenchmark(S: GameState, tender: Tender): RivalBenchmarkResu
 
     if (!bestForRival && allowCustom && (r.cash > 20_000_000 || r.backed)) {
       const lead = r.products.slice().sort((a, b) => b.perf - a.perf)[0];
-      if (lead && lead.perf >= req.minPerf * 0.65 && frontier(yf) >= req.minPerf * 0.85 && lead.unitCost * 1.18 <= req.maxPrice * 1.05) {
-        const quotePrice = Math.round(clamp(Math.max(lead.unitCost * 1.2, req.maxPrice * 0.96), req.maxPrice * 0.85, req.maxPrice) * 100) / 100;
-        const sc = scoreRivalOffer(r, Math.max(lead.perf, req.minPerf), Math.min(lead.power, req.maxPower * 0.95), quotePrice, req, false);
+      if (lead && lead.perf >= req.minPerf * 0.65 && frontier(yf) >= req.minPerf * 0.85 && lead.unitCost * 1.18 <= band.ceil) {
+        const quotePrice = quote(lead.unitCost, Math.max(lead.unitCost * 1.2, band.ref * 0.96));
+        const sc = scoreRivalOffer(r, Math.max(lead.perf, req.minPerf), Math.min(lead.power, req.maxPower * 0.95), quotePrice, tender, false);
         bestForRival = {
           rivalId: r.id, rivalName: r.name, chipName: `${lead.name} Custom`,
           unitPrice: quotePrice, unitCost: lead.unitCost, score: sc, semiCustom: true,
@@ -186,10 +193,8 @@ export function evaluateBid(S: GameState, tender: Tender, spec: DesignSpec, eval
   const fits = specFitsReq(spec, evalRes, tender.req);
   const cl = ensureClient(S, tender.clientId, tender.clientName);
   const repBlocked = cl.rep < 25 && (tender.unitsTotal >= 2_000_000 || isExclusiveContractKind(tender.kind) || tender.kind === 'second_source');
-  const effPrice = tender.kind === 'cost_plus'
-    ? Math.min(tender.req.maxPrice, evalRes.unitCost * (1 + (tender.costPlusMargin || 0.25)))
-    : clamp(bid.unitPrice, tender.req.maxPrice * 0.85, tender.req.maxPrice * 1.15);
-  const priceScore = clamp(tender.req.maxPrice / Math.max(1, effPrice), 0.7, 1.3);
+  const effPrice = tender.kind === 'cost_plus' ? costPlusPrice(tender, evalRes.unitCost) : snapBid(S, tender, bid.unitPrice);
+  const priceScore = priceScoreOf(tender, effPrice);
   const techFit = Math.min(1.3, evalRes.perf / Math.max(0.01, tender.req.minPerf))
     * Math.max(0.2, 1 - 0.12 * Math.max(0, evalRes.power / Math.max(0.1, tender.req.maxPower) - 0.85));
   const nreShare = clamp(bid.nreShare, 0, tender.maxNreShare);

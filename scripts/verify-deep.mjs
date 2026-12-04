@@ -31,11 +31,13 @@ scale('monkey', Math.round(600 * k), 2000, 'normal', 0);
 scale('chaos', Math.round(160 * k), 2030, 'normal', 1985);
 scale('monkey', Math.round(160 * k), 2025, 'hard', 1995);
 scale('seeker', Math.round(40 * k), 2030, 'normal', 0);
+scale('dealer', Math.round(40 * k), 2030, 'normal', 0);
 scale('strong', Math.round(40 * k), 2030, 'normal', 0);
-const ms = median('seeker', 'normal', 2030, 0), mg = median('strong', 'normal', 2030, 0);
-console.log(`\nexploit check: seeker median ${ms} vs strong median ${mg}`);
+const ms = median('seeker', 'normal', 2030, 0), mg = median('strong', 'normal', 2030, 0), md = median('dealer', 'normal', 2030, 0);
+console.log(`\nexploit check: seeker median ${ms}, contract dealer median ${md} vs strong median ${mg}`);
 if (ms > mg) { console.error('seeker (exploit-hunting bot) beats the strong bot: an exploit is open'); process.exit(1); }
-done.push(`ok   exploit check (seeker ${ms} < strong ${mg})`);
+if (md > mg) { console.error('dealer (contract exploit bot) beats the strong bot: a contract exploit is open'); process.exit(1); }
+done.push(`ok   exploit check (seeker ${ms}, dealer ${md} < strong ${mg})`);
 if (!args.has('--no-visual')) run('visual baselines', 'npm run e2e:visual');
 if (!quick && !args.has('--no-mutation')) run('mutation (Stryker)', 'npx stryker run');
 console.log('\n' + done.join('\n'));

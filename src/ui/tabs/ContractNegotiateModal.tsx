@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { getLang } from '../../i18n/lang';
 import { t } from '../../i18n/t';
 import {
-  defaultSpec, eligibleProductsForTender, eligibleProjectsForTender, evalDesign, evaluateBid,
+  contractPriceNow, costPlusFee, costPlusPrice, defaultSpec, eligibleProductsForTender, bidBand, snapBidPrice, eligibleProjectsForTender, evalDesign, evaluateBid,
   fmtMoney, fmtNum, fmtPerf, formerCustomClient, gameYf, isFormerCustomChip, pkgMatchesClass, planDesign, specFitsReq, waferSize,
 } from '../../sim';
 import type { ContractBidInput, Tender } from '../../types/contracts';
@@ -42,7 +42,9 @@ export function ContractNegotiateModal({
   const defType: ContractBidInput['targetType'] = prods.length ? 'product' : projs.length ? 'project' : 'new';
   const [targetType, setTargetType] = useState<ContractBidInput['targetType']>(defType);
   const [targetId, setTargetId] = useState<number>(prods[0]?.id ?? projs[0]?.id ?? 0);
-  const [unitPrice, setUnitPrice] = useState<number>(Math.round(tender.req.maxPrice * 0.95));
+  const band = bidBand(liveS, tender);
+  const [rawPrice, setUnitPrice] = useState<number>(band.ref * 0.97);
+  const unitPrice = snapBidPrice(tender, rawPrice, band);
   const [nreShare, setNreShare] = useState<number>(Math.min(0.25, tender.maxNreShare));
   const [strictSla, setStrictSla] = useState<boolean>(false);
 
@@ -113,20 +115,31 @@ export function ContractNegotiateModal({
           ) : null}
 
           {tender.kind !== 'cost_plus' ? (
-            <label className="flex justify-between items-center gap-2">
-              <span>{t('ct_priceSlider')}: <b>{fmtMoney(unitPrice)}</b></span>
-              <input
-                type="range"
-                data-testid="bid-price-slider"
-                min={Math.round(tender.req.maxPrice * 0.85)}
-                max={Math.round(tender.req.maxPrice * 1.15)}
-                step={1}
-                value={unitPrice}
-                onChange={(e) => setUnitPrice(+e.target.value)}
-                className="w-48"
-              />
-            </label>
-          ) : null}
+            <div className="flex flex-col gap-0.5">
+              <label className="flex justify-between items-center gap-2">
+                <span>{t('ct_priceSlider')}: <b className="num">{fmtMoney(unitPrice)}</b></span>
+                <input
+                  type="range"
+                  data-testid="bid-price-slider"
+                  aria-label={t('ct_priceSlider')}
+                  min={band.floor}
+                  max={band.ceil}
+                  step={band.step}
+                  value={unitPrice}
+                  onChange={(e) => setUnitPrice(+e.target.value)}
+                  className="w-48"
+                />
+              </label>
+              <span className="text-[11px] text-muted num" data-testid="bid-price-band" data-tip={t('ct_priceRefTip', { ref: fmtMoney(band.ref) })}>
+                {t('ct_priceBand', { pct: Math.round((unitPrice / band.ref) * 100), ceil: fmtMoney(band.ceil), step: fmtMoney(band.step) })}
+                {tender.priceDown ? <span data-tip={t('ct_priceDownTip')}> · {t('ct_priceDown', { p: Math.round(tender.priceDown * 100) })}</span> : null}
+              </span>
+            </div>
+          ) : (
+            <span className="chip border-line text-muted self-start num" data-testid="bid-cost-plus" data-tip={t('ct_costPlusTip', { fee: Math.round(costPlusFee(tender) * 100), ceil: fmtMoney(tender.req.maxPrice) })}>
+              {t('ct_costPlus', { fee: Math.round(costPlusFee(tender) * 100), q: fmtMoney(tender.qualCost || 0) })}
+            </span>
+          )}
 
           {targetType !== 'product' && tender.maxNreShare > 0 ? (
             <label className="flex justify-between items-center gap-2">
@@ -163,11 +176,13 @@ export function ContractNegotiateModal({
                 </span>
               </div>
               {specEval ? (() => {
-                const price = tender.kind === 'cost_plus' ? specEval.unitCost * (1 + (tender.costPlusMargin || 0.25)) : unitPrice;
-                const m = price - specEval.unitCost;
+                const price = tender.kind === 'cost_plus' ? costPlusPrice(tender, specEval.unitCost) : unitPrice;
+                // Average price over the deal after the yearly price-down; cost-plus screening is a pass-through cost.
+                const avg = tender.kind === 'cost_plus' ? price : contractPriceNow({ kind: tender.kind, unitPrice: price, priceDown: tender.priceDown, devDeadlineDay: 0 } as never, specEval.unitCost, tender.durationDays / 2);
+                const m = avg - specEval.unitCost - (tender.kind === 'cost_plus' ? tender.qualCost || 0 : 0);
                 return (
                   <div className="num text-[11px] mt-1.5 text-ink2" data-testid="bid-economics">
-                    {t('ct_bidEcon', { cost: fmtMoney(specEval.unitCost), m: Math.round((m / Math.max(0.01, price)) * 100), rev: fmtMoney(price * tender.unitsTotal), pr: fmtMoney(m * tender.unitsTotal), u: fmtNum(tender.unitsTotal / Math.max(1, tender.durationDays)) })}
+                    {t('ct_bidEcon', { cost: fmtMoney(specEval.unitCost), m: Math.round((m / Math.max(0.01, avg)) * 100), rev: fmtMoney(avg * tender.unitsTotal), pr: fmtMoney(m * tender.unitsTotal), u: fmtNum(tender.unitsTotal / Math.max(1, tender.durationDays)) })}
                   </div>
                 );
               })() : null}

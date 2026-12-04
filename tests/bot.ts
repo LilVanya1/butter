@@ -146,9 +146,9 @@ export function makeBot(S: GameState, mode: BotMode): () => void {
         const capDay = availLines * (100 / 30) * matchingProd.dpw * matchingProd.yield * 0.75;
         if (capDay >= dailyReq * 0.95) {
           const prodEval = C.evalDesign(matchingProd.spec, CT.gameYf(S), C.waferSize(S));
-          for (const sla of [false, true]) for (const mult of [0.88, 0.82]) {
-            const unitPrice = Math.max(matchingProd.unitCost * 1.12, tender.req.maxPrice * mult);
-            if (unitPrice > tender.req.maxPrice) continue;
+          for (const sla of [false, true]) for (const mult of [1, 0.92, 0.85]) {
+            const unitPrice = CT.snapBid(S, tender, Math.max(matchingProd.unitCost * 1.12, CT.tenderRef(tender) * mult));
+            if (unitPrice < matchingProd.unitCost * 1.1) continue;
             const bid = { tenderId: tender.id, targetType: 'product' as const, targetId: matchingProd.id, unitPrice, nreShare: 0, strictSla: sla };
             const eb = CT.evaluateBid(S, tender, matchingProd.spec, prodEval, bid);
             if (eb.wins) { D({ t: 'bidContract', bid }); return; }
@@ -168,9 +168,9 @@ export function makeBot(S: GameState, mode: BotMode): () => void {
       const needCash = cand.eval.rdCost * 0.14;
       if (s.company.cash < needCash && (!isLandmark || C.loanLimit(S) - s.company.debt < needCash)) continue;
       if (isLandmark && s.company.cash < needCash) D({ t: 'loan', v: needCash - s.company.cash + 5e5 });
-      for (const sla of [false, true]) for (const nre of [Math.min(0.25, tender.maxNreShare * 0.5), 0]) for (const mult of [0.85, 0.78]) {
-        const unitPrice = Math.max(cand.eval.unitCost * 1.14, tender.req.maxPrice * mult);
-        if (unitPrice > tender.req.maxPrice) continue;
+      for (const sla of [false, true]) for (const nre of [Math.min(0.25, tender.maxNreShare * 0.5), 0]) for (const mult of [0.97, 0.9, 0.82]) {
+        const unitPrice = CT.snapBid(S, tender, Math.max(cand.eval.unitCost * 1.14, CT.tenderRef(tender) * mult));
+        if (tender.kind !== 'cost_plus' && unitPrice < cand.eval.unitCost * 1.12) continue;
         cand.spec.name = (tender.templateId ? tender.clientId.toUpperCase() : 'CTR') + '-' + (s.stats.cpusDeveloped + s.projects.length + 1);
         const bid = { tenderId: tender.id, targetType: 'new' as const, spec: cand.spec, unitPrice, nreShare: nre, strictSla: sla };
         const eb = CT.evaluateBid(S, tender, cand.spec, cand.eval, bid);

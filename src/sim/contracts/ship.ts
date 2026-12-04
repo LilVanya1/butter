@@ -2,6 +2,7 @@ import type { ActiveContract } from '../../types/contracts';
 import type { GameState } from '../../types/state';
 import { credit, spend } from '../economy/spend';
 import { royaltyRate } from '../research/actions';
+import { contractPriceNow } from './pricing';
 
 /** Pro-rata share of this SKU's warehouse for one contract (remaining units / total remaining on the SKU). */
 export function stockShareFor(S: GameState, productId: number): number {
@@ -21,21 +22,24 @@ export function shipOneContract(S: GameState, c: ActiveContract, share: number):
   const rem = Math.max(0, c.unitsTotal - c.unitsDelivered);
   const ship = Math.min(prod.stock, rem * share, rem);
   if (ship <= 0) return 0;
-  const unitPrice = c.kind === 'cost_plus' ? prod.unitCost * (1 + (c.costPlusMargin || 0.25)) : c.unitPrice;
+  const unitPrice = contractPriceNow(c, prod.unitCost, S.day);
   const rev = ship * unitPrice;
+  // Cost-plus: rad-hard screening / qualification of each chip is a real cost the buyer reimburses (in the price).
+  const qual = c.kind === 'cost_plus' ? (c.qualCost || 0) * ship : 0;
   prod.stock -= ship;
   prod.sold += ship;
   prod.revenue += rev;
-  prod.profit += ship * (unitPrice - prod.unitCost);
+  prod.profit += ship * (unitPrice - prod.unitCost) - qual;
   prod.monthSold += ship;
   prod.dayUnits = (prod.dayUnits || 0) + ship;
   c.unitsDelivered += ship;
   credit(S, 'contract', rev);
+  if (qual > 0) spend(S, 'contract_qual', qual);
   S.month.income.sales += rev;
   S.month.direct = (S.month.direct || 0) + rev;
   S.stats.contractUnits = (S.stats.contractUnits || 0) + ship;
   S.stats.contractRevenue = (S.stats.contractRevenue || 0) + rev;
-  S.stats.contractProfit = (S.stats.contractProfit || 0) + ship * (unitPrice - prod.unitCost);
+  S.stats.contractProfit = (S.stats.contractProfit || 0) + ship * (unitPrice - prod.unitCost) - qual;
   if (S.x86 && S.x86.licensed && S.x86.royalty && rev > 0) spend(S, 'royalty', rev * S.x86.royalty);
   const rl = royaltyRate(S);
   if (rl > 0 && rev > 0) spend(S, 'royalty', rev * rl);

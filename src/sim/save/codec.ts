@@ -9,6 +9,7 @@ import { initRival } from '../rivals/init';
 import { x86Init } from '../x86/bonus';
 import { achInit, migrateFun } from '../achievements';
 import { initContracts } from '../contracts/init';
+import { repriceLegacyTenders } from '../contracts/pricing';
 import { initFoundry } from '../foundry/actions';
 import { initPlatform } from '../platform/actions';
 import { initRegulators } from '../regulators/actions';
@@ -117,6 +118,7 @@ export function deserialize(json: string | { app?: string; format?: number; vers
   if (!S.fun) S.fun = achInit();
   migrateFun(S);
   repairProductFlags(S);
+  repriceLegacyTenders(S);
   S.history = S.history || [];
   S.shareHist = S.shareHist || [];
   S.segStats = S.segStats || {};

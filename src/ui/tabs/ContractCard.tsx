@@ -1,7 +1,7 @@
 import { getLang } from '../../i18n/lang';
 import { t } from '../../i18n/t';
 import {
-  canSwapContractChip, contractLineInfo, eligibleSwapProducts, fmtMoney, fmtNum, fmtPct,
+  canSwapContractChip, contractLineInfo, contractPriceNow, eligibleSwapProducts, fmtMoney, fmtNum, fmtPct,
   formerCustomClient, isFormerCustomChip, lineEconomics, maxLinesFor, prodById,
 } from '../../sim';
 import type { ActiveContract } from '../../types/contracts';
@@ -31,6 +31,9 @@ export function ContractCard({ S, c, onChange }: { S: GameState; c: ActiveContra
         <div className="min-w-0 truncate">
           <b className="text-good">{c.clientName}</b> <span className="text-ink2">· {title}</span>{' '}
           <Badge tone="muted">{t('ct_kind_' + c.kind)} · {fmtMoney(c.unitPrice)}</Badge>
+          {c.priceDown && S.day > c.devDeadlineDay + 30 ? (
+            <span className="text-[11px] text-muted num" data-tip={t('ct_priceDownTip')}> {t('ct_priceNow', { p: fmtMoney(contractPriceNow(c, linkedProd?.unitCost || 0, S.day)) })}</span>
+          ) : null}
           {linkedProd ? <span className="text-[11px] text-muted"> · CPU {linkedProd.name}</span> : null}
           {former ? <Badge tone="warn">{t('ct_formerCustomShort', { c: former })}</Badge> : null}
         </div>

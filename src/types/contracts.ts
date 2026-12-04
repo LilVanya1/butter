@@ -20,7 +20,39 @@ export interface ClientDef {
   id: string;
   nameRu: string;
   nameEn: string;
-  sector: 'pc' | 'console' | 'gov' | 'auto' | 'cloud';
+  sector: 'pc' | 'console' | 'gov' | 'auto' | 'cloud' | 'consumer' | 'net' | 'hpc';
+}
+
+/** Historical tender template. The price ceiling is not stored here: it comes from the sourced reference price
+ *  (`src/data/contract-prices.ts`, CPI-adjusted to 2026 $) when the tender opens. */
+export interface HistTenderDef {
+  id: string;
+  clientId: string;
+  kind: ContractKind;
+  yearOpen: number;
+  windowDays: number;
+  devDays: number;
+  durationDays: number;
+  unitsTotal: number;
+  req: Omit<TenderReq, 'maxPrice'>;
+  costPlusMargin?: number;
+  maxNreShare: number;
+  secondSourceRival?: string;
+  titleRu: string;
+  titleEn: string;
+  descRu: string;
+  descEn: string;
+}
+
+/** Sourced per-unit price for a historical deal (nominal dollars of `year`). */
+export interface PriceRef {
+  usd: number;
+  year: number;
+  /** Yearly price-down written into the supply agreement (LTA), share per year. */
+  down?: number;
+  /** True when no public per-unit figure exists and the number is an estimate from list prices / teardowns. */
+  est?: boolean;
+  src: string;
 }
 
 export interface Tender {
@@ -43,6 +75,12 @@ export interface Tender {
   costPlusMargin?: number;
   maxNreShare: number;
   secondSourceRival?: string;
+  /** Reference unit price (2026 $): the buyer's should-cost for this chip. Bids live in [0.6, 1] × ceiling band. */
+  refPrice?: number;
+  /** Yearly contractual price-down (share). */
+  priceDown?: number;
+  /** Cost-plus only: per-unit qualification / rad-hard screening cost, reimbursed at cost + fee. */
+  qualCost?: number;
   status: TenderStatus;
   winnerName?: string;
   winnerChip?: string;
@@ -84,6 +122,9 @@ export interface ActiveContract {
   unitsDelivered: number;
   unitPrice: number;
   costPlusMargin?: number;
+  refPrice?: number;
+  priceDown?: number;
+  qualCost?: number;
   nreTotal: number;
   nrePaid: number;
   strictSla: boolean;

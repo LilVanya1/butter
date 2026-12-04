@@ -1,0 +1,21 @@
+// 0.0.5b: contract price band (reference, ceiling, step, price-down) and user satisfaction.
+export const DEALS_STRINGS = {
+  "ct_priceBand": ["{pct}% ориентира · потолок {ceil} · шаг {step}","{pct}% of reference · ceiling {ceil} · step {step}"],
+  "ct_priceRefTip": ["Ориентир {ref} — сколько этот заказчик реально платил за такой чип (цена сделки, пересчёт в долл. 2026 г.) или самая дешёвая сопоставимая модель на рынке минус скидка за объём. Выше потолка заказчик не платит; ниже ориентира — выше шанс победить.","Reference {ref} is what this buyer really paid for such a chip (deal price in 2026 dollars) or the cheapest comparable chip on the market minus a volume discount. The buyer never pays above the ceiling; undercutting the reference raises your odds."],
+  "ct_priceDown": ["−{p}%/год","−{p}%/yr"],
+  "ct_priceDownTip": ["Ежегодное снижение цены по договору: консоли и ПК требуют дешеветь каждый год (Cell: $89 → $64 → $46 за 2 года).","Yearly contractual price-down: consoles and PCs demand a cheaper chip every year (Cell: $89 → $64 → $46 in two years)."],
+  "ct_costPlus": ["Затраты + {fee}% · отбраковка {q}/чип","Cost + {fee}% · screening {q}/chip"],
+  "ct_costPlusTip": ["Госзаказ «затраты + фиксированное вознаграждение»: платят себестоимость и рад-отбраковку каждого чипа плюс {fee}% (FAR 15.404 — не более 10–15 %). Потолок {ceil}.","Government cost-plus-fixed-fee: the buyer pays your cost and per-chip rad screening plus {fee}% (FAR 15.404 caps it at 10–15%). Ceiling {ceil}."],
+  "ct_priceNow": ["сейчас {p}","now {p}"],
+  "x_contract_qual": ["Отбраковка чипов (госзаказ)","Chip screening (gov)"],
+  "sat_title": ["Довольство покупателей","User satisfaction"],
+  "sat_short": ["Довольство","Satisfaction"],
+  "sat_tip": ["Довольство {v}/100 — сарафанное радио: выше 60 бесплатно растит бренд и спрос, ниже 40 отпугивает. Только для ПК, ноутбуков, игровых и мобильных чипов.","Satisfaction {v}/100 is word of mouth: above 60 it grows brand and demand for free, below 40 it scares buyers off. Consumer chips only (PC, laptop, gaming, mobile)."],
+  "sat_value": ["Скорость за доллар против рынка: {x}","Speed per dollar vs market: {x}"],
+  "sat_era": ["Против ожиданий эпохи: {x}","Vs. era expectations: {x}"],
+  "sat_fair": ["Честность цены: {x}","Price fairness: {x}"],
+  "sat_heat": ["Нагрев и шум: {x}","Heat & noise: {x}"],
+  "sat_rel": ["Надёжность: {x}","Reliability: {x}"],
+  "sat_none": ["Нет потребительских чипов в продаже","No consumer chips on sale"],
+  "sat_word": ["Сарафанное радио: {x} к бренду в месяц","Word of mouth: {x} brand per month"],
+} as const;

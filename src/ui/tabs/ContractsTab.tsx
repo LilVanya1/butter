@@ -4,7 +4,7 @@ import { t } from '../../i18n/t';
 import { CONTRACT_CLIENTS } from '../../data/contracts';
 import { PACKAGES } from '../../data/packages';
 import { nodeById, pkgById, transById } from '../../data/lookup';
-import { defaultSpec, fmtMoney, fmtNum, fmtPerf, initContracts, maxFreq, pkgMatchesClass, planDesign, rivalBenchmark } from '../../sim';
+import { defaultSpec, fmtMoney, fmtNum, fmtPerf, initContracts, maxFreq, pkgMatchesClass, planDesign, rivalBenchmark, tenderRef } from '../../sim';
 import type { Tender } from '../../types/contracts';
 import { Badge, Bar, Card, Empty } from '../chrome/Kit';
 import { LinePool } from '../chrome/Lines';
@@ -80,7 +80,7 @@ export function ContractsTab() {
                   <span>≥ {fmtPerf(td.req.minPerf)}</span>
                   <span>≤ {td.req.maxPower} W</span>
                   <span>≤ {td.req.maxTemp}°C</span>
-                  <span>≤ {fmtMoney(td.req.maxPrice)}</span>
+                  <span data-tip={t('ct_priceRefTip', { ref: fmtMoney(tenderRef(td)) })}>≈ {fmtMoney(tenderRef(td))}{td.priceDown ? ' · ' + t('ct_priceDown', { p: Math.round(td.priceDown * 100) }) : ''}</span>
                 </div>
                 <div className="grid grid-cols-3 gap-1.5 mt-2 text-[11px]">
                   <Mini k={t('ct_volumeShort')} v={fmtNum(td.unitsTotal)} />

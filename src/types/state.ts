@@ -116,6 +116,8 @@ export interface Product {
   contractId?: number;
   /** After an exclusive/semi-custom deal ends, leftover stock stays off the shelf until the player releases it. */
   retailHold?: boolean;
+  /** 0.0.5b: recent low of the retail price (rises ≤ 1 %/day) — what OEM buyers treat as this chip's list price. */
+  listLow?: number;
 }
 
 export interface RivalProduct {

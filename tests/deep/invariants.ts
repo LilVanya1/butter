@@ -137,6 +137,10 @@ export function checkState(S: GameState, afterCommand = false): Violation[] {
     if (x.endDay < x.signedDay) bad('contract.endAfterSign', `#${x.id}`);
     if (!Number.isInteger(x.lines ?? 0) || (x.lines ?? 0) < 0) bad('contract.pin.int', `#${x.id} ${x.lines}`);
     if (!fin(x.unitPrice) || x.unitPrice < 0) bad('contract.price.nonneg', `#${x.id} ${x.unitPrice}`);
+    // 0.0.5b price model: a signed price never exceeds the buyer's ceiling, cost-plus fee stays within FAR limits
+    if (x.refPrice !== undefined && x.unitPrice > x.req.maxPrice + 0.011) bad('contract.price<=ceiling', `#${x.id} ${x.unitPrice} > ${x.req.maxPrice}`);
+    if (x.kind === 'cost_plus' && x.refPrice !== undefined && (x.costPlusMargin ?? 0) > 0.15 + EPS) bad('contract.costPlus.fee<=15%', `#${x.id} ${x.costPlusMargin}`);
+    if (x.priceDown !== undefined && (!fin(x.priceDown) || x.priceDown < 0 || x.priceDown > 0.5)) bad('contract.priceDown.range', `#${x.id} ${x.priceDown}`);
   }
   for (const x of S.contracts?.active || []) {
     if (x.status !== 'active') bad('contract.activeList.onlyActive', `#${x.id} ${x.status}`);
@@ -147,6 +151,7 @@ export function checkState(S: GameState, afterCommand = false): Violation[] {
     if (!TSTAT.has(t.status)) bad('tender.status.enum', t.status);
     if (t.expiresDay < t.openDay) bad('tender.window', `#${t.id}`);
     if ((t.status === 'awarded_player' || t.status === 'awarded_rival') && !t.winnerName) bad('tender.winner', `#${t.id}`);
+    if (t.refPrice !== undefined && (!fin(t.refPrice) || t.refPrice <= 0 || !fin(t.req.maxPrice) || t.req.maxPrice < t.refPrice * 0.99 || t.req.maxPrice > t.refPrice * 1.51 + 0.02)) bad('tender.price.band', `#${t.id} ref ${t.refPrice} cap ${t.req.maxPrice}`);
   }
 
   for (const r of S.rivals) {
@@ -212,7 +217,7 @@ export const RULES = [
   'project.invest.range', 'project.contractId.dangling', 'nextId>maxId', 'research.job.finite', 'rnd.staff.nonneg', 'research.job.unique',
   'research.notTwice', 'contract.id.unique', 'contract.status.enum', 'contract.delivered<=total', 'contract.endAfterSign', 'contract.pin.int',
   'contract.price.nonneg', 'contract.activeList.onlyActive', 'contract.product.exists', 'contract.project.exists', 'tender.status.enum',
-  'tender.window', 'tender.winner', 'rival.cash.finite', 'rival.capacity.nonneg', 'rival.brand.range', 'rival.product.finite',
+  'tender.window', 'tender.winner', 'tender.price.band', 'contract.price<=ceiling', 'contract.costPlus.fee<=15%', 'contract.priceDown.range', 'rival.cash.finite', 'rival.capacity.nonneg', 'rival.brand.range', 'rival.product.finite',
   'month.expense.finite', 'month.income.finite', 'months.net=inc-exp', 'history.monotonic', 'inventoryValue=Σstock×cost', 'shares.sum<=1',
   'day.+1', 'product.sold.monotonic', 'product.revenue.monotonic', 'contract.delivered.monotonic', 'stats.cpusSold.monotonic',
   'stats.revenue.monotonic', 'rnd.done.monotonic', 'exclusive.noRetail', 'ledger.cash', 'ledger.income', 'save.roundtrip', 'save.schema', 'save.resaveStable', 'command.throws', 'step.throws',

@@ -20,6 +20,7 @@ import { MARKETING } from '../../src/data/marketing';
 import { FRONTIER, FRONTIER_CHIPS, frontierChipAt } from '../../src/data/frontier';
 import { FLAVOUR, LEGACY_WORLD_INDEX, WORLD_EVENTS, worldEventById } from '../../src/data/world';
 import { HIST_COMPANIES } from '../../src/data/history/companies';
+import { COST_PLUS_FEE_MAX, PRICE_REFS } from '../../src/data/contract-prices';
 import { HIST_CHIPS, histChipsOf } from '../../src/data/history/chips';
 import { X86_CLOSED, X86_EVENTS, X86_ROUTES } from '../../src/data/x86/events';
 import { ACHIEVEMENTS } from '../../src/data/achievements';
@@ -267,13 +268,12 @@ describe('chains and cross-references', () => {
         minPerf: z.number().positive(),
         maxPower: z.number().positive(),
         maxTemp: z.number().positive(),
-        maxPrice: z.number().positive(),
         pkgClass: z.enum(['compact', 'desktop', 'server', 'any']).optional(),
         needFpu: z.boolean().optional(),
         needIgpu: z.boolean().optional(),
         minCores: z.number().int().positive().optional(),
       }),
-      costPlusMargin: z.number().positive().max(1).optional(),
+      costPlusMargin: z.number().positive().max(COST_PLUS_FEE_MAX).optional(),
       maxNreShare: z.number().min(0).max(0.75),
       secondSourceRival: nonEmpty.optional(),
       titleRu: nonEmpty,
@@ -286,6 +286,14 @@ describe('chains and cross-references', () => {
       expect(HistTenderSchema.safeParse(h).success, h.id).toBe(true);
       expect(CONTRACT_CLIENTS[h.clientId], h.id).toBeDefined();
       if (h.secondSourceRival) expect(HIST_COMPANIES.some((c) => c.id === h.secondSourceRival), h.id).toBe(true);
+      // every historical tender carries a sourced reference price (REALISM.md §15)
+      const ref = PRICE_REFS[h.id];
+      expect(ref, h.id).toBeDefined();
+      expect(ref.usd > 0 && ref.year >= 1965 && ref.year <= END_YEAR && ref.src.length > 8, h.id).toBe(true);
+      if (ref.down !== undefined) expect(ref.down >= 0 && ref.down <= 0.5, h.id).toBe(true);
+      expect(['pc', 'console', 'gov', 'auto', 'cloud', 'consumer', 'net', 'hpc']).toContain(CONTRACT_CLIENTS[h.clientId].sector);
     }
+    expect(HIST_TENDERS.length).toBeGreaterThanOrEqual(50);
+    for (const id of Object.keys(PRICE_REFS)) expect(HIST_TENDERS.some((h) => h.id === id), id).toBe(true);
   });
 });

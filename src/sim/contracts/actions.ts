@@ -10,6 +10,7 @@ import { fmtMoney, fmtNum } from '../format';
 import { eligibleProductsForTender, eligibleProjectsForTender, evaluateBid, isExclusiveContractKind, resolveBidTargetEval } from './eval';
 import { ensureClient, initContracts, nextContractId } from './init';
 import { attachProduct, swapContractChip } from './bind';
+import { costPlusPrice, snapBid } from './pricing';
 
 function archiveContract(S: GameState, c: ActiveContract): void {
   const cs = initContracts(S);
@@ -150,10 +151,13 @@ export function bidContract(S: GameState, bid: ContractBidInput): { ok: boolean;
 
   const cl = ensureClient(S, tender.clientId, tender.clientName);
   const unitPrice = tender.kind === 'cost_plus'
-    ? Math.round(evalRes.unitCost * (1 + (tender.costPlusMargin || 0.25)) * 100) / 100
-    : Math.round(clamp(bid.unitPrice, tender.req.maxPrice * 0.85, tender.req.maxPrice * 1.15) * 100) / 100;
-  const nreShare = bid.targetType === 'product' ? 0 : clamp(bid.nreShare, 0, tender.maxNreShare);
-  const nreTotal = Math.round(evalRes.rdCost * nreShare);
+    ? Math.round(costPlusPrice(tender, evalRes.unitCost) * 100) / 100
+    : snapBid(S, tender, bid.unitPrice);
+  const nreShare = bid.targetType === 'product' ? 0 : clamp(Number.isFinite(bid.nreShare) ? bid.nreShare : 0, 0, tender.maxNreShare);
+  // NRE pays for design work still to do: a project that is already 80 % done only gets 20 % of its cost funded.
+  const bp = bid.targetType === 'project' ? S.projects.find((x) => x.id === bid.targetId) : undefined;
+  const projLeft = bp ? clamp(1 - bp.progress / Math.max(1, bp.days), 0, 1) : 1;
+  const nreTotal = Math.round(evalRes.rdCost * nreShare * projLeft);
 
   let projectId: number | undefined;
   let productId: number | undefined;
@@ -195,6 +199,9 @@ export function bidContract(S: GameState, bid: ContractBidInput): { ok: boolean;
     unitsDelivered: 0,
     unitPrice,
     costPlusMargin: tender.costPlusMargin,
+    refPrice: tender.refPrice,
+    priceDown: tender.priceDown,
+    qualCost: tender.qualCost,
     nreTotal,
     nrePaid: nreTotal,
     strictSla: !!bid.strictSla,

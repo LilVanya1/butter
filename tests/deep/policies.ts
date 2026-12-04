@@ -10,7 +10,7 @@ import { makeBot } from '../bot.ts';
 
 const EXCLUDE = (globalThis.process?.env?.CT_EXCLUDE || '').split(',');
 
-export type Policy = 'monkey' | 'chaos' | 'strong' | 'seeker' | 'passive';
+export type Policy = 'monkey' | 'chaos' | 'strong' | 'seeker' | 'dealer' | 'passive';
 
 /** Small deterministic PRNG for the policy (separate from the game RNG). */
 export function prng(seed: number) {
@@ -114,12 +114,44 @@ function seekerTurn(S: GameState, r: () => number, strong: () => void): void {
   D({ t: 'campaign', id: MARKETING[0].id });
 }
 
+/** Contract exploit seeker (0.0.5b price model): plays strong, then on every open tender tries the deal-side loops —
+ *  absurd prices, a retail price spike right before bidding, max NRE on an almost finished project, NRE grab and walk,
+ *  cancelling the funded project, swapping the bound chip for the cheapest one. Must never beat the strong bot. */
+function dealerTurn(S: GameState, r: () => number, strong: () => void): void {
+  strong();
+  const D = (c: Command) => CT.dispatch(S, c);
+  for (const t of (S.contracts?.tenders || []).filter((x) => x.status === 'open').slice(0, 2)) {
+    const fit = S.products.find((p) => p.status === 'sale' && CT.specFitsReq(p.spec, CT.evalDesign(p.spec, CT.gameYf(S), CT.waferSize(S)), t.req).ok);
+    if (fit) {
+      const keep = fit.price;
+      D({ t: 'price', pid: fit.id, v: keep * 20 }); // list price spike to lift the OEM cap
+      const res: any = D({ t: 'bidContract', bid: { tenderId: t.id, targetType: 'product', targetId: fit.id, unitPrice: 1e12, nreShare: 1, strictSla: false } as any });
+      D({ t: 'price', pid: fit.id, v: keep });
+      if (res.ok && res.won && r() < 0.3) D({ t: 'abandonContract', cid: res.contractId });
+      continue;
+    }
+    const pr = S.projects.slice().sort((a, b) => b.progress / b.days - a.progress / a.days)[0];
+    if (pr && r() < 0.5) {
+      const res: any = D({ t: 'bidContract', bid: { tenderId: t.id, targetType: 'project', targetId: pr.id, unitPrice: Number.NaN, nreShare: 9, strictSla: false } as any });
+      if (res.ok && res.won && r() < 0.5) D({ t: 'cancel', pid: pr.id }); // keep the NRE, drop the design
+      continue;
+    }
+    const res: any = D({ t: 'bidContract', bid: { tenderId: t.id, targetType: 'new', spec: CT.defaultSpec(S), unitPrice: -5, nreShare: 1, strictSla: r() < 0.5 } as any });
+    if (res.ok && res.won && r() < 0.4) D({ t: 'abandonContract', cid: res.contractId });
+  }
+  for (const c of S.contracts?.active || []) {
+    const cheap = S.products.filter((p) => p.status === 'sale').sort((a, b) => a.unitCost - b.unitCost)[0];
+    if (cheap && r() < 0.2) D({ t: 'contractChip', cid: c.id, productId: cheap.id });
+  }
+}
+
 export function makePolicy(S: GameState, policy: Policy, seed: number): () => void {
   const r = prng(seed * 7919 + 13);
   if (policy === 'passive') return () => {};
   const strong = makeBot(S, 'bot');
   if (policy === 'strong') return () => { if (S.day % 30 === 1) strong(); };
   if (policy === 'seeker') return () => { if (S.day % 30 === 1) seekerTurn(S, r, strong); };
+  if (policy === 'dealer') return () => { if (S.day % 30 === 1) dealerTurn(S, r, strong); };
   return () => {
     // monkey: a competent base every quarter so games last, plus 0–3 random commands most days
     if (S.day % 30 === 1) strong();

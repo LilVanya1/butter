@@ -46,6 +46,7 @@ export function marketDay(S: GameState, yf = gameYf(S)): void {
       p.avgSales = p.avgSales * 0.97 + (o.want || 0) * 0.03;
       p.dayUnits = units;
       p.noSaleDays = units > 0.5 ? 0 : p.noSaleDays + 1;
+      p.listLow = Math.min(p.price, (p.listLow ?? p.price) * 1.01);
       credit(S, 'sales', rev);
       S.month.income.sales += rev;
       if (S.x86 && S.x86.licensed && S.x86.royalty && rev > 0) spend(S, 'royalty', rev * S.x86.royalty);
