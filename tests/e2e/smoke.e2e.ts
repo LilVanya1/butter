@@ -99,21 +99,45 @@ test('worker mode, all 10 tabs (ru/en), research, design, charts, and responsive
   await expect(wsSummary).toBeVisible();
   await wsSummary.click();
 
-  // Contracts tab: pre-fill from tender -> submit winning bid -> verify active contract
+  // Contracts tab: pre-fill from tender -> submit a winning bid -> verify active contract.
+  // Default price is 97% of the reference; after realistic rival bids that often loses, so
+  // drop the slider to the floor and skip a tender that is still below the bar.
   await page.getByTestId('tab-contracts').click();
   await expect(page.getByTestId('contracts-tab')).toBeVisible();
   const designForBtn = page.locator('[data-testid^="design-for-"]').first();
   await expect(designForBtn).toBeVisible();
   await designForBtn.click();
   await page.getByTestId('tab-contracts').click();
-  const openBtn = page.locator('[data-testid^="bid-open-"]').first();
-  await openBtn.click();
-  await expect(page.getByTestId('contract-modal')).toBeVisible();
-  await expect(page.getByTestId('bid-product-select')).toBeVisible();
-  await expect(page.getByTestId('bid-rival-list')).toBeVisible();
-  await page.getByTestId('bid-target-type').selectOption('new');
-  await expect(page.getByTestId('bid-submit')).toBeEnabled();
-  await page.getByTestId('bid-submit').click();
+  const openBtns = page.locator('[data-testid^="bid-open-"]');
+  await expect(openBtns.first()).toBeVisible();
+  const nOpen = await openBtns.count();
+  let awarded = false;
+  for (let i = 0; i < nOpen; i++) {
+    await openBtns.nth(i).click();
+    await expect(page.getByTestId('contract-modal')).toBeVisible();
+    await expect(page.getByTestId('bid-product-select')).toBeVisible();
+    await expect(page.getByTestId('bid-rival-list')).toBeVisible();
+    await page.getByTestId('bid-target-type').selectOption('new');
+    const slider = page.getByTestId('bid-price-slider');
+    if (await slider.count()) {
+      const min = await slider.getAttribute('min');
+      await slider.evaluate((el, v) => {
+        const desc = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value');
+        desc?.set?.call(el, v);
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      }, min);
+    }
+    await expect(page.getByTestId('bid-submit')).toBeEnabled();
+    if (await page.getByText('Заявка проходит порог').isVisible()) {
+      await page.getByTestId('bid-submit').click();
+      awarded = true;
+      break;
+    }
+    await page.getByRole('button', { name: 'Отмена' }).click();
+    await expect(page.getByTestId('contract-modal')).toHaveCount(0);
+  }
+  expect(awarded, 'no open tender was winnable at the price floor').toBe(true);
   await expect(page.locator('[data-testid^="contract-"]').first()).toBeVisible();
 
   // Factory tab: check Phase 3 foundry switch AND selling down to 0 lines auto-switches to Fabless
