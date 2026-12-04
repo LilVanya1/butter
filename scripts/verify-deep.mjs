@@ -1,7 +1,7 @@
 // npm run verify:deep — the "done" gate (see TESTING.md). Runs everything, in this order, and stops at the first red step:
 //   verify (lint, types, sim baselines, unit/UI/scenario/regress tests, dependency checks, build, e2e)
-//   coverage with the model-based fuzz at FC_RUNS=200, parallel bot fuzz at scale (monkey/chaos/seeker/strong),
-//   seeker-vs-strong exploit check, visual baselines, Stryker mutation testing.
+//   coverage with the model-based fuzz at FC_RUNS=200, parallel bot fuzz at scale (monkey/chaos/seeker/dealer/strong),
+//   seeker/dealer-vs-strong exploit check, visual baselines, Stryker mutation testing.
 // Flags: --quick (smaller fuzz, no mutation), --no-mutation, --no-visual.  Works on Windows and Linux.
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
