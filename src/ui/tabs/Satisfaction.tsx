@@ -1,6 +1,7 @@
 // 0.0.5b user satisfaction: a compact badge on consumer chips and a card with the company trend.
 import { t } from '../../i18n/t';
-import type { GameState, Product, SatParts } from '../../types/state';
+import type { SatParts } from '../../types/satisfaction';
+import type { GameState, Product } from '../../types/state';
 import { Badge, Bar, Card } from '../chrome/Kit';
 import { Spark } from '../charts/Spark';
 

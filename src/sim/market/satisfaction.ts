@@ -10,7 +10,8 @@
 import { CONTRACT_CLIENTS } from '../../data/contracts';
 import { segById } from '../../data/lookup';
 import type { SegmentId } from '../../types/ids';
-import type { GameState, Product, SatParts } from '../../types/state';
+import type { SatParts } from '../../types/satisfaction';
+import type { GameState, Product } from '../../types/state';
 import { frontier, segAnchor } from '../design/price';
 import { clamp } from '../math';
 

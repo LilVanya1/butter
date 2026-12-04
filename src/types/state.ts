@@ -5,6 +5,7 @@ import type { Command } from './commands';
 import type { FunState, Incident, X86State, X86Suit } from './extras';
 import type { NewsItem, SimEvent } from './events';
 import type { DifficultyId, ProductStatus, SegmentId, TechCat } from './ids';
+import type { SatParts, SatState } from './satisfaction';
 
 export type { FunState, Incident, X86State, X86Suit };
 
@@ -116,18 +117,10 @@ export interface Product {
   contractId?: number;
   /** After an exclusive/semi-custom deal ends, leftover stock stays off the shelf until the player releases it. */
   retailHold?: boolean;
-  /** 0.0.5b: recent low of the retail price (rises ≤ 1 %/day) — what OEM buyers treat as this chip's list price. */
-  listLow?: number;
-  /** 0.0.5b user satisfaction 0..100 (consumer segments and console deals only, see sim/market/satisfaction.ts) */
-  sat?: number;
-  satSeg?: string;
-  satParts?: SatParts;
+  listLow?: number; // 0.0.5b: recent low of the retail price (rises ≤ 1 %/day), the OEM buyers' list price
+  /** 0.0.5b user satisfaction 0..100, its segment and breakdown — consumer chips only (sim/market/satisfaction.ts) */
+  sat?: number; satSeg?: string; satParts?: SatParts;
 }
-
-export interface SatParts { value: number; era: number; fair: number; heat: number; rel: number }
-
-/** 0.0.5b company-wide user satisfaction: unit-weighted over consumer chips, monthly history for the chart. */
-export interface SatState { v?: number; hist: { day: number; v: number }[] }
 
 export interface RivalProduct {
   name: string;
