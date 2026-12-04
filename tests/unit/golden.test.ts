@@ -8,19 +8,23 @@ import * as CT from '../../src/sim/index.ts';
 import type { GameState } from '../../src/types/state.ts';
 import { makeBot } from '../bot.ts';
 
+// 5 significant digits: enough to catch a gameplay shift, coarse enough that a 1-ULP
+// difference between Node/OS runtimes (CI vs local) cannot flip the snapshot.
 const r5 = (v: number) => (Number.isFinite(v) ? +v.toPrecision(5) : String(v));
 const load = (f: string) => CT.deserialize(readFileSync(new URL('../fixtures/' + f, import.meta.url), 'utf8')) as GameState;
 const round = (x: unknown) => JSON.parse(JSON.stringify(x, (_k, v) => (typeof v === 'number' ? r5(v) : v)));
 
 function digest(S: GameState): unknown {
   const econ = CT.lineEconomics(S);
-  return {
-    d: S.day, cash: r5(S.company.cash), used: r5(S.fab.used), budget: round(CT.lineBudget(S)),
-    p: S.products.filter((p) => p.status !== 'disc' || p.stock > 0).map((p) => [p.id, p.status, p.lines, r5(p.prodLines || 0), r5(p.stock), r5(p.sold), r5(p.price), CT.badges(S, p).join(','), CT.canSellRetail(S, p), CT.contractRemaining(S, p.id), CT.exclusiveBound(S, p.id), CT.boundToContract(S, p.id), CT.maxLinesFor(S, { kind: 'product', id: p.id } as any)]),
-    c: (S.contracts?.active || []).map((c) => { const i = CT.contractLineInfo(S, c) as any; return [c.id, c.status, c.kind, c.productId ?? null, r5(c.unitsDelivered), c.lines ?? 0, r5(CT.contractQuota(c)), r5(i.need ?? 0), r5(i.perLine ?? 0)]; }),
-    e: [Object.values(econ.retail).map((x) => [x.id, r5(x.perMonth), x.why, r5(x.lines)]), Object.values(econ.contract).map((x) => [x.id, r5(x.perMonth), x.why, r5(x.lines)])],
+  // Every number in the digest goes through `round`, including helpers that used to leak raw floats
+  // (contractRemaining was 220785.1153292955 locally vs 220785.11532929548 on GitHub Actions).
+  return round({
+    d: S.day, cash: S.company.cash, used: S.fab.used, budget: CT.lineBudget(S),
+    p: S.products.filter((p) => p.status !== 'disc' || p.stock > 0).map((p) => [p.id, p.status, p.lines, p.prodLines || 0, p.stock, p.sold, p.price, CT.badges(S, p).join(','), CT.canSellRetail(S, p), CT.contractRemaining(S, p.id), CT.exclusiveBound(S, p.id), CT.boundToContract(S, p.id), CT.maxLinesFor(S, { kind: 'product', id: p.id } as any)]),
+    c: (S.contracts?.active || []).map((c) => { const i = CT.contractLineInfo(S, c) as any; return [c.id, c.status, c.kind, c.productId ?? null, c.unitsDelivered, c.lines ?? 0, CT.contractQuota(c), i.need ?? 0, i.perLine ?? 0]; }),
+    e: [Object.values(econ.retail).map((x) => [x.id, x.perMonth, x.why, x.lines]), Object.values(econ.contract).map((x) => [x.id, x.perMonth, x.why, x.lines])],
     h: (S.contracts?.history || []).length,
-  };
+  });
 }
 function play(S: GameState, months: number, everyMonth?: (S: GameState, m: number) => void): unknown[] {
   const out: unknown[] = [];
@@ -40,10 +44,15 @@ function bids(S: GameState): unknown[] {
       out.push(['fit', t.id, p.id, CT.specFitsReq(p.spec, e, t.req)]);
     }
   }
-  return out;
+  return round(out) as unknown[];
 }
 
 describe('golden traces: contracts, production, allocation', () => {
+  it('1-ULP twins (CI vs local) serialize to the same number', () => {
+    expect(round(220785.1153292955)).toBe(round(220785.11532929548));
+    expect(round(143595.61025408472)).toBe(round(143595.6102540847));
+    expect(round(70900.8442918935)).toBe(round(70900.84429189347));
+  });
   it('1979 IDM with contracts: 18 months with the strong bot', () => {
     const S = load('save-0.0.5b-lines-1985.json');
     const bot = makeBot(S, 'bot');
