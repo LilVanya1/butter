@@ -190,10 +190,16 @@ console.log('Achievements (0.0.4b, humor removed)');
 //  - Custom-chip reuse / ship-on-bind (2026-12-03): leftover warehouse ships the day a serial OEM bid is signed,
 //    not the next dawn. Calibration barely moves: normal 4,673,713 → 4,673,817, easy 6,156,567 → 6,157,024,
 //    hard 3,844,991 → 3,845,103 (naive unchanged).
+//  - 0.0.5b contract prices + user satisfaction (2026-12-04), two steps:
+//    1) sourced reference prices, buyer ceiling, own-retail cap, cost-plus ≤ 15 %, price-down (REALISM.md §14): contracts
+//       no longer pay 5–10× retail → normal 4,673,817 → 4,268,897, easy 6,157,024 → 5,170,085, hard 3,845,103 → 3,577,621.
+//    2) user satisfaction / word of mouth (±12 % chip demand, ±0.5 brand a month): the strong bot sells good-value chips
+//       (satisfaction ≈ 65–90) and gains brand and demand → normal 4,887,443, easy 5,454,423, hard 4,146,699; naive
+//       sells overpriced obsolete chips (satisfaction < 50) and still goes bankrupt (2454 → 2610).
 console.log('Full games to 2030 (expected 0.0.4b audit calibrated scores)');
 const games: [Diff, number, BotMode, string, number][] = quick
-  ? [['normal', 12345, 'bot', 'end', 4673817]]
-  : [['normal', 12345, 'bot', 'end', 4673817], ['easy', 7, 'bot', 'end', 6157024], ['hard', 2026, 'bot', 'end', 3845103], ['normal', 7, 'naive', 'bankrupt', 2454]];
+  ? [['normal', 12345, 'bot', 'end', 4887443]]
+  : [['normal', 12345, 'bot', 'end', 4887443], ['easy', 7, 'bot', 'end', 5454423], ['hard', 2026, 'bot', 'end', 4146699], ['normal', 7, 'naive', 'bankrupt', 2610]];
 let normalGame: GameState | null = null;
 for (const [d, seed, mode, reason, score] of games) {
   const r = play(d, seed, mode);
