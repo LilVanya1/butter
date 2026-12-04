@@ -117,9 +117,8 @@ export interface Product {
   contractId?: number;
   /** After an exclusive/semi-custom deal ends, leftover stock stays off the shelf until the player releases it. */
   retailHold?: boolean;
-  listLow?: number; // 0.0.5b: recent low of the retail price (rises ≤ 1 %/day), the OEM buyers' list price
-  /** 0.0.5b user satisfaction 0..100, its segment and breakdown — consumer chips only (sim/market/satisfaction.ts) */
-  sat?: number; satSeg?: string; satParts?: SatParts;
+  /** 0.0.5b: listLow = OEM list price (retail low, rises ≤ 1 %/day); sat = user satisfaction (sim/market/satisfaction.ts) */
+  listLow?: number; sat?: number; satSeg?: string; satParts?: SatParts;
 }
 
 export interface RivalProduct {
