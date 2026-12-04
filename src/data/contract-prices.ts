@@ -4,7 +4,7 @@ import type { PriceRef } from '../types/contracts';
  * Sourced unit prices of historical deals, nominal dollars of `year` (converted to 2026 $ by the game CPI table when a
  * tender opens). For cost-plus (space / military) tenders `usd` is the per-chip qualification and rad-hard screening
  * cost that the buyer reimburses at cost + fee. `est: true` marks estimates where no public per-unit figure exists;
- * the reasoning is in `src` and in REALISM.md §15.
+ * the reasoning is in `src` and in REALISM.md §14.
  */
 export const PRICE_REFS: Record<string, PriceRef> = {
   busicom_1971: { usd: 19.5, year: 1970, down: 0.1, src: 'Intel–NCM agreement, 6 Feb 1970: ARU $19.50/chip for the first 50,000; 60,000 kits over 36 months; $60,000 development charge. Busicom won a price cut in 1971.' },

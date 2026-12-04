@@ -548,3 +548,114 @@ EUV сначала задумывался как множитель частот
 | Hard | 3,62M (3,11M) | 3,85M | 3,75M | 2,74M, 18/20 выживают | 2,90M, **20/20 выживают** (было 18/20) | банкрот ≈ 1978 |
 
 Все разумные стратегии доживают до 2030 г., naive банкротится. На Normal и Hard strong опережает rusher и follower. Oracle (знает даты и стартует на 0,3 года раньше истории) обходит strong на 4–8 %, это в пределах критерия ≤ 1,1×. IBN PC 1980 strong выигрывает в 20/20 партиях, медиана — 13 контрактов.
+
+## 14. Версия 0.0.5b: цены контрактов и довольство покупателей
+
+### 14.1 Что было не так (аудит 4 декабря)
+
+Зонд `npx tsx tests/contract-econ.ts 12345 normal 2031` (бот strong) показал, что контракты платили в 5–10 раз дороже розницы того же чипа, маржа 80–99 %:
+
+| Пример (до) | Цена контракта | Себестоимость | Розница того же чипа |
+|---|---|---|---|
+| IBM PC 1980 (8088-класс) | $105 | $4,9 | $21 |
+| IBM PC/AT 1983 | $290 | ≈ $6 | ≈ $28 |
+| Облако (генерируемый, hard, сид 7) | $1 662 | — | $203 → $45 млрд выручки |
+
+Причины: потолок цены задавался «якорем сегмента × 1,15–1,6», а не сделкой; ползунок заявки позволял ставить до 1,15 × потолка; конкуренты в тендере котировали не ниже 0,85 × потолка; cost-plus платил 30–35 % сверху без потолка; космос заказывал 45–180 тыс. штук вместо сотен.
+
+### 14.2 Новая модель цены
+
+- **Опорная цена** каждого тендера: для исторических — реальная цена поставки (номинал года → доллары 2026 г. по CPI `src/data/cpi.ts`), для генерируемых — самый дешёвый сравнимый чип на рынке × скидка заказчика за объём (сборщик ПК 0,8, промавтоматика 0,9, авто 0,75, облако 0,8). Если на рынке уже есть сравнимый чип дешевле, опора опускается до него, но не ниже 50 % исторической.
+- **Потолок** = опора × (1 + запас отрасли): консоли 5 %, потребительская электроника и авто 6 %, ПК 8 %, сети/HPC/облако 10 %, госзаказ cost-plus 50 % (смета).
+- **Ползунок**: от 60 % до потолка, шаг — ближайший «круглый» ≥ 0,5 % опоры (например $0,10 при опоре $20). Оценка цены в заявке = опора / цена в пределах 0,7…1,3.
+- **Своя розница ограничивает OEM-цену**: заказчик не платит за чип больше, чем такой же стоит на полке (у соперников или у вас — по недавнему минимуму `listLow`, который растёт не быстрее 1 % в день, так что разовый скачок розничной цены перед заявкой ничего не даёт). Для заказного кремния (semi-custom) и cost-plus рыночного аналога нет — действует потолок тендера.
+- **Ежегодное снижение цены** (price-down) в долгих договорах: консоли и ПК 8–25 % в год (Cell: $89 → $64 → $46 за 2006–2008, iSuppli), авто 3 %.
+- **Cost-plus**: (себестоимость + квалификация/отбраковка на чип) × (1 + вознаграждение), вознаграждение ≤ 15 % (FAR 15.404-4: потолок 15 % для НИОКР, 10 % для прочего), цена не выше потолка. Квалификация списывается статьёй `contract_qual`.
+- **NRE под почти готовый проект** масштабируется на оставшуюся долю работ — нельзя получить полную оплату разработки за проект на 95 %.
+- Открытые тендеры из старых сейвов пересчитываются при загрузке; уже подписанные контракты не трогаются.
+
+### 14.3 Источники цен исторических тендеров (54 шт.)
+
+«(оц.)» — оценка по ближайшим опубликованным данным, когда цена сделки не раскрыта. Для cost-plus в колонке — стоимость квалификации одного чипа (сам чип оплачивается по себестоимости + вознаграждение).
+
+| Тендер | Год | Вид | Цена (год цены) | 2026 $ | Запас | Снижение/год | Источник |
+|---|---|---|---|---|---|---|---|
+| Калькулятор Busicom 141-PF (проект MCS-4 / 4004) | 1971.2 | semi_custom | $19.5 (1970) | 162 | 6 % | 10 % | Intel–NCM agreement, 6 Feb 1970: ARU $19.50/chip for the first 50,000; 60,000 kits over 36 months; $60,000 development charge. Busicom won a price cut in 1971. |
+| Карманные калькуляторы Casio / Sharp (класс TMS1000) | 1974.3 | fixed | $2 (1974) | 13 | 6 % | 10 % | TI TMS1000 ≈ $2 in volume (Computer History Museum, Silicon Engine 1974). |
+| ЭБУ и бортовой компьютер GM / Delco (GMCM / MC6801) | 1976.3 | semi_custom | $9 (оц.) (1978) | 44 | 6 % | 3 % | Motorola 6801-class automotive MCU in volume; the 6800 family fell from $175 (1974) to single digits. |
+| Игровая приставка Atari 2600 (MOS 6507) | 1977 | fixed | $6 (1975) | 38 | 5 % | 5 % | MOS 6507 + RIOT negotiated at $12 a pair in 1975; MOS quoted $5 per 6502 in large quantities (Wikipedia “Atari 2600”; J. Decuir, IEEE CES). |
+| Apple II (MOS 6502, 1 МГц) | 1977.3 | fixed | $8 (оц.) (1977) | 42 | 8 % | 10 % | MOS 6502: $25 at launch (1975), $5 quoted for large quantities (Decuir); Apple volumes were small in 1977. |
+| Tandy TRS-80 Model I (Zilog Z80) | 1977.4 | fixed | $10 (оц.) (1977) | 53 | 8 % | 10 % | Z80 volume price in 1977, between the $5 6502 and 8080-class parts. |
+| Радиационно-стойкий борт NASA Voyager / Galileo (RCA 1802) | 1978.2 | cost_plus | $3000 (оц.) (1978) | 14 579 | 50 % | — | Per-chip rad-hard screening and lot qualification of an SOS 1802 (estimate). |
+| Аркада Taito Space Invaders (Intel 8080) | 1978.3 | fixed | $8 (оц.) (1978) | 39 | 5 % | 10 % | 8080-class CPU (incl. NEC µPD8080A second sources), 1978 volume price. |
+| Atari 400 / 800 (6502B «SALLY») | 1979 | fixed | $5 (оц.) (1979) | 22 | 5 % | 8 % | MOS quoted $5 per 6502 in large quantities (Decuir). |
+| Bosch Motronic — цифровой впрыск (класс 8048/8051) | 1979.6 | fixed | $6 (оц.) (1980) | 25 | 6 % | 3 % | 8048/8051-class MCU in automotive volume. |
+| IBM PC 5150 (Intel 8088 + 2-й поставщик) | 1980.25 | second_source | $8 (1981) | 31 | 8 % | 20 % | IBM targeted ~$5 per 8088 in volume; Intel committed to reach $5 within two years; list $14.10 at 100 units, July 1981 (EEJournal 2022; Wikipedia “Intel 8088”). |
+| Аркада Namco / Midway Pac-Man (Z80) | 1980.3 | fixed | $4 (оц.) (1980) | 16 | 5 % | 10 % | Z80 volume price in 1980. |
+| Sinclair ZX Spectrum (Z80A) | 1982 | fixed | $3 (оц.) (1982) | 11 | 8 % | 10 % | Z80A (incl. NEC µPD780) volume price in 1982. |
+| Авионика по MIL-STD-1750A (F-16, ракеты) | 1982.5 | cost_plus | $1500 (оц.) (1982) | 5 524 | 50 % | — | MIL-STD-883 screening and lot acceptance per chip (estimate). |
+| Apple Lisa / Macintosh 128K (Motorola 68000) | 1983 | fixed | $15 (1984) | 50 | 8 % | 10 % | Jobs got the 68000 at $15 for a one-million-chip commitment, average $14.76 (Wikipedia “Motorola 68000”). |
+| IBM PC/AT (Intel 80286, 6 МГц) | 1983 | second_source | $142 (1984) | 469 | 8 % | 20 % | 80286: $360 at 100 units (Feb 1982), $142 at 1,000 units (1984) (K. Polsson, Chronology of Microprocessors). |
+| Nintendo Famicom / NES (Ricoh 2A03 / 6502) | 1983.5 | fixed | $4 (оц.) (1983) | 14 | 5 % | 8 % | 6502-class die in volume (MOS $5 in 1975); the Ricoh 2A03 price is not public. |
+| Commodore Amiga 1000 / 500 (Motorola 68000) | 1984.8 | fixed | $9 (оц.) (1985) | 28 | 8 % | 10 % | Between Apple’s $15 (1984) and $18.90 list for a 16 MHz 68000 at 100 units (1988). |
+| Compaq Deskpro 386 (Intel 80386DX-16) | 1985.9 | fixed | $220 (оц.) (1986) | 663 | 8 % | 20 % | 386DX-16 list ≈ $299 at 100 units (1986); OEM volume discount assumed. |
+| Nintendo Game Boy (Sharp LR35902) | 1987.3 | fixed | $5 (оц.) (1989) | 13 | 5 % | 8 % | Sharp LR35902 price not public; Z80-class SoC in volume. |
+| Sega Mega Drive / Genesis (68000 @ 7,6 МГц) | 1988.5 | fixed | $3 (оц.) (1988) | 8 | 5 % | 8 % | 68000-16 list $18.90 at 100+ (1988, Tech Monitor); Sega bought 300,000 Signetics 68000s at about a tenth of the normal price (Sega hardware history). |
+| Apple Power Macintosh (PowerPC 601, эксклюзив) | 1993 | exclusive | $280 (1994) | 637 | 8 % | 15 % | PowerPC 601-66: $374 at 20,000 units (Motorola, MPR 10 May 1993); $257 at 1,000 units by July 1994 (MPR). |
+| Nintendo 64 (NEC VR4300, 93,75 МГц) | 1994 | fixed | $30 (оц.) (1996) | 65 | 5 % | 12 % | NEC VR4300 $45 at 10,000 units, manufacturing cost ≈ $15 (MPR 8 May 1995); Nintendo volume price assumed. |
+| Маршрутизаторы Cisco 4500 / 7200 (MIPS R4600) | 1994.2 | fixed | $90 (оц.) (1995) | 199 | 10 % | 10 % | IDT / NEC R4600-class 100 MHz RISC, OEM price. |
+| Sony PlayStation 1 (MIPS R3000A / LSI OEM) | 1994.3 | fixed | $25 (оц.) (1995) | 55 | 5 % | 12 % | LSI Logic CW33300 (R3000A + GTE); R3000-class embedded parts ≈ $20–30 in volume. |
+| Контроллер двигателя GM / Bosch (TriCore-класс) | 1995 | fixed | $15 (оц.) (1996) | 32 | 6 % | 3 % | Motorola 68332 / MPC5xx automotive MCUs. |
+| Суперкомпьютер Cray T3E (DEC Alpha 21164) | 1995.3 | fixed | $1200 (оц.) (1996) | 2 594 | 10 % | 10 % | DEC Alpha 21164-300 list ≈ $2,900 at 1,000 units (1995); Cray volume price assumed. |
+| КПК Palm Pilot (Motorola DragonBall 68328) | 1995.8 | fixed | $15 (оц.) (1996) | 32 | 6 % | 10 % | Motorola DragonBall MC68328 OEM price. |
+| Спутниковые ресиверы DirecTV | 1996 | fixed | $15 (оц.) (1997) | 32 | 6 % | 8 % | Set-top box CPU (ST20, LSI) OEM price. |
+| NASA Mars Pathfinder / МКС (IBM RAD6000) | 1996.4 | cost_plus | $100000 (2002) | 186 377 | 50 % | — | RAD6000 ≈ $200,000 per board, RAD750 “comparable” (Military & Aerospace Electronics, 2002); half assumed to be the screened rad-hard CPU. |
+| Sega Dreamcast (Hitachi SH-4, 200 МГц) | 1997.2 | fixed | $30 (оц.) (1998) | 62 | 5 % | 12 % | Hitachi SH-4 (SH7750) $40 at 10,000 units (1998, MPR / Hitachi); Sega volume price assumed. |
+| Телефоны Nokia GSM (ядро ARM7TDMI) | 1997.3 | fixed | $8 (оц.) (1998) | 16 | 6 % | 12 % | ARM7TDMI-based baseband CPU share of a GSM phone BOM. |
+| Sony PlayStation 2 (Emotion Engine R5900) | 1999.2 | semi_custom | $90 (оц.) (2000) | 176 | 5 % | 15 % | Emotion Engine manufacturing cost estimated at $100–130 on 0.25 µm (NYT 4 May 1999; MPR 19 Apr 1999); falls with every shrink. |
+| Nintendo GameCube (IBM Gekko, 485 МГц) | 1999.3 | semi_custom | $40 (оц.) (2001) | 76 | 5 % | 10 % | IBM–Nintendo Gekko deal ≈ $1 bn over the console life (1999) ÷ ≈ 22 M GameCubes ≈ $45 incl. design. |
+| Microsoft Xbox (Pentium III 733 МГц) | 2000 | fixed | $50 (оц.) (2001) | 96 | 5 % | 10 % | Intel “cut its offer to the bone” to win Xbox (EE Times, 17 Mar 2000); Coppermine/Celeron OEM parts were $60–150 in 2001. |
+| Apple iPod (PortalPlayer PP5002, 2×ARM7) | 2001 | fixed | $11 (оц.) (2004) | 19 | 8 % | 12 % | PortalPlayer revenue $92.6 M in 2004 (S-1) ÷ ≈ 8 M iPods ≈ $11 per SoC. |
+| Sony PlayStation 3 (Cell Broadband Engine) | 2001.2 | semi_custom | $89 (2006) | 149 | 5 % | 25 % | Cell BE $89 (iSuppli PS3 teardown, Nov 2006) → $64 (2007) → $46 (2008, iSuppli). |
+| Nintendo DS (ARM946E + ARM7) | 2003.5 | fixed | $10 (оц.) (2005) | 17 | 5 % | 10 % | ARM9 + ARM7 handheld SoC. |
+| Microsoft Xbox 360 (Xenon 3-Core SMT) | 2004.4 | semi_custom | $106 (2005) | 183 | 5 % | 15 % | Xbox 360 Xenon CPU $106 (iSuppli teardown, Nov 2005; EDN). |
+| Nintendo Wii (IBM Broadway, 729 МГц) | 2004.6 | fixed | $13 (2006) | 22 | 5 % | 10 % | IBM Broadway CPU $13 (Wii teardown, 2006). |
+| Переход Apple Mac на x86 (Core Duo / Yonah) | 2005.4 | exclusive | $200 (оц.) (2006) | 335 | 8 % | 10 % | Core Duo list $241–637 at 1,000 units (Jan 2006); Apple volume discount assumed. |
+| Apple iPhone (Samsung ARM11, 412 МГц) | 2005.6 | fixed | $14.25 (2007) | 23 | 8 % | 10 % | Samsung application processor $14.25 (iSuppli iPhone teardown, July 2007). |
+| Amazon Kindle (Freescale i.MX31) | 2007 | fixed | $12 (оц.) (2008) | 19 | 6 % | 10 % | Freescale i.MX31 OEM price. |
+| Samsung Smart TV (2×Cortex-A9 + iGPU) | 2010.3 | fixed | $15 (оц.) (2011) | 23 | 6 % | 10 % | Dual Cortex-A9 TV SoC ASP $10–20. |
+| Sony PlayStation 4 (AMD Jaguar 8C APU) | 2011 | semi_custom | $100 (2013) | 147 | 5 % | 10 % | AMD APU $100 in PS4 (IHS teardown, Nov 2013). |
+| Microsoft Xbox One (AMD Jaguar 8C APU) | 2011.4 | semi_custom | $110 (2013) | 162 | 5 % | 10 % | AMD APU $110 in Xbox One (IHS teardown, Nov 2013). |
+| Raspberry Pi (Broadcom BCM2835) | 2011.7 | fixed | $6 (оц.) (2012) | 9 | 6 % | 8 % | Broadcom BCM2835 for a $35 board. |
+| Бортовой компьютер и автопилот ADAS 2015 | 2015 | fixed | $45 (оц.) (2016) | 63 | 6 % | 3 % | ADAS / infotainment SoC (Mobileye EyeQ3 ASP ≈ $45–50). |
+| Nintendo Switch (Nvidia Tegra X1) | 2015.3 | fixed | $35 (оц.) (2017) | 48 | 5 % | 8 % | Custom Tegra X1; Fomalhaut put tablet + dock at ≈ $167 without Joy-Cons (2017). |
+| Умные колонки Echo Dot и умный дом | 2015.8 | fixed | $5 (оц.) (2017) | 7 | 6 % | 10 % | IoT application processor ASP $2–6 (TI DM3725 in Echo Dot). |
+| Sony PlayStation 5 (AMD Oberon 8C/RDNA2) | 2019 | semi_custom | $110 (оц.) (2020) | 143 | 5 % | 8 % | Oberon SoC ≈ 308 mm² on N7, die ≈ $55–72; analysts put the packaged APU at $100–125. |
+| Эксафлопсные машины DOE: Frontier / El Capitan (AMD EPYC) | 2019.3 | fixed | $3000 (оц.) (2021) | 3 677 | 10 % | 5 % | EPYC 7763-class list ≈ $7,890; DOE system prices imply a deep discount. |
+| Облачный сервер AWS Graviton3 (64 ядра) | 2022 | semi_custom | $800 (оц.) (2022) | 922 | 10 % | 8 % | 64-core server CPU at hyperscaler volume (EPYC list $4–8k, deep discounts). |
+| NASA HPSC — бортовой RISC-V (Microchip, $50 млн) | 2022.6 | cost_plus | $20000 (оц.) (2022) | 23 043 | 50 % | — | NASA picked Microchip for HPSC at $50 M (Aug 2022) — that is the NRE; per-chip screening estimate. |
+
+### 14.4 Новые исторические тендеры (+23, всего 54)
+
+Casio (TMS1000, 1974), Tandy TRS-80 (Z80, 1977), Taito Space Invaders (8080, 1978), Atari 400/800 (6502B, 1979), Bosch Motronic (8048/8051, 1979), Pac-Man (Z80, 1980), Sinclair ZX Spectrum (Z80A, 1982), MIL-STD-1750A (cost-plus, 1982), Commodore Amiga (68000, 1985), Cisco 4500/7200 (R4600, 1994), Cray T3E (Alpha 21164, 1995), Palm Pilot (DragonBall, 1996), DirecTV (1996), Nokia GSM (ARM7TDMI, 1997), Apple iPod (PortalPlayer, 2001), Nintendo DS (2004), Amazon Kindle (i.MX31, 2007), Samsung Smart TV (2010), Raspberry Pi (BCM2835, 2012), Xbox One (semi-custom, 2012), умный дом / Echo (2016), эксафлопсные машины DOE (EPYC, 2019), NASA HPSC (RISC-V, cost-plus, 2022). Космос: RAD6000 — 900 шт. (было десятки тысяч), Voyager/Galileo — 500 шт.
+
+### 14.5 Проверка на абьюз
+
+- Новый бот `dealer` в `tests/deep/policies.ts`: каждые 30 дней ставит абсурдные цены (1e12, NaN, −5), поднимает розницу ×20 перед заявкой, берёт максимальную NRE под почти готовый проект и отменяет его, бросает выигранные контракты, меняет чип на самый дешёвый. `verify:deep` падает, если медиана `dealer` выше медианы `strong`.
+- Инварианты: `tender.price.band` (потолок между опорой и 1,5 × опоры), `contract.price<=ceiling`, `contract.costPlus.fee<=15%`, `contract.priceDown.range`.
+
+### 14.6 Довольство покупателей (0..100)
+
+Только для потребительских чипов: настольные (флагманы — это и игровые ПК), средний и бюджетный класс, ноутбуки, смартфоны; плюс чипы, поставляемые по консольным контрактам (оцениваются как игровой средний класс). Встраиваемые, серверные, автомобильные и космические чипы не оцениваются — там решают контракт и SLA.
+
+| Составляющая | Как считается | Вес (ПК / ноутбук и телефон) |
+|---|---|---|
+| Скорость за доллар | против медианы соперников в том же сегменте сейчас; ×2 лучше = 80, ×½ = 20 | 35 % / 30 % |
+| Ожидания эпохи | скорость против уровня класса в этом году (передний край × уровень сегмента) | 20 % / 15 % |
+| Честность цены | цена против исторической цены такого класса в этом году (якорь сегмента, 2026 $) | 20 % / 15 % |
+| Нагрев и батарея | температура; для ноутбуков и телефонов ещё потребление против типичного | 10 % / 25 % |
+| Надёжность | инциденты перегрева, отзыв (= 0), строгая валидация | 15 % / 15 % |
+
+Оценка чипа сглаживается (отзывы копятся: 25 % за месяц), у компании — среднее по проданным штукам. Эффект — бесплатная реклама: до ±0,5 бренда в месяц (пропорционально доле потребительских продаж) и до ±12 % спроса на сам чип; нейтральная точка 50. Для консольного чипа цена — дело производителя приставки, поэтому «скорость за доллар» и «честность» у него нейтральные.
+
+Ориентиры реализма: в отзывах прессы цена/производительность против конкурентов в своём классе — главный критерий (Tom's Hardware, AnandTech «value» по годам); перегрев и отзыв (Pentium FDIV 1994, чипсеты Intel Cougar Point (степпинг B2) 2011, Galaxy Note 7 2016) годами били по репутации; ноутбуки и телефоны оцениваются ещё и по автономности.

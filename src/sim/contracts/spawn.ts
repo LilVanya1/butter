@@ -1,5 +1,5 @@
 // Tender generation: the dated historical calendar (src/data/contracts-*.ts) and the procedural sector tenders.
-// Prices come from ./pricing.ts (sourced reference price → buyer ceiling, see REALISM.md §15).
+// Prices come from ./pricing.ts (sourced reference price → buyer ceiling, see REALISM.md §14).
 import { CONTRACT_CLIENTS, HIST_TENDERS, PROC_DESC, PROC_TITLE, TENDER_MAX_OPEN } from '../../data/contracts';
 import { PRICE_SLACK, PROC_DISCOUNT, PROC_DOWN } from '../../data/contract-prices';
 import { hasSanctionsCrisis } from '../../data/crises';

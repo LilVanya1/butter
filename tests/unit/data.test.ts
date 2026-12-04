@@ -286,7 +286,7 @@ describe('chains and cross-references', () => {
       expect(HistTenderSchema.safeParse(h).success, h.id).toBe(true);
       expect(CONTRACT_CLIENTS[h.clientId], h.id).toBeDefined();
       if (h.secondSourceRival) expect(HIST_COMPANIES.some((c) => c.id === h.secondSourceRival), h.id).toBe(true);
-      // every historical tender carries a sourced reference price (REALISM.md §15)
+      // every historical tender carries a sourced reference price (REALISM.md §14)
       const ref = PRICE_REFS[h.id];
       expect(ref, h.id).toBeDefined();
       expect(ref.usd > 0 && ref.year >= 1965 && ref.year <= END_YEAR && ref.src.length > 8, h.id).toBe(true);
