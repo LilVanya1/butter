@@ -12,7 +12,7 @@ import { cpi } from '../format';
 import { clamp, logInterp } from '../math';
 
 export const BID_FLOOR = 0.6;
-const STEPS = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000];
+const STEPS = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10_000];
 
 /** Nominal dollars of `year` → constant 2026 dollars (game CPI table). */
 export function toUsd2026(usd: number, year: number): number {
@@ -51,7 +51,7 @@ export function marketComparable(S: GameState, req: TenderReq, withPlayer = fals
 /** Smallest "nice" step ≥ 0.5 % of the reference price. */
 export function priceStep(ref: number): number {
   const raw = Math.max(0.01, ref * 0.005);
-  return STEPS.find((s) => s >= raw) || 1000;
+  return STEPS.find((s) => s >= raw) || 10_000;
 }
 
 export interface PriceBand { ref: number; floor: number; ceil: number; step: number }
