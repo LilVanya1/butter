@@ -118,7 +118,16 @@ export interface Product {
   retailHold?: boolean;
   /** 0.0.5b: recent low of the retail price (rises ≤ 1 %/day) — what OEM buyers treat as this chip's list price. */
   listLow?: number;
+  /** 0.0.5b user satisfaction 0..100 (consumer segments and console deals only, see sim/market/satisfaction.ts) */
+  sat?: number;
+  satSeg?: string;
+  satParts?: SatParts;
 }
+
+export interface SatParts { value: number; era: number; fair: number; heat: number; rel: number }
+
+/** 0.0.5b company-wide user satisfaction: unit-weighted over consumer chips, monthly history for the chart. */
+export interface SatState { v?: number; hist: { day: number; v: number }[] }
 
 export interface RivalProduct {
   name: string;
@@ -246,6 +255,7 @@ export interface GameState {
   months: MonthRecord[];
   history: HistoryPoint[];
   shareHist: ShareRec[];
+  sat?: SatState;
   stats: Stats;
   segStats: Record<string, Record<string, number>>;
   events: LiveEvent[];

@@ -14,6 +14,7 @@ import { score, valuation } from '../economy/books';
 import { waferSize } from '../economy/fab';
 import { yieldAndCost } from '../design/yield';
 import { heatMonthly } from '../heat/month';
+import { satisfactionMonthly } from '../market/satisfaction';
 import { rivalActive } from '../rivals/init';
 import { rivalValuation } from '../rivals/cost';
 import { rivalsMonthly } from '../rivals/month';
@@ -84,10 +85,11 @@ export function monthEnd(S: GameState, prev: { y: number; m: number }): void {
     p.monthRev = p.monthSold * p.price;
   });
   heatMonthly(S);
-  S.products.forEach((p) => { p.monthSold = 0; });
   const sh = overallShare(S, 'you');
   const target = 10 + 80 * Math.sqrt(sh);
   S.company.brand = clamp(S.company.brand + (target - S.company.brand) * 0.05, 0, 100);
+  satisfactionMonthly(S, yf);
+  S.products.forEach((p) => { p.monthSold = 0; });
   rivalsMonthly(S, yf);
   const rec = { day: S.day, seg: {} as Record<string, Record<string, number>> };
   SEGMENTS.forEach((seg) => {

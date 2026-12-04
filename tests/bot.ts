@@ -300,7 +300,12 @@ export function makeBot(S: GameState, mode: BotMode): () => void {
       }
     }
 
-    if (s.day % 90 < 30) s.products.forEach((p: any) => { if (p.status === 'sale') D({ t: 'price', pid: p.id, v: C.bestPrice(S, p, p.price) }); });
+    // 0.0.5b: unhappy buyers (satisfaction < 40) get a 7 % cheaper chip to win word of mouth back, never below cost × 1.15
+    if (s.day % 90 < 30) s.products.forEach((p: any) => {
+      if (p.status !== 'sale') return;
+      const best = C.bestPrice(S, p, p.price);
+      D({ t: 'price', pid: p.id, v: p.sat !== undefined && p.sat < 40 ? Math.max(p.unitCost * 1.15, best * 0.93) : best });
+    });
     const sale = s.products.filter((p: any) => p.status === 'sale');
     if (sale.length > (mode === 'follower' ? 4 : 5)) D({ t: 'disc', pid: sale[0].id });
     if (!s.campaign && c.cash > 40e6) {

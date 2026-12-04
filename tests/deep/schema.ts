@@ -11,12 +11,14 @@ const product = z.looseObject({
   perf: nonneg, power: nonneg, temp: fin, yield: fin, unitCost: fin, dpw: nonneg, waferCost: nonneg, price: nonneg,
   lines: z.number().int().nonnegative(), status: z.enum(['sale', 'disc', 'recalled', 'contract']), stock: nonneg, launch: id,
   sold: nonneg, revenue: fin, profit: fin, avgSales: nonneg, noSaleDays: nonneg, seg: z.record(z.string(), fin), peakShare: fin,
-  contractId: id.optional(), retailHold: z.boolean().optional(),
+  contractId: id.optional(), retailHold: z.boolean().optional(), listLow: nonneg.optional(),
+  sat: fin.refine((x) => x >= 0 && x <= 100, 'sat out of 0..100').optional(), satSeg: z.enum(['high', 'mid', 'low', 'laptop', 'mobile']).optional(),
 });
 const project = z.looseObject({ id, name: z.string(), spec: z.looseObject({ node: z.string() }), progress: nonneg, days: fin, invest: fin, spent: nonneg, contractId: id.optional() });
 const contract = z.looseObject({
   id, clientId: z.string(), kind: z.enum(['fixed', 'cost_plus', 'exclusive', 'semi_custom', 'second_source']),
   signedDay: id, endDay: fin, durationDays: fin, unitsTotal: nonneg, unitsDelivered: nonneg, unitPrice: nonneg,
+  refPrice: nonneg.optional(), priceDown: nonneg.optional(), qualCost: nonneg.optional(),
   status: z.enum(['active', 'completed', 'breached', 'abandoned']), productId: id.optional(), projectId: id.optional(), lines: z.number().int().nonnegative().optional(),
 });
 const rival = z.looseObject({ id: z.string(), name: z.string(), cash: fin, brand: fin, capacity: nonneg, dead: z.boolean(), products: z.array(z.looseObject({ name: z.string(), perf: nonneg, price: nonneg, sold: nonneg })) });
@@ -34,5 +36,6 @@ export const stateSchema = z.looseObject({
   stats: z.looseObject({ cpusDeveloped: nonneg, cpusSold: nonneg, totalRevenue: fin }),
   negDays: nonneg, nextId: id, histRivals: z.boolean(), endless: z.boolean(),
   contracts: z.looseObject({ tenders: z.array(z.looseObject({ id, status: z.enum(['open', 'awarded_player', 'awarded_rival', 'expired']) })), active: z.array(contract), history: z.array(contract) }).optional(),
+  sat: z.looseObject({ v: fin.optional(), hist: z.array(z.looseObject({ day: id, v: fin })) }).optional(),
   log: z.array(z.looseObject({ d: id, c: z.looseObject({ t: z.string() }) })).optional(),
 });

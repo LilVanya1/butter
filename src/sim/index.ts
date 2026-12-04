@@ -49,3 +49,4 @@ export { REGULATOR_CHOICES, initRegulators, regulatorsMonthly, resolveRegulator 
 export { crisisHoldingMult, hasGlutCrisis, hasSanctionsCrisis, hasShortageCrisis } from '../data/crises';
 export { FOUNDERS } from '../data/founders';
 export { founderFx } from './founder';
+export { CONSUMER_SEGS, satDemandMult, satParts, satScore } from './market/satisfaction';

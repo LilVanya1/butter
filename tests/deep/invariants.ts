@@ -154,6 +154,13 @@ export function checkState(S: GameState, afterCommand = false): Violation[] {
     if (t.refPrice !== undefined && (!fin(t.refPrice) || t.refPrice <= 0 || !fin(t.req.maxPrice) || t.req.maxPrice < t.refPrice * 0.99 || t.req.maxPrice > t.refPrice * 1.51 + 0.02)) bad('tender.price.band', `#${t.id} ref ${t.refPrice} cap ${t.req.maxPrice}`);
   }
 
+  // 0.0.5b user satisfaction: bounded, only on consumer chips (or console deals judged as 'mid')
+  for (const p of S.products) {
+    if (p.sat === undefined) continue;
+    if (!fin(p.sat) || p.sat < 0 || p.sat > 100) bad('sat.range', `${p.name} ${p.sat}`);
+    if (!['high', 'mid', 'low', 'laptop', 'mobile'].includes(p.satSeg || '')) bad('sat.consumerOnly', `${p.name} ${p.satSeg}`);
+  }
+  if (S.sat?.v !== undefined && (!fin(S.sat.v) || S.sat.v < 0 || S.sat.v > 100)) bad('sat.range', `company ${S.sat.v}`);
   for (const r of S.rivals) {
     if (!fin(r.cash)) bad('rival.cash.finite', r.id);
     if (!fin(r.capacity) || r.capacity < 0) bad('rival.capacity.nonneg', `${r.id} ${r.capacity}`);
@@ -202,7 +209,8 @@ export function checkStep(prev: Snap, S: GameState): Violation[] {
     const s0 = prev.sold.get(p.id);
     if (s0 === undefined) continue;
     const dSold = p.sold - s0;
-    const dDel = (dNow.get(p.id) || 0) - (prev.contractDelivByProduct.get(p.id) || 0);
+    // a chip swap moves a contract's delivered count to the new chip: never below zero for the old one
+    const dDel = Math.max(0, (dNow.get(p.id) || 0) - (prev.contractDelivByProduct.get(p.id) || 0));
     if (dSold > dDel + 1e-3) bad('exclusive.noRetail', `${p.name} sold ${dSold.toFixed(1)} vs delivered ${dDel.toFixed(1)}`);
   }
   return v;
@@ -217,7 +225,7 @@ export const RULES = [
   'project.invest.range', 'project.contractId.dangling', 'nextId>maxId', 'research.job.finite', 'rnd.staff.nonneg', 'research.job.unique',
   'research.notTwice', 'contract.id.unique', 'contract.status.enum', 'contract.delivered<=total', 'contract.endAfterSign', 'contract.pin.int',
   'contract.price.nonneg', 'contract.activeList.onlyActive', 'contract.product.exists', 'contract.project.exists', 'tender.status.enum',
-  'tender.window', 'tender.winner', 'tender.price.band', 'contract.price<=ceiling', 'contract.costPlus.fee<=15%', 'contract.priceDown.range', 'rival.cash.finite', 'rival.capacity.nonneg', 'rival.brand.range', 'rival.product.finite',
+  'tender.window', 'tender.winner', 'tender.price.band', 'contract.price<=ceiling', 'contract.costPlus.fee<=15%', 'contract.priceDown.range', 'sat.range', 'sat.consumerOnly', 'rival.cash.finite', 'rival.capacity.nonneg', 'rival.brand.range', 'rival.product.finite',
   'month.expense.finite', 'month.income.finite', 'months.net=inc-exp', 'history.monotonic', 'inventoryValue=Σstock×cost', 'shares.sum<=1',
   'day.+1', 'product.sold.monotonic', 'product.revenue.monotonic', 'contract.delivered.monotonic', 'stats.cpusSold.monotonic',
   'stats.revenue.monotonic', 'rnd.done.monotonic', 'exclusive.noRetail', 'ledger.cash', 'ledger.income', 'save.roundtrip', 'save.schema', 'save.resaveStable', 'command.throws', 'step.throws',

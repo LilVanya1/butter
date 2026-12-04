@@ -8,6 +8,7 @@ import { rivalEco, rivalEmb } from '../rivals/init';
 import { appealVec } from '../design/features';
 import { pkgChassisFit, socketAppealMult, toolchainMult } from '../platform/actions';
 import { canSellRetail } from '../products/actions';
+import { satDemandMult } from './satisfaction';
 
 export interface SpecOfferFactors {
   fx: Record<string, number>;
@@ -91,7 +92,7 @@ export function offers(S: GameState, yf = gameYf(S)): Offer[] {
     const f = specOfferFactors(S, p.spec, p.id, yf);
     list.push({
       owner: 'you', p, perf: p.perf, price: p.price, power: p.power, temp: p.temp, brand: S.company.brand,
-      age: S.day - p.launch, pop: p.pop, rep: p.rep, boost,
+      age: S.day - p.launch, pop: p.pop, rep: p.rep * satDemandMult(p), boost,
       x86: f.x86, fx: f.fx, coolCost: f.coolCost, platFx: f.platFx, ecoFx: f.ecoFx, relFx: f.relFx,
     });
   });

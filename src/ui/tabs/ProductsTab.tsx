@@ -11,6 +11,7 @@ import type { GameState, Product } from '../../types/state';
 import { Bar, Card, Empty, Seg, Stack, Tip } from '../chrome/Kit';
 import { Icon } from '../chrome/Icons';
 import { Badges } from './OverviewTab';
+import { SatBadge } from './Satisfaction';
 import { ask, fail, useShell } from '../game/store';
 
 const SEG_COLORS = ['#4ea1ff', '#22c3a6', '#a78bfa', '#f5b942', '#3ddc84', '#ff8a65', '#ff5d5d', '#9fe6ff'];
@@ -108,6 +109,7 @@ function ProductCard({
           <b className="text-blue text-[15px]">{p.name}</b>
           {p.brand ? <span className="text-muted text-[12px]">{p.brand}</span> : null}
           <Badges S={S} p={p} />
+          <SatBadge p={p} />
           {patched ? <span className="text-good text-[11px]">{t('patchedBadge')}</span> : null}
           <span className="num text-muted text-[11px]">{dateOf(p.launch).y} · {t('age', { y: y - dateOf(p.launch).y })}</span>
         </div>

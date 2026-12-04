@@ -7,6 +7,7 @@ import { Badge, Bar, Card } from '../chrome/Kit';
 import { Icon } from '../chrome/Icons';
 import { Spark } from '../charts/Spark';
 import { fail, useShell } from '../game/store';
+import { SatCard } from './Satisfaction';
 
 export function MarketingTab() {
   const { sh, bump } = useShell();
@@ -16,7 +17,7 @@ export function MarketingTab() {
   const b = S.company.brand;
   return (
     <>
-      <div className="grid lg:grid-cols-2 gap-3">
+      <div className="grid lg:grid-cols-3 gap-3">
         <Card title={t('brandLevel')} className="mb-0" tip={t('ct_platformUnified')}>
           <div className="flex items-center gap-3">
             <b className="num text-[22px] text-accent">{b.toFixed(1)}</b>
@@ -25,6 +26,7 @@ export function MarketingTab() {
           </div>
           <div className="mt-2 opacity-90"><Spark data={S.history.slice(-48).map((h) => h.score)} color="#22c3a6" h={26} /></div>
         </Card>
+        <SatCard S={S} />
         <Card title={t('activeCampaign')} className="mb-0">
           {c ? (
             <div>

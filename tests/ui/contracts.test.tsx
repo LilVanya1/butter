@@ -59,6 +59,8 @@ describe('ContractsTab & Negotiation Modal UI integration', () => {
     await user.click(screen.getByTestId(`bid-open-${firstTender!.id}`));
     expect(screen.getByTestId('contract-modal')).toBeInTheDocument();
     expect(screen.getByTestId('bid-target-type')).toBeInTheDocument();
+    // 0.0.5b: the price slider shows the buyer's band (≈ reference, ceiling, step)
+    expect((screen.queryByTestId('bid-price-band') || screen.getByTestId('bid-cost-plus')).textContent).toMatch(/\d/);
     // Serial OEM tenders have 0% NRE and render competing rival chip info cleanly
     expect(screen.getByTestId('bid-rival-list')).toBeInTheDocument();
     if (firstTender!.maxNreShare === 0) {

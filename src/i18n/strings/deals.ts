@@ -17,5 +17,5 @@ export const DEALS_STRINGS = {
   "sat_heat": ["Нагрев и шум: {x}","Heat & noise: {x}"],
   "sat_rel": ["Надёжность: {x}","Reliability: {x}"],
   "sat_none": ["Нет потребительских чипов в продаже","No consumer chips on sale"],
-  "sat_word": ["Сарафанное радио: {x} к бренду в месяц","Word of mouth: {x} brand per month"],
+  "sat_word": ["Сарафанное радио: до {x} к бренду в месяц","Word of mouth: up to {x} brand per month"],
 } as const;
