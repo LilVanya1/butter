@@ -110,3 +110,22 @@ describe('audit 058 #3: a serial OEM deal must not starve retail into auto-retir
     expect(checkState(S)).toEqual([]);
   });
 });
+
+describe('audit 058 #4: bankruptcy must not arrive unannounced at 150x', () => {
+  it('emits low-runway, negative and 30-days-left cash alerts exactly once each', () => {
+    const S = newGame({ difficulty: 'normal', seed: 5, histRivals: true, name: 'Burn', founder: 'F' });
+    step(S, 40); // one month closed → S.months has a record
+    S.months[S.months.length - 1].net = -3_000_000;
+    S.company.cash = 2_000_000;
+    const ev = step(S, 1);
+    expect(ev.filter((e) => e.type === 'cashAlert')).toEqual([{ type: 'cashAlert', level: 'low', days: 20 }]);
+    expect(step(S, 5).some((e) => e.type === 'cashAlert')).toBe(false);
+    S.company.cash = -1;
+    const all: string[] = [];
+    for (let i = 0; i < 35; i++) {
+      S.company.cash = Math.min(S.company.cash, -1);
+      for (const e of step(S, 1)) if (e.type === 'cashAlert') all.push(e.level + ':' + e.days);
+    }
+    expect(all).toEqual(['negative:60', 'final:30']);
+  });
+});

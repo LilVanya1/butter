@@ -254,6 +254,8 @@ export interface GameState {
   segStats: Record<string, Record<string, number>>;
   events: LiveEvent[];
   negDays: number;
+  /** T-28: day of the last low-runway alert (cash under one month of burn), so it fires once per slide. */
+  lowCashDay?: number;
   gameOver: GameOver | null;
   endless: boolean;
   news: NewsItem[];

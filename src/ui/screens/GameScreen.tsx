@@ -3,6 +3,7 @@
 import { Dialogs } from './Dialogs';
 import { GameOverDialog } from './GameOverDialog';
 import { RegulatorDialog } from './RegulatorDialog';
+import { CashAlertDialog } from './CashAlertDialog';
 import { useShell } from '../game/store';
 import { NewsLog, Toasts } from '../game/NewsLog';
 import { TabNav } from '../game/TabNav';
@@ -45,6 +46,7 @@ export function GameScreen() {
       <Toasts />
       <Dialogs />
       <RegulatorDialog />
+      <CashAlertDialog />
       {sh.modal === 'over' ? <GameOverDialog /> : null}
     </div>
   );

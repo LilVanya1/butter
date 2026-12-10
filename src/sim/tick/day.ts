@@ -53,14 +53,31 @@ function tick(S: GameState): void {
   S.inventoryValue = S.products.reduce((a, p) => a + p.stock * p.unitCost, 0);
   if (c.cash < 0) {
     S.negDays++;
-    if (S.negDays === 1) { news(S, 'cash_negative', {}, 'bad'); S._events.push({ type: 'toast', k: 'toast_negative', t: 'bad' }); }
-    if (S.negDays === 30) { S._events.push({ type: 'toast', k: 'toast_negative2', t: 'bad' }); if (S.fun) S.fun.red = true; }
+    if (S.negDays === 1) {
+      news(S, 'cash_negative', {}, 'bad');
+      S._events.push({ type: 'toast', k: 'toast_negative', t: 'bad' });
+      S._events.push({ type: 'cashAlert', level: 'negative', days: 60 });
+    }
+    if (S.negDays === 30) {
+      S._events.push({ type: 'toast', k: 'toast_negative2', t: 'bad' });
+      S._events.push({ type: 'cashAlert', level: 'final', days: 30 });
+      if (S.fun) S.fun.red = true;
+    }
     if (S.negDays >= 60 && !S.gameOver) {
       S.gameOver = { reason: 'bankrupt', day: S.day, score: score(S) };
       news(S, 'bankrupt', {}, 'bad');
       S._events.push({ type: 'gameOver' });
     }
-  } else S.negDays = 0;
+  } else {
+    S.negDays = 0;
+    // Runway under one month of last month's burn: warn once per slide (again only after 90 days).
+    const m = S.months[S.months.length - 1];
+    const burn = m && m.net < 0 ? -m.net : 0;
+    if (burn > 0 && c.cash < burn && (S.lowCashDay === undefined || S.day - S.lowCashDay > 90)) {
+      S.lowCashDay = S.day;
+      S._events.push({ type: 'cashAlert', level: 'low', days: Math.max(1, Math.round((c.cash / burn) * 30)) });
+    }
+  }
 }
 
 export function step(S: GameState, days?: number): SimEvent[] {

@@ -56,9 +56,14 @@ setInterval(() => {
   const n = Math.floor(acc);
   if (n <= 0) return;
   acc -= n;
-  const ev = step(S, n);
+  // Day by day, so a pause-worthy event (cash alert, regulator, game over) stops the clock on that very day even at 150x.
+  const ev: SimEvent[] = [];
+  for (let i = 0; i < n; i++) {
+    const d = step(S, 1);
+    ev.push(...d);
+    if (d.some((x) => x.type === 'gameOver' || x.type === 'regulator' || x.type === 'cashAlert')) { paused = true; acc = 0; break; }
+  }
   if (ev.length) pending.push(...ev);
-  if (ev.some((x) => x.type === 'gameOver' || x.type === 'regulator')) paused = true;
-  const urgent = ev.some((x) => x.type === 'gameOver' || x.type === 'newYear' || x.type === 'toast' || x.type === 'regulator');
+  const urgent = ev.some((x) => x.type === 'gameOver' || x.type === 'newYear' || x.type === 'toast' || x.type === 'regulator' || x.type === 'cashAlert');
   if (urgent || now - lastPost > (speed >= 40 ? 450 : 250)) post(now);
 }, 16);

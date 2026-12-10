@@ -133,7 +133,16 @@ describe('worker-engine bridge and Zustand store', () => {
     expect(localStorage.getItem('chipTycoon.slot.2')).toBeNull();
     expect(localStorage.getItem('chipTycoon.slot.101')).toBeTruthy();
 
+    // T-28 audit 058 #4: a cash alert pauses the game, opens the loan offer and writes a crisis autosave.
+    capturedShell.paused = false;
+    localStorage.removeItem('chipTycoon.slot.102');
+    store.applyEvents(capturedShell, [{ type: 'cashAlert', level: 'negative', days: 60 }], bumpFn);
+    expect(capturedShell.paused).toBe(true);
+    expect(capturedShell.cashAlert).toEqual({ level: 'negative', days: 60 });
+    expect(localStorage.getItem('chipTycoon.slot.102')).toBeTruthy();
+
     store.applyEvents(capturedShell, [{ type: 'gameOver' }], bumpFn);
+    expect(capturedShell.cashAlert).toBeNull();
     expect(capturedShell.modal).toBe('over');
     expect(capturedShell.block).toBe(true);
     expect(capturedShell.paused).toBe(true);

@@ -44,6 +44,8 @@ export interface Shell {
   difficulty: DifficultyId;
   trait: string;
   modal: 'settings' | 'saves' | 'about' | 'confirm' | 'over' | null;
+  /** T-28: open cash warning (auto-paused) with a one-click loan offer */
+  cashAlert: { level: 'low' | 'negative' | 'final'; days: number } | null;
   confirmText: string;
   confirmYes: (() => void) | null;
   block: boolean;
@@ -105,6 +107,7 @@ function fresh(): Shell {
     difficulty: 'normal',
     trait: 'classic',
     modal: null,
+    cashAlert: null,
     confirmText: '',
     confirmYes: null,
     block: false,
@@ -184,7 +187,14 @@ export function applyEvents(g: Shell, ev: SimEvent[], bump: () => void) {
       const a = autosave(S);
       if (a) pushToast(g, t('autosaved', { n: slotLabel(a) }), 'muted');
     }
+    if (e.type === 'cashAlert' && !S.gameOver) {
+      // T-28 (audit 058 #4): at 150x sixty days pass in under half a second, so stop the clock and ask.
+      g.paused = true;
+      g.cashAlert = { level: e.level, days: e.days };
+      if (e.level === 'negative' && g.settings.autosave) autosave(S);
+    }
     if (e.type === 'gameOver') {
+      g.cashAlert = null;
       g.paused = true;
       g.modal = 'over';
       g.block = true;
@@ -234,6 +244,7 @@ export function bootGame(g: Shell, S: GameState, bump: () => void) {
   g.speedIdx = 1;
   g.screen = 'game';
   g.modal = null;
+  g.cashAlert = null;
   g.block = false;
   g.log = S.news // newest-first, like pushLog
     .slice(0, 6)
