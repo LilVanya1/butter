@@ -98,7 +98,7 @@ export const HIST_TENDERS_EXTRA: HistTenderDef[] = [
     descRu: 'Плеер в кармане: экономичный SoC для декодирования музыки.', descEn: 'A pocket music player: a frugal SoC that decodes music.',
   },
   {
-    id: 'ds_2004', clientId: 'nintendu', kind: 'fixed', yearOpen: 2003.5, windowDays: 420, devDays: 600, durationDays: 2190, unitsTotal: 30_000_000,
+    id: 'ds_2004', clientId: 'nintendu', kind: 'fixed', yearOpen: 2003.5, windowDays: 420, devDays: 600, durationDays: 2190, unitsTotal: 140_000_000,
     req: { minPerf: 60, maxPower: 0.6, maxTemp: 72, pkgClass: 'compact' }, maxNreShare: 0,
     titleRu: 'Nintendo DS (ARM946E + ARM7)', titleEn: 'Nintendo DS (ARM946E + ARM7)',
     descRu: 'Портативная консоль с двумя экранами: недорогой экономичный ARM.', descEn: 'A dual-screen handheld: an inexpensive, frugal ARM.',
@@ -122,7 +122,7 @@ export const HIST_TENDERS_EXTRA: HistTenderDef[] = [
     descRu: 'Компьютер за $35 для школ: SoC с графикой по цене чашки кофе.', descEn: 'A $35 computer for schools: an SoC with graphics for the price of a coffee.',
   },
   {
-    id: 'xbox_one_2012', clientId: 'xboks', kind: 'semi_custom', yearOpen: 2011.4, windowDays: 540, devDays: 1000, durationDays: 2555, unitsTotal: 25_000_000,
+    id: 'xbox_one_2012', clientId: 'xboks', kind: 'semi_custom', yearOpen: 2011.4, windowDays: 540, devDays: 1000, durationDays: 2555, unitsTotal: 50_000_000,
     req: { minPerf: 25000, maxPower: 115, maxTemp: 85, pkgClass: 'any', minCores: 8, needFpu: true, needIgpu: true }, maxNreShare: 0.5,
     titleRu: 'Microsoft Xbox One (AMD Jaguar 8C APU)', titleEn: 'Microsoft Xbox One (8-core Jaguar APU)',
     descRu: 'Заказной восьмиядерный APU с ESRAM, до 50 % NRE.', descEn: 'A custom eight-core APU with ESRAM, up to 50% NRE.',

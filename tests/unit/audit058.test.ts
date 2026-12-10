@@ -524,3 +524,20 @@ describe('audit 058 #14: rivals ride out losses on credit; phone SoCs stay in ph
     expect(o?.ecoFx?.laptop).toBeLessThan(0.01);
   });
 });
+
+describe('audit 058 #15: console contracts carry real volumes', () => {
+  // lifetime units shipped (Sony/Nintendo/Microsoft/Sega IR and Wikipedia «List of best-selling game consoles»);
+  // a supply contract covers the first 4–7 years, so it is a share of the lifetime figure (REALISM §15.5)
+  const LIFETIME: Record<string, number> = {
+    atarri_1977: 30e6, nintendu_1983: 61.9e6, gameboy_1987: 118.7e6, sega_genesis_1988: 30.75e6, n64_1994: 32.9e6,
+    sony_ps1_1994: 102.5e6, dreamcast_1997: 9.13e6, sany_ps2_1999: 155e6, gamecube_1999: 21.7e6, xbox_2000: 24e6,
+    ps3_cell_2001: 87.4e6, ds_2004: 154e6, xboks_2004: 84e6, wii_2004: 101.6e6, ps4_2011: 117e6, xbox_one_2012: 58e6,
+    switch_2015: 150e6, sany_ps5_2019: 80e6,
+  };
+  it.each(Object.keys(LIFETIME))('%s: between 35 % and 100 % of lifetime sales', (id) => {
+    const h = HIST_TENDERS.find((x) => x.id === id)!;
+    expect(h).toBeDefined();
+    expect(h.unitsTotal).toBeLessThanOrEqual(LIFETIME[id]);
+    expect(h.unitsTotal).toBeGreaterThanOrEqual(LIFETIME[id] * 0.35);
+  });
+});

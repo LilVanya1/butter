@@ -211,10 +211,14 @@ console.log('Achievements (0.0.4b, humor removed)');
 //       held ~50 % of notebooks and ~25 % of budget desktops in 2012–2020); that demand now goes to x86 chips, mostly the
 //       bot's: normal 6,693,118 (+18 %), easy 7,685,463 (+14 %), hard 5,788,929 (+20 %), naive 1304. Rival credit lines
 //       barely move the score.
+//    7) B15: console tenders carry real volumes (PS1 14M → 75M, Switch 40M → 130M, NES 7.5M → 30M …, REALISM §15.5).
+//       The bot now delivers NES/Game Boy/Genesis (30/45/20M units) on lines that used to make retail chips and the
+//       capacity check keeps it out of the biggest late deals: normal 6,027,289 (−10 %), easy 7,892,362 (+3 %),
+//       hard 5,696,378 (−2 %), naive 1304.
 console.log('Full games to 2030 (expected 0.0.4b audit calibrated scores)');
 const games: [Diff, number, BotMode, string, number][] = quick
-  ? [['normal', 12345, 'bot', 'end', 6693118]]
-  : [['normal', 12345, 'bot', 'end', 6693118], ['easy', 7, 'bot', 'end', 7685463], ['hard', 2026, 'bot', 'end', 5788929], ['normal', 7, 'naive', 'bankrupt', 1304]];
+  ? [['normal', 12345, 'bot', 'end', 6027289]]
+  : [['normal', 12345, 'bot', 'end', 6027289], ['easy', 7, 'bot', 'end', 7892362], ['hard', 2026, 'bot', 'end', 5696378], ['normal', 7, 'naive', 'bankrupt', 1304]];
 let normalGame: GameState | null = null;
 for (const [d, seed, mode, reason, score] of games) {
   const r = play(d, seed, mode);
