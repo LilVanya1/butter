@@ -9,7 +9,8 @@ import type { ActiveContract } from '../../types/contracts';
 import type { GameState, Product } from '../../types/state';
 import { effectiveFoundryLines } from '../foundry/actions';
 import { royaltyRate } from '../research/actions';
-import { perLineGood } from './alloc';
+import { AHEAD_SLACK_DAYS, contractAheadDays, perLineGood } from './alloc';
+export { contractAheadDays };
 
 export const DIRECT_OVERHEAD_EXEMPT = 0.7;
 const OVERHEAD_SHARE = 0.05;
@@ -23,15 +24,21 @@ export function setLegacyAuto(v: boolean): void { legacy = v; }
 export function isLegacyAuto(): boolean { return legacy; }
 
 export type Why = 'priority' | 'profit' | 'saturated' | 'unprofitable' | 'pinned';
-export interface Slice { kind: 'retail' | 'contract'; id: number; units: number; margin: number; base: number; must: boolean; lines: number; why: Why }
+/** prio: 2 = contract behind schedule, 1 = retail floor or contract within the slack, 0 = by margin (T-28). */
+export interface Slice { kind: 'retail' | 'contract'; id: number; units: number; margin: number; base: number; must: boolean; prio?: number; lines: number; why: Why }
 export interface ChipPlan { p: Product; perLine: number; slices: Slice[]; auto: number }
 
 const open = (p: Product) => p.status === 'sale' || p.status === 'contract';
 
-function behind(S: GameState, c: ActiveContract): boolean {
-  const el = S.day - c.signedDay;
-  if (el < 60) return false;
-  return c.unitsDelivered < 0.9 * c.unitsTotal * Math.min(1, el / Math.max(1, c.durationDays));
+
+/**
+ * T-28 (audit 058 #5): a contract is an obligation, not just another margin slice. Before, it only became mandatory
+ * once 10 % behind schedule, so in 2016 a $16 OEM deal sat at 0 lines for most of a year next to $170-margin retail
+ * chips. Now its quota is mandatory unless it is more than AHEAD_SLACK_DAYS ahead of schedule.
+ */
+function contractPrio(S: GameState, c: ActiveContract): number {
+  const a = contractAheadDays(S, c);
+  return a < 0 ? 2 : a < AHEAD_SLACK_DAYS ? 1 : 0;
 }
 
 type Raw = Slice & { backlog?: number; leftDays?: number; quota?: number };
@@ -73,7 +80,7 @@ export function chipSlices(S: GameState, p: Product): Slice[] {
     const d = Math.max(0, p.avgSales);
     // shelf presence: a chip that sells out for ~4 months is dropped by the market, so a profitable chip keeps a floor of its demand
     const floor = m > 0 ? d * TUNE.floor : 0;
-    if (floor > 0) out.push({ kind: 'retail', id: p.id, units: floor, margin: m, base: m, must: true, lines: 0, why: 'profit' });
+    if (floor > 0) out.push({ kind: 'retail', id: p.id, units: floor, margin: m, base: m, must: true, prio: 1, lines: 0, why: 'profit' });
     out.push({ kind: 'retail', id: p.id, units: d - floor, margin: m, base: m, must: false, lines: 0, why: 'profit' });
   }
   for (const c of S.contracts?.active || []) {
@@ -82,17 +89,18 @@ export function chipSlices(S: GameState, p: Product): Slice[] {
     const quota = c.unitsTotal / Math.max(1, c.durationDays);
     const left = Math.max(30, c.endDay - S.day);
     const need = Math.min(rem, Math.max(quota, rem / left) * 1.05);
+    const prio = contractPrio(S, c);
     const price = c.kind === 'cost_plus' ? p.unitCost * (1 + (c.costPlusMargin || 0.25)) : c.unitPrice;
     // premium: avoided breach fee + reputation, and no sales-organisation overhead on direct deals
     const premium = price * (TUNE.penalty * (c.strictSla ? 1.5 : 1) + TUNE.rep + OVERHEAD_SHARE * DIRECT_OVERHEAD_EXEMPT);
-    out.push({ kind: 'contract', id: c.id, units: need, margin: price * (1 - rl) - p.unitCost + premium, base: price * (1 - rl) - p.unitCost, must: behind(S, c), lines: 0, why: 'profit', backlog: rem, leftDays: left, quota });
+    out.push({ kind: 'contract', id: c.id, units: need, margin: price * (1 - rl) - p.unitCost + premium, base: price * (1 - rl) - p.unitCost, must: prio > 0, prio, lines: 0, why: 'profit', backlog: rem, leftDays: left, quota });
   }
   return applyStock(p, out);
 }
 
 /** Order: mandatory contracts first, then by margin per unit. */
 function sorted<T extends Slice>(sl: T[]): T[] {
-  return sl.slice().sort((a, b) => (a.must === b.must ? b.margin - a.margin : a.must ? -1 : 1));
+  return sl.slice().sort((a, b) => ((a.prio || 0) === (b.prio || 0) ? b.margin - a.margin : (b.prio || 0) - (a.prio || 0)));
 }
 
 export function planAuto(S: GameState, free: number, pinnedLines: (p: Product) => number): ChipPlan[] {
@@ -111,7 +119,7 @@ export function planAuto(S: GameState, free: number, pinnedLines: (p: Product) =
     const cur = (cursor.get(pl.p.id) || 0);
     for (const s of pl.slices) {
       cum += s.units;
-      if (cur < cum - 1e-9) return s.must ? 1e12 + s.margin : s.margin;
+      if (cur < cum - 1e-9) return (s.prio || 0) * 1e12 + s.margin;
     }
     return 0;
   };

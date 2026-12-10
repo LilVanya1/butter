@@ -63,6 +63,17 @@ export function perLineGood(p: Product): number {
   return (WAFERS_PER_LINE_MONTH / 30) * Math.max(0, p.dpw || 0) * Math.max(0, p.yield || 0);
 }
 
+/** Days of quota the contract is ahead of a straight-line delivery schedule (negative = behind). */
+export function contractAheadDays(S: GameState, c: ActiveContract): number {
+  const quota = c.unitsTotal / Math.max(1, c.durationDays);
+  const el = Math.max(0, S.day - c.signedDay);
+  const pace = c.unitsTotal * Math.min(1, el / Math.max(1, c.durationDays));
+  return (c.unitsDelivered - pace) / Math.max(1e-9, quota);
+}
+
+/** Days ahead of schedule a contract may coast on retail-first allocation before its quota becomes mandatory. */
+export const AHEAD_SLACK_DAYS = 30;
+
 /** Units/day the contract must ship to finish on time. */
 export function contractQuota(c: ActiveContract): number {
   return c.unitsTotal / Math.max(1, c.durationDays);
@@ -75,12 +86,15 @@ export interface ContractLineInfo {
   /** units/day the chip is currently built at */
   supply: number;
   under: boolean;
+  /** T-28: days ahead of schedule (negative = behind) */
+  ahead: number;
 }
 
 export function contractLineInfo(S: GameState, c: ActiveContract): ContractLineInfo {
   const quota = contractQuota(c);
   const p = c.productId !== undefined ? S.products.find((x) => x.id === c.productId) : undefined;
-  if (!p) return { quota, productQuota: quota, perLine: 0, needed: 0, supply: 0, under: false };
+  const ahead = contractAheadDays(S, c);
+  if (!p) return { quota, productQuota: quota, perLine: 0, needed: 0, supply: 0, under: false, ahead };
   const mates = activeContracts(S).filter((x) => x.productId === p.id);
   const productQuota = mates.reduce((a, x) => a + contractQuota(x), 0);
   const perLine = perLineGood(p);
@@ -89,6 +103,7 @@ export function contractLineInfo(S: GameState, c: ActiveContract): ContractLineI
   // Actual output, not theoretical pins: a pin that has not run (paused mid-day, or a stuck reservation)
   // must not light a green "quota covered" while 0 units have been delivered.
   const supply = (p.prodLines || 0) * perLine;
-  const under = supply < productQuota * 0.95 && p.stock < productQuota * 30;
-  return { quota, productQuota, perLine, needed, supply, under };
+  // Far ahead of schedule the allocator lets the contract coast; that is not a shortage.
+  const under = supply < productQuota * 0.95 && p.stock < productQuota * 30 && ahead < AHEAD_SLACK_DAYS;
+  return { quota, productQuota, perLine, needed, supply, under, ahead };
 }

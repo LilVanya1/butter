@@ -129,3 +129,34 @@ describe('audit 058 #4: bankruptcy must not arrive unannounced at 150x', () => {
     expect(all).toEqual(['negative:60', 'final:30']);
   });
 });
+
+describe('audit 058 #5: the auto allocator must not starve a contract in the late game', () => {
+  const load2016 = async () => {
+    const { readFileSync } = await import('node:fs');
+    const { deserialize } = await import('../../src/sim/save/codec');
+    return deserialize(readFileSync(new URL('../fixtures/save-0.0.5b-audit058-2016.json', import.meta.url), 'utf8'));
+  };
+
+  it('a contract even slightly behind schedule gets lines ahead of high-margin retail', async () => {
+    const S = await load2016();
+    const c = S.contracts!.active[0];
+    const { contractAheadDays } = await import('../../src/sim/production/alloc');
+    const quota = c.unitsTotal / c.durationDays;
+    c.unitsDelivered -= (contractAheadDays(S, c) + 10) * quota; // 10 days behind a straight line
+    const d0 = c.unitsDelivered;
+    step(S, 3);
+    const p = S.products.find((x) => x.id === c.productId)!;
+    expect(p.prodLines!).toBeGreaterThan(0);
+    expect(c.unitsDelivered - d0).toBeGreaterThan(quota * 2.5);
+    expect(checkState(S).filter((v) => v.rule === 'contract.starved')).toEqual([]);
+  });
+
+  it('a contract far ahead of schedule may coast, and the card says so instead of "not enough lines"', async () => {
+    const S = await load2016();
+    const c = S.contracts!.active[0];
+    const { contractAheadDays, contractLineInfo } = await import('../../src/sim/production/alloc');
+    expect(contractAheadDays(S, c)).toBeGreaterThan(30);
+    step(S, 2);
+    expect(contractLineInfo(S, c).under).toBe(false);
+  });
+});

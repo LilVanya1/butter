@@ -1,7 +1,7 @@
 import { getLang } from '../../i18n/lang';
 import { t } from '../../i18n/t';
 import {
-  canSwapContractChip, contractLineInfo, contractPriceNow, eligibleSwapProducts, fmtMoney, fmtNum, fmtPct,
+  canSwapContractChip, contractLineInfo, isExclusiveContractKind, contractPriceNow, eligibleSwapProducts, fmtMoney, fmtNum, fmtPct,
   formerCustomClient, isFormerCustomChip, lineEconomics, maxLinesFor, prodById,
 } from '../../sim';
 import type { ActiveContract } from '../../types/contracts';
@@ -71,7 +71,7 @@ export function ContractCard({ S, c, onChange }: { S: GameState; c: ActiveContra
             ))}
           </select>
         </div>
-      ) : linkedProd && linkedProd.status === 'contract' ? (
+      ) : linkedProd && linkedProd.status === 'contract' && isExclusiveContractKind(c.kind) ? (
         <div className="text-[11px] text-muted mt-1" data-testid={'contract-swap-none-' + c.id} data-tip={t('ct_swapTip')}>{t('ct_swapNone')}</div>
       ) : null}
       <div className="flex items-center gap-3 text-[12px] mt-1.5 flex-wrap">
@@ -91,6 +91,8 @@ export function ContractCard({ S, c, onChange }: { S: GameState; c: ActiveContra
           {linkedProd ? (
             info.under
               ? <span className="text-bad num" data-testid={'contract-under-' + c.id} data-tip={t('ln_underTip')}>! {t('ln_under', { s: fmtNum(Math.round(info.supply)), q: fmtNum(Math.round(info.productQuota)) })}</span>
+              : info.supply < info.productQuota * 0.95 && info.ahead >= 30
+                ? <span className="text-muted num" data-testid={'contract-ahead-' + c.id} data-tip={t('ln_aheadTip')}>✓ {t('ln_ahead', { d: Math.round(info.ahead) })}</span>
               : <span className="text-good num" data-tip={t('ln_sharedWith', { n: S.contracts?.active.filter((x) => x.productId === linkedProd.id).length || 1 })}>✓ {t('ln_ok', { s: fmtNum(Math.round(info.supply)), q: fmtNum(Math.round(info.productQuota)) })}</span>
           ) : <span className="text-muted text-[11px]">{t('ln_noChip')}</span>}
         </div>

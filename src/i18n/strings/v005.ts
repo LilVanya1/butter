@@ -25,6 +25,8 @@ export const V005_STRINGS = {
   "p_sold": ["Продано","Sold"],
   "p_segTip": ["Доля продаж по сегментам","Sales share by segment"],
   "p_linesAuto": ["факт {e}","actual {e}"],
+  "ln_ahead": ["опережает график на {d} дн.","{d} days ahead of schedule"],
+  "ln_aheadTip": ["Контракт впереди графика, поэтому авто-распределение пока отдаёт линии рознице. Когда запас опережения станет меньше 30 дней, контракт снова получит линии в первую очередь.","The contract is ahead of schedule, so auto allocation gives lines to retail for now. Once the lead drops under 30 days the contract gets lines first again."],
   "p_retailStarved": ["{d} дн. без розничных продаж: выпуск забирает контракт. Добавьте линий чипу или уменьшите закреплённые за контрактом.","{d} days without retail sales: the contract takes the output. Add lines to the chip or lower the contract pin."],
   "p_linesTip": ["0 — авто: держит запас ≈60 дней продаж. Число — закрепить линии за чипом.","0 — auto: keeps ≈60 days of stock. A number pins lines to this chip."],
   "p_cannibalTip": ["Ваши чипы конкурируют друг с другом: новый забирает долю у старого.","Your chips compete with each other: a new one takes share from the old."],
