@@ -12,7 +12,7 @@ import type { Command } from '../src/types/commands.ts';
 import type { Tender, TenderReq } from '../src/types/contracts.ts';
 import type { CoolingId } from '../src/types/platform.ts';
 
-export type BotMode = 'bot' | 'fabless_pro' | 'oracle' | 'rusher' | 'follower' | 'naive' | 'default' | 'passive';
+export type BotMode = 'bot' | 'fabless_pro' | 'oracle' | 'rusher' | 'follower' | 'naive' | 'novice' | 'default' | 'passive';
 export type ProductKind = 'flag' | 'budget' | 'laptop' | 'server' | 'mobile';
 const C = CT as any;
 
@@ -129,7 +129,7 @@ export function makeBot(S: GameState, mode: BotMode): () => void {
       .sort((a, b) => (b.templateId === 'ibn_pc_1980' ? 1 : 0) - (a.templateId === 'ibn_pc_1980' ? 1 : 0) || (b.templateId ? 1 : 0) - (a.templateId ? 1 : 0));
     if (!open.length) return;
     const availLines = Math.max(2, CT.effectiveFoundryLines(S));
-    const maxActive = mode === 'follower' ? 1 : 2;
+    const maxActive = mode === 'follower' || mode === 'novice' ? 1 : 2;
     for (const tender of open) {
       const isHist = !!tender.templateId;
       if (cs.active.length >= (tender.templateId === 'ibn_pc_1980' ? 3 : isHist ? maxActive : (yfNow < 1982 ? 0 : 1))) continue;
@@ -156,7 +156,7 @@ export function makeBot(S: GameState, mode: BotMode): () => void {
         }
       }
       // 2) Design bespoke/new chip ONLY when free project capacity & wafer throughput handle it safely
-      if (mode === 'follower') continue;
+      if (mode === 'follower' || mode === 'novice') continue;
       const contractProjs = s.projects.filter((p: any) => p.contractId !== undefined).length;
       if (contractProjs >= 1 && tender.templateId !== 'ibn_pc_1980') continue;
       const maxSlots = tender.templateId === 'ibn_pc_1980' ? PROJECT_SLOTS : PROJECT_SLOTS - 1;
@@ -235,6 +235,32 @@ export function makeBot(S: GameState, mode: BotMode): () => void {
       const cn = researchCands((cost) => cost * 2);
       if (cn.length) D({ t: 'research', cat: cn[0][0], id: cn[0][1] });
       if (s.day - lastDesign > 730) { const r0 = D({ t: 'design', spec: { ...C.smartDraft(S).spec, name: 'N-' + s.day } }); if (r0.ok) lastDesign = s.day; }
+      return;
+    }
+    // T-28 (audit 058): a sensible newcomer who only uses what the UI offers — the smart draft, the «optimal price» button,
+    // on-time research one topic at a time with a cushion, a shelf chip on a matching tender, a loan when the cash alert
+    // offers one, more lines when the fab is full. No look-ahead, no bespoke tender chips. Should survive Normal.
+    if (mode === 'novice') {
+      const yfN = CT.yearFrac(S.day);
+      const rg = s.reg?.active;
+      if (rg) D({ t: 'regulator', c: rg.id === 'antitrust' ? 'settle' : (c.cash > rg.fine * 1.5 ? 'settle' : 'license') });
+      if (!s.projects.length && s.day - lastDesign > (s.products.length ? 900 : 0)) {
+        const r0 = D({ t: 'design', spec: { ...C.smartDraft(S).spec, name: 'NV-' + (s.stats.cpusDeveloped + 1) } });
+        if (r0.ok) lastDesign = s.day;
+      }
+      if (!s.researching.length) {
+        const burn6 = Math.max(0, -(s.months[s.months.length - 1]?.net || 0)) * 6;
+        const cn = researchCands((cost) => cost * 1.5 + burn6 + 3e6).filter((x) => x[0] !== 'arch' || yfN >= 1978);
+        if (cn.length) D({ t: 'research', cat: cn[0][0], id: cn[0][1] });
+      }
+      if (s.day % 180 < 30) s.products.forEach((p: any) => { if (p.status === 'sale') D({ t: 'price', pid: p.id, v: C.bestPrice(S, p, p.price) }); });
+      const onSale = s.products.filter((p: any) => p.status === 'sale');
+      if (onSale.length > 4) D({ t: 'disc', pid: onSale[0].id });
+      tryBidContracts();
+      if (s.fab.lines > 0 && (s.fab.used || 0) / s.fab.lines > 0.9 && c.cash > C.lineCost(S) * 6 + 5e6) D({ t: 'expand', n: Math.max(1, Math.round(s.fab.lines * 0.15)) });
+      const net = s.months[s.months.length - 1]?.net || 0;
+      if (c.cash < Math.max(2e6, -net * 2)) { const room = C.loanLimit(S) - c.debt; if (room > 1e6) D({ t: 'loan', v: Math.min(room, Math.max(5e6, -net * 4)) }); }
+      if (c.debt > 0 && c.cash > c.debt * 3 + 10e6) D({ t: 'repay', v: c.debt });
       return;
     }
     const reg = s.reg?.active;

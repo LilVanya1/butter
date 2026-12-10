@@ -1,5 +1,5 @@
 // 0.0.3b batch balance runner: seeds × difficulties × bot strategies → markdown + CSV (tests/balance-report.md / .csv).
-//   npm run balance                      20 seeds, easy/normal/hard, strong/oracle/rusher/follower/naive
+//   npm run balance                      20 seeds, easy/normal/hard, strong/oracle/rusher/follower/novice/naive
 //   npm run balance -- --seeds 5 --modes bot,naive --diffs normal
 // Workers run in parallel child processes (--jobs, default 4); each game is fully deterministic.
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -67,7 +67,7 @@ if (process.argv.includes('--worker')) {
 
 const nSeeds = +arg('seeds', '20');
 const diffs = arg('diffs', 'easy,normal,hard').split(',');
-const modes = arg('modes', 'bot,fabless_pro,oracle,rusher,follower,naive').split(',');
+const modes = arg('modes', 'bot,fabless_pro,oracle,rusher,follower,novice,naive').split(',');
 const jobs = +arg('jobs', '6');
 const seeds = Array.from({ length: nSeeds }, (_, i) => 1000 + i * 7919);
 const tasks: { diff: string; mode: string; seeds: number[] }[] = [];
@@ -124,6 +124,7 @@ function runTask(tk: (typeof tasks)[number]): Promise<void> {
     if (bad.length) lines.push('', 'Outside the window: ' + bad.join('; '));
     const ibnWins = strong.filter((r) => r.wonIbn).length;
     const medContracts = med(strong.map((r) => r.wonContracts));
+    const noviceSurv = diffs.map((df) => `${df}:${results.filter((r) => r.diff === df && r.mode === 'novice' && r.reason === 'end').length}/${nSeeds}`).join(', ');
     const hardFollowerSurv = results.filter((r) => r.diff === 'hard' && r.mode === 'follower' && r.reason === 'end').length;
     const strongSurv = diffs.map((df) => `${df}:${results.filter((r) => r.diff === df && r.mode === 'bot' && r.reason === 'end').length}/${nSeeds}`).join(', ');
     const fablessSurv = diffs.map((df) => `${df}:${results.filter((r) => r.diff === df && r.mode === 'fabless_pro' && r.reason === 'end').length}/${nSeeds}`).join(', ');
@@ -136,6 +137,7 @@ function runTask(tk: (typeof tasks)[number]): Promise<void> {
       `- strong survival: ${strongSurv}`,
       `- fabless_pro survival: ${fablessSurv} (median score ${Math.round(normMedFabless).toLocaleString('en')} vs strong ${Math.round(normMedStrong).toLocaleString('en')})`,
       `- follower hard survival: ${hardFollowerSurv}/${nSeeds}`,
+      `- novice (sensible newcomer, UI-only moves) survival: ${noviceSurv}`,
       `- oracle vs strong median score (normal): ${Math.round(normMedOracle).toLocaleString('en')} vs ${Math.round(normMedStrong).toLocaleString('en')} (${(normMedOracle / Math.max(1, normMedStrong)).toFixed(2)}×)`,
       `- IBN PC 1980 contract wins (strong, normal): ${ibnWins}/${strong.length} · median contracts completed/active: ${medContracts}`,
     );
