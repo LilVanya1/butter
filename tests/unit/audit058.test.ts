@@ -1,4 +1,5 @@
 // T-28: regressions for the live playthrough audit 058 (/workspace/ct-shots/058-audit.md). One block per audit item.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { dispatch } from '../../src/sim/commands';
 import { canSwapContractChip } from '../../src/sim/contracts/bind';
@@ -639,5 +640,21 @@ describe('audit 058 #19: badges and metrics', () => {
     const drop = v0 - valuation(S);
     expect(drop).toBeGreaterThan(0);
     expect(drop).toBeLessThan(50e6 * 0.5);
+  });
+});
+
+describe('#20 one money format; no glued badge text; numbers wrap instead of truncating', () => {
+  const src = (p: string) => readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
+  it('ru texts write dollars as $22M / $1B / $3K, never "$2 млн"', () => {
+    for (const f of ['src/data/contracts-extra.ts', 'src/data/achievements.ts', 'src/i18n/strings/v003.ts', 'src/i18n/strings/founders.ts']) {
+      expect(src(f), f).not.toMatch(/\$[0-9.,]+\s?(млн|млрд|тыс)/);
+    }
+  });
+  it('the former-custom badge is separated from the chip name', () => {
+    expect(src('src/ui/tabs/ContractCard.tsx')).toMatch(/\{' '\}\s*<Badge/);
+  });
+  it('Kpi values wrap (no truncate) so 1280×800 does not cut numbers', () => {
+    const kit = src('src/ui/chrome/Kit.tsx');
+    expect(kit).toContain('anywhere');
   });
 });

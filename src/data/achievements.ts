@@ -2,8 +2,8 @@
 /** id → [ru name, en name, ru hint, en hint, icon]. */
 export const ACHIEVEMENTS: Record<string, readonly [string, string, string, string, string]> = {
   first: ['Первый процессор', 'First CPU', 'Выпустить первый процессор', 'Launch your first CPU', '🔧'],
-  million: ['Первый миллион выручки', 'First million in revenue', 'Заработать $1 млн выручки', 'Earn $1M in revenue', '💵'],
-  billion: ['Миллиард на счету', 'A billion in cash', '$1 млрд на счету', '$1B in cash', '🏦'],
+  million: ['Первый миллион выручки', 'First million in revenue', 'Заработать $1M выручки', 'Earn $1M in revenue', '💵'],
+  billion: ['Миллиард на счету', 'A billion in cash', '$1B на счету', '$1B in cash', '🏦'],
   phoenix: ['Выбраться из долгов', 'Out of the red', 'Выбраться из минуса после 30+ дней долгов', 'Recover after 30+ days in the red', '📈'],
   pioneer: ['Раньше истории', 'Ahead of history', 'Изучить технологию на 2+ года раньше истории', 'Research a tech 2+ years ahead of history', '🚀'],
   late: ['Догоняющий', 'Late follower', 'Изучить технологию на 8+ лет позже истории', 'Research a tech 8+ years after history', '🐢'],

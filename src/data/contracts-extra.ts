@@ -142,7 +142,7 @@ export const HIST_TENDERS_EXTRA: HistTenderDef[] = [
   {
     id: 'nasa_hpsc_2022', clientId: 'aerospace', kind: 'cost_plus', yearOpen: 2022.6, windowDays: 540, devDays: 900, durationDays: 1825, unitsTotal: 1_000,
     req: { minPerf: 15_000, maxPower: 12, maxTemp: 70, pkgClass: 'any', needFpu: true }, costPlusMargin: 0.1, maxNreShare: 0.5,
-    titleRu: 'NASA HPSC — бортовой RISC-V (Microchip, $50 млн)', titleEn: 'NASA HPSC rad-tolerant RISC-V (Microchip, $50M)',
+    titleRu: 'NASA HPSC — бортовой RISC-V (Microchip, $50M)', titleEn: 'NASA HPSC rad-tolerant RISC-V (Microchip, $50M)',
     descRu: 'Многоядерный космический процессор в 100 раз быстрее RAD750: «затраты + 10 %» и NRE.', descEn: 'A multicore space processor 100× a RAD750: cost + 10% and NRE.',
   },
 ];

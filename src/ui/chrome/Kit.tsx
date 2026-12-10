@@ -39,8 +39,9 @@ export const toneText = (tone?: Tone) =>
 export function Kpi({ label, value, tone, sub, tip, sm }: { label: string; value: ReactNode; tone?: Tone; sub?: ReactNode; tip?: string; sm?: boolean }) {
   return (
     <div className={'kpi' + (sm ? ' px-2 py-1.5' : '')} data-tip={tip ?? label}>
-      <span className="caps block truncate">{label}</span>
-      <b className={toneText(tone) + (sm ? ' text-[13px]! leading-5! block truncate' : ' block truncate')}>{value}</b>
+      {/* T-28 (audit 058 #20): at 1280 px labels wrap to two lines and numbers wrap at a space instead of «527.13 GI…» */}
+      <span className="caps block leading-tight line-clamp-2 break-words">{label}</span>
+      <b className={toneText(tone) + (sm ? ' text-[13px]! leading-5! block [overflow-wrap:anywhere]' : ' block leading-tight [overflow-wrap:anywhere]')}>{value}</b>
       {sub ? <span className="block text-[11px] text-muted truncate">{sub}</span> : null}
     </div>
   );

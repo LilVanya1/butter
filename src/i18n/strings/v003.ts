@@ -1,7 +1,7 @@
 // 0.0.3b strings: research by engineers, soft historical years, queue, licences, the tech-tree window.
 export const V003_STRINGS = {
   "rdBudget": ["Фонд оборудования лаборатории, в месяц","Lab equipment fund, per month"],
-  "rdHint": ["Норма — $3 тыс. на инженера в месяц: производительность ×{m} (от ×0,85 без оборудования до ×1,10).","Norm: $3k per engineer per month — productivity ×{m} (×0.85 with no equipment, up to ×1.10)."],
+  "rdHint": ["Норма — $3K на инженера в месяц: производительность ×{m} (от ×0,85 без оборудования до ×1,10).","Norm: $3k per engineer per month — productivity ×{m} (×0.85 with no equipment, up to ×1.10)."],
   "x_staff": ["Зарплаты инженеров НИОКР","R&D engineer salaries"],
   "x_severance": ["Выходные пособия","Severance"],
   "x_license": ["Покупка лицензий","Licence purchases"],
