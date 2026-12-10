@@ -154,6 +154,10 @@ describe('ContractsTab & Negotiation Modal UI integration', () => {
     }).__ctTest;
     const S = bridge.state()! as unknown as import('../../src/types/state').GameState;
     S.company.cash = 100_000_000;
+  // T-28 (audit 058 #13): fabless exists only from 1984 (foundry from 1987)
+    S.day = Math.round(13.2 * 365);
+    for (const n of ['6um', '3um', '2um']) S.researched.node[n] = true;
+    for (const n of ['NMOS', 'HMOS']) S.researched.trans[n] = true;
     bridge.dispatch({ t: 'sellAllFabs' });
     bridge.dispatch({ t: 'foundryPartner', id: 'tsmc_like' });
     bridge.dispatch({ t: 'orderFoundry', n: 6 });

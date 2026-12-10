@@ -39,6 +39,7 @@ export function ContractNegotiateModal({
   const draft: DesignSpec = sh.draft ? { ...sh.draft } : { ...smart };
   if (tender.req.needFpu && liveS.researched.feat.fpu) draft.fpu = true;
   if (tender.req.needIgpu && liveS.researched.feat.igpu) draft.igpu = true;
+  if (tender.req.isa === 'cisc') draft.isa = undefined;
   if (tender.req.minCores && liveS.researched.arch.mc) draft.cores = Math.max(draft.cores, tender.req.minCores);
   if (!pkgMatchesClass(draft.pkg, tender.req.pkgClass)) {
     const fallback = tender.req.pkgClass === 'compact' ? 'BGA' : 'PGA';

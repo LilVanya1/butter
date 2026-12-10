@@ -205,10 +205,12 @@ console.log('Achievements (0.0.4b, humor removed)');
 //       bankrupt (2610 → 1373: it now loses the tenders it used to win at 0.99).
 //    4) B12: cores below the era's smallest complete CPU lose speed, flagship/server buyers drop chips under half the
 //       segment target (REALISM §15.2): normal 5,685,355, easy 6,719,609, hard 4,797,533, naive 1304 (±2 %).
+//    5) B13: dated clients and models (terminal-maker OEM before Compaq/Dell 1984, x86-only PC tenders, fabless 1984,
+//       foundry 1987, era flavour news): normal 5,679,582, easy 6,728,082, hard 4,837,015, naive 1304 (< 1 %).
 console.log('Full games to 2030 (expected 0.0.4b audit calibrated scores)');
 const games: [Diff, number, BotMode, string, number][] = quick
-  ? [['normal', 12345, 'bot', 'end', 5685355]]
-  : [['normal', 12345, 'bot', 'end', 5685355], ['easy', 7, 'bot', 'end', 6719609], ['hard', 2026, 'bot', 'end', 4797533], ['normal', 7, 'naive', 'bankrupt', 1304]];
+  ? [['normal', 12345, 'bot', 'end', 5679582]]
+  : [['normal', 12345, 'bot', 'end', 5679582], ['easy', 7, 'bot', 'end', 6728082], ['hard', 2026, 'bot', 'end', 4837015], ['normal', 7, 'naive', 'bankrupt', 1304]];
 let normalGame: GameState | null = null;
 for (const [d, seed, mode, reason, score] of games) {
   const r = play(d, seed, mode);

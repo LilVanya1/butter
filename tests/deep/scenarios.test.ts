@@ -2,6 +2,7 @@
 // pinned here so they never come back (see TESTING.md, "found bugs").
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { readFileSync } from 'node:fs';
+import { shiftToYear } from './shift';
 import { describe, expect, it } from 'vitest';
 import * as CT from '../../src/sim/index.ts';
 import type { GameState } from '../../src/types/state.ts';
@@ -78,6 +79,7 @@ describe('scenarios (audited every day)', () => {
 
   it('fabless switch with active contracts keeps shipping inside the foundry quota', () => {
     const S = fixture();
+    shiftToYear(S, 1984.1); // T-28: fabless exists only from 1984
     const r: any = CT.dispatch(S, { t: 'sellAllFabs' });
     expect(r.ok).toBe(true);
     okCmd(S);

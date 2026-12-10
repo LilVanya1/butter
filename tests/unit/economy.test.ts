@@ -31,6 +31,8 @@ describe('economy, fab, loans, bankruptcy, and end-game', () => {
       pop: 1, rep: 1, avgSales: 10, noSaleDays: 0, seg: {}, peakShare: 0, heatLevel: 0, incidents: 0,
       rdCost: 1e5, monthSold: 0, invWarn: false,
     });
+  // T-28 (audit 058 #13): fabless exists only from 1984 (foundry from 1987)
+    S.day = Math.round(13.2 * 365);
     expect(dispatch(S, { t: 'sell', n: lines0 }).ok).toBe(true);
     expect(S.fab.lines).toBe(1);
     expect(S.products[0].lines).toBe(1);

@@ -1,5 +1,5 @@
 import { boundToContract } from '../products/actions';
-import { FLAVOUR } from '../../data/world';
+import { FLAVOUR, FLAVOUR_YEARS } from '../../data/world';
 import type { GameState } from '../../types/state';
 import type { SimEvent } from '../../types/events';
 import { dateOf, gameYf } from '../calendar';
@@ -44,7 +44,9 @@ function tick(S: GameState): void {
   });
   if (--S.nextFlavour <= 0) {
     S.nextFlavour = 60 + Math.floor(rand(S) * 120);
-    news(S, 'flavour', { i: Math.floor(rand(S) * FLAVOUR.ru.length) }, 'flavour');
+    const fy = gameYf(S);
+    const pool = FLAVOUR.ru.map((_, i) => i).filter((i) => fy >= FLAVOUR_YEARS[i][0] && fy < FLAVOUR_YEARS[i][1]);
+    news(S, 'flavour', { i: pool[Math.floor(rand(S) * pool.length)] }, 'flavour');
   }
   if (c.cash > S.stats.peakCash) S.stats.peakCash = c.cash;
   if (dt.m !== before.m) monthEnd(S, before);

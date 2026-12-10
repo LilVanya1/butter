@@ -1,6 +1,6 @@
 // Tender generation: the dated historical calendar (src/data/contracts-*.ts) and the procedural sector tenders.
 // Prices come from ./pricing.ts (sourced reference price → buyer ceiling, see REALISM.md §14).
-import { CONTRACT_CLIENTS, HIST_TENDERS, PROC_DESC, PROC_TITLE, TENDER_MAX_OPEN } from '../../data/contracts';
+import { CONTRACT_CLIENTS, HIST_TENDERS, OEM_PC_FROM, PROC_DESC, PROC_TITLE, TENDER_MAX_OPEN } from '../../data/contracts';
 import { PRICE_SLACK, PROC_DISCOUNT, PROC_DOWN } from '../../data/contract-prices';
 import { hasSanctionsCrisis } from '../../data/crises';
 import { DEMAND } from '../../data/demand';
@@ -60,7 +60,7 @@ export function spawnProcTender(S: GameState, yf: number): void {
   if (openCount >= 2 || S.day < cs.nextGenDay) return;
   cs.nextGenDay = S.day + 180 + Math.floor(contractHash(S, S.day) * 180);
 
-  const pool = ['oem_pc', 'industrial', 'aerospace'];
+  const pool = [yf >= OEM_PC_FROM ? 'oem_pc' : 'oem_term', 'industrial', 'aerospace'];
   if (yf >= 1976) pool.push('automotors');
   if (yf >= 1995) pool.push('cloud_dc');
   const cid = hasSanctionsCrisis(S) && contractHash(S, S.day + 11) < 0.65
@@ -73,7 +73,7 @@ export function spawnProcTender(S: GameState, yf: number): void {
   let kind: ContractKind = 'fixed';
   if (cid === 'aerospace') kind = 'cost_plus';
   else if (cid === 'cloud_dc') kind = yf >= 2014 && h > 0.45 ? 'semi_custom' : (h > 0.65 ? 'exclusive' : 'fixed');
-  else if (cid === 'oem_pc' && h > 0.72) kind = 'exclusive';
+  else if ((cid === 'oem_pc' || cid === 'oem_term') && h > 0.72) kind = 'exclusive';
 
   // Embedded / auto / space buy proven silicon 8–10 years behind the frontier (GM 1998 ECU ≈ MPC555 ≈ 50 MIPS vs a
   // Pentium II; RAD750 2001 ≈ PowerPC 750 1997). PC OEMs buy mainstream (≈45% of the flagship), cloud buys near the top.
@@ -99,7 +99,9 @@ export function spawnProcTender(S: GameState, yf: number): void {
       ? 0.02 + h * 0.03
       : cid === 'industrial'
         ? 0.004 + h * 0.008
-        : 0.03 + h * 0.04;
+        : cid === 'oem_term'
+          ? 0.01 + h * 0.02
+          : 0.03 + h * 0.04;
   // Space buys hundreds of screened chips, not millions (RAD6000/RAD750 flew on a few hundred spacecraft in total).
   const unitsTotal = cid === 'aerospace'
     ? Math.round((150 + h * 850) / 10) * 10
@@ -112,6 +114,7 @@ export function spawnProcTender(S: GameState, yf: number): void {
     pkgClass: cid === 'cloud_dc' ? 'server' : cid === 'industrial' || cid === 'automotors' ? 'compact' : 'any',
     needFpu: (cid === 'oem_pc' && yf >= 1992) || cid === 'cloud_dc' || (cid === 'aerospace' && yf >= 1996) || (cid === 'automotors' && yf >= 2008),
     minCores: cid === 'cloud_dc' && yf >= 2006 ? 4 : undefined,
+    isa: cid === 'oem_pc' ? 'cisc' : undefined,
   };
   // Price: the cheapest comparable chip on the market (or the era price curve) minus the buyer's volume discount.
   const comp = marketComparable(S, req) ?? suggestPrice(minPerf, 0, yf);

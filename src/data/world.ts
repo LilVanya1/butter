@@ -176,6 +176,16 @@ export function worldEventOf(ref: { id?: string; i?: number } | undefined | null
   return WORLD_EVENTS[ref.i];
 }
 
+/**
+ * T-28 (audit 058 #13): years each flavour line may appear in (same index as FLAVOUR). Garage computers from the
+ * Homebrew Computer Club (1975); the divide bug is the Pentium FDIV (Nov 1994); «Moore's law is tired» — the end of
+ * Dennard scaling (~2005); VC money for AI-accelerator start-ups follows Google's TPU (2016).
+ */
+export const FLAVOUR_YEARS: readonly (readonly [number, number])[] = [
+  [1971, 2100], [1975, 1990], [1971, 2100], [1971, 2100], [1971, 2100], [1971, 2100],
+  [1971, 2100], [1971, 2100], [1994.9, 2100], [2005, 2100], [2016, 2100], [1971, 2100],
+];
+
 export const FLAVOUR: { ru: string[]; en: string[] } = {
   ru: [
     'Аналитики спорят, сколько транзисторов поместится на кристалл через 10 лет.',

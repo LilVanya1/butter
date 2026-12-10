@@ -140,6 +140,12 @@ describe('UI integration (App, tabs, research, design, saves, regulators, i18n)'
     expect(screen.getByTestId('tab-design').textContent).toContain('CPU Design');
 
     // Factory tab: test Fabless confirm dialog cancel + selling last line 1 -> 0 transitions cleanly to Fabless
+    // T-28 (audit 058 #13): before 1984 there is no fabless option — the button reads «from 1984»
+    await user.click(screen.getByTestId('tab-factory'));
+    expect(screen.getByTestId('biz-fabless').textContent).toMatch(/1984/);
+    expect(screen.queryByTestId('btn-spinoff-fabs')).toBeNull();
+    (bridge.state() as { day: number }).day = Math.round(13.2 * 365);
+    await user.click(screen.getByTestId('tab-overview'));
     await user.click(screen.getByTestId('tab-factory'));
     expect(screen.getByTestId('biz-idm')).toBeInTheDocument();
     expect(screen.getByTestId('btn-spinoff-fabs')).toBeInTheDocument();

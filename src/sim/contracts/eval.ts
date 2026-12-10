@@ -66,6 +66,7 @@ export function specFitsReq(spec: DesignSpec, e: DesignEval, req: TenderReq): { 
   if (req.needFpu && !spec.fpu) reasons.push('reqFpu');
   if (req.needIgpu && !spec.igpu) reasons.push('reqIgpu');
   if (req.minCores && spec.cores < req.minCores) reasons.push('reqCores');
+  if (req.isa === 'cisc' && spec.isa !== undefined && spec.isa !== 'cisc') reasons.push('reqIsa');
   return { ok: reasons.length === 0, reasons };
 }
 

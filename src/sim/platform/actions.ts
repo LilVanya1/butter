@@ -1,4 +1,4 @@
-import { busGenAt, coolerById } from '../../data/sockets';
+import { busGenAt, busLabel, coolerById } from '../../data/sockets';
 import { MEMGENS } from '../../data/memgen';
 import { PRICE_REF } from '../../data/segments';
 import type { CoolingId, PlatformState, SocketDef } from '../../types/platform';
@@ -65,7 +65,7 @@ export function createSocket(S: GameState, name?: string): { ok: boolean; socket
   };
   pf.sockets.push(sock);
   pf.defaultSocketId = sid;
-  news(S, 'socket_new', { name: sock.name, bus: sock.bus.toUpperCase() }, 'info');
+  news(S, 'socket_new', { name: sock.name, bus: busLabel(sock.bus, yf) }, 'info');
   return { ok: true, socket: sock };
 }
 

@@ -2,14 +2,14 @@ import { useState } from 'react';
 import { getLang } from '../../i18n/lang';
 import { t } from '../../i18n/t';
 import {
-  FOUNDRY_PARTNERS, capacity, effectiveFoundryLines, fmtMoney, fmtNum, fmtPct,
+  BIZ_MODEL_FROM, FOUNDRY_PARTNERS, capacity, gameYf, effectiveFoundryLines, fmtMoney, fmtNum, fmtPct,
   initFoundry, isFoundryShortage, lineCost, lineOpex, waferSize,
 } from '../../sim';
 import type { BizModel, FoundryPartnerId } from '../../types/platform';
 import { Bar, Card, Kpi, Kpis, Tip } from '../chrome/Kit';
 import { Icon } from '../chrome/Icons';
 import { dispatch } from '../game/engine';
-import { ask, fail, useShell } from '../game/store';
+import { ask, fail, pushToast, useShell } from '../game/store';
 
 export function FactoryTab() {
   const { sh, bump } = useShell();
@@ -22,6 +22,12 @@ export function FactoryTab() {
   const [lease, setLease] = useState(fd.leasedOutLines || 0);
   const isFabless = fd.bizModel === 'fabless';
   const effLines = effectiveFoundryLines(S);
+  const yf = gameYf(S);
+  const switchTo = (m: BizModel) => {
+    const r = dispatch(S, { t: 'bizModel', mode: m });
+    if (r.ok) pushToast(sh, t('bizDone_' + m), 'good');
+    fail(sh, r, bump);
+  };
   const shortage = isFoundryShortage(S);
   const wsa = fd.wsaUntilDay !== undefined && S.day < fd.wsaUntilDay;
   const quotaDelta = Math.max(0, Math.round(quota) - fd.quotaLines);
@@ -39,12 +45,13 @@ export function FactoryTab() {
               data-testid={'biz-' + m}
               data-tip={t('biz_' + m)}
               className={'rounded-[10px] border px-3 py-2 text-left cursor-pointer transition-colors ' + (fd.bizModel === m ? 'border-accent bg-accent-tint' : 'border-line bg-bg2 hover:border-line2')}
+              disabled={yf < BIZ_MODEL_FROM[m]}
               onClick={() => {
                 if (m === 'fabless' && S.fab.lines > 0) {
                   const cash = fmtMoney(Math.round(lc * S.fab.lines * 0.65));
                   ask(sh, t('confirmSpinoffToFabless', { n: S.fab.lines, cash }), () => fail(sh, dispatch(S, { t: 'sellAllFabs' }), bump), bump);
                 } else {
-                  fail(sh, dispatch(S, { t: 'bizModel', mode: m }), bump);
+                  switchTo(m);
                 }
               }}
             >
@@ -53,11 +60,12 @@ export function FactoryTab() {
                 {m === 'idm' ? 'IDM' : m === 'fabless' ? 'Fabless' : 'Foundry'}
                 {fd.bizModel === m ? <Icon name="check" size={14} className="text-accent ml-auto" /> : null}
               </span>
-              <span className="block text-[11px] text-muted truncate">{t('bizS_' + m)}</span>
+              <span className="block text-[11px] text-muted truncate">{yf < BIZ_MODEL_FROM[m] ? t('biz_from', { y: BIZ_MODEL_FROM[m] }) : t('bizS_' + m)}</span>
             </button>
           ))}
         </div>
-        {S.fab.lines > 0 ? (
+        <p className="text-[11px] text-muted my-1" data-testid="biz-now">{t('bizNow_' + fd.bizModel, { n: fd.leasedOutLines, m: S.fab.lines })}</p>
+        {S.fab.lines > 0 && yf >= BIZ_MODEL_FROM.fabless ? (
           <div className="flex gap-2 items-center flex-wrap my-1">
             <button
               type="button"
@@ -81,7 +89,7 @@ export function FactoryTab() {
               value={fd.foundryPartner}
               onChange={(e) => fail(sh, dispatch(S, { t: 'foundryPartner', partner: e.target.value as FoundryPartnerId }), bump)}
             >
-              {FOUNDRY_PARTNERS.map((p) => (
+              {FOUNDRY_PARTNERS.filter((p) => yf >= p.from || p.id === fd.foundryPartner).map((p) => (
                 <option key={p.id} value={p.id}>{getLang() === 'ru' ? p.name : p.nameEn}</option>
               ))}
             </select>

@@ -1,9 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import * as CT from '../../src/sim';
+import { makeBot } from '../bot';
+
+// T-28 (audit 058 #13): fabless from 1984, foundry from 1987 — play there with logged bot commands so replay still holds.
+function played(seed: number, hist: boolean, until = 1988) {
+  const S = CT.newGame({ difficulty: 'normal', seed, histRivals: hist });
+  expect(CT.dispatch(S, { t: 'bizModel', mode: 'foundry' }).reason).toBe('eraFoundry');
+  const act = makeBot(S as never, 'bot' as never);
+  while (CT.gameYear(S) < until && !S.gameOver) { if (S.day % 30 === 1) act(); CT.step(S, 1); }
+  return S;
+}
 
 describe('Phase 3 business models (IDM / Fabless / Foundry), HBM, NPU, IP licensing', () => {
   it('enforces bizModel guards, sells all fabs in a GlobalFoundries-style spin-off, and runs zero-opex Fabless production', () => {
-    const S = CT.newGame({ difficulty: 'normal', seed: 901, histRivals: true });
+    const S = played(901, true);
     expect(CT.initFoundry(S).bizModel).toBe('idm');
 
     // Cannot switch directly to fabless while holding physical fabs
@@ -59,7 +69,7 @@ describe('Phase 3 business models (IDM / Fabless / Foundry), HBM, NPU, IP licens
   });
 
   it('allows selling piecemeal down to the very last fab line (1 -> 0) and auto-switches to Fabless', () => {
-    const S = CT.newGame({ difficulty: 'normal', seed: 906, histRivals: false });
+    const S = played(906, false);
     while (S.fab.lines > 1) expect(CT.dispatch(S, { t: 'sell', n: 1 }).ok).toBe(true);
     expect(S.fab.lines).toBe(1);
     expect(S.foundry!.bizModel).toBe('idm');
@@ -81,6 +91,7 @@ describe('Phase 3 business models (IDM / Fabless / Foundry), HBM, NPU, IP licens
     const S = CT.newGame({ difficulty: 'normal', seed: 902, histRivals: false });
     // Expand to 6 lines and switch to pure Foundry leasing 4 lines
     S.company.cash = 500e6;
+    S.day = Math.round(16.5 * 365); // T-28: the foundry business starts with TSMC in 1987
     expect(CT.dispatch(S, { t: 'expand', n: 4 }).ok).toBe(true);
     expect(CT.dispatch(S, { t: 'bizModel', mode: 'foundry' }).ok).toBe(true);
     expect(CT.dispatch(S, { t: 'leaseLines', n: 4 }).ok).toBe(true);

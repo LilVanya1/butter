@@ -110,6 +110,7 @@ function TenderReqPanel({ c }: { c: DesignCtx }) {
         {r.needFpu ? row(!!d.fpu, 'FPU') : null}
         {r.needIgpu ? row(!!d.igpu, 'iGPU') : null}
         {r.minCores ? row(d.cores >= r.minCores, `${t('cores')} ≥ ${r.minCores}`) : null}
+        {r.isa ? row(!fits.reasons.includes('reqIsa'), t('d_reqIsa')) : null}
         {fits.reasons.includes('reqPkg') ? row(false, t('e_reqPkg')) : null}
       </ul>
     </div>

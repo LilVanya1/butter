@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import * as CT from '../../src/sim/index.ts';
 import type { GameState } from '../../src/types/state.ts';
 import { makeBot } from '../bot.ts';
+import { shiftToYear } from '../deep/shift.ts';
 
 // 5 significant digits: enough to catch a gameplay shift, coarse enough that a 1-ULP
 // difference between Node/OS runtimes (CI vs local) cannot flip the snapshot.
@@ -70,6 +71,7 @@ describe('golden traces: contracts, production, allocation', () => {
   });
   it('1979 → fabless spin-off: production inside the foundry quota', () => {
     const S = load('save-0.0.5b-lines-1985.json');
+    shiftToYear(S, 1984.1); // T-28 (audit 058 #13): fabless exists only from 1984
     CT.dispatch(S, { t: 'sellAllFabs' } as any);
     expect(play(S, 12)).toMatchSnapshot();
   });

@@ -18,6 +18,10 @@ import { evalDesign } from '../../src/sim/design/eval';
 import { frontier, segAnchor } from '../../src/sim/design/price';
 import { attract } from '../../src/sim/market/demand';
 import { SEGMENTS } from '../../src/data/segments';
+import { busLabel } from '../../src/data/sockets';
+import { HIST_TENDERS } from '../../src/data/contracts';
+import { specFitsReq } from '../../src/sim/contracts/eval';
+import { gameYf } from '../../src/sim/calendar';
 import type { GameState, Product } from '../../src/types/state';
 import type { Tender } from '../../src/types/contracts';
 
@@ -399,5 +403,58 @@ describe('audit 058 #12: speed follows the transistor budget, flagships buy spee
     // in the mid segment the same cheap chip is a fine buy
     const mid = SEGMENTS.find((s) => s.id === 'mid')!;
     expect(attract(mid, { ...base, perf: top / 3, price: segAnchor(high, yf) / 7 }, yf)).toBeGreaterThan(attract(mid, { ...base, perf: top, price: segAnchor(high, yf) }, yf));
+  });
+});
+
+describe('audit 058 #13: no anachronisms', () => {
+  it('no Compaq/Dell tender before 1984: terminal makers buy CPUs instead', () => {
+    const S = newGame({ difficulty: 'normal', seed: 13, histRivals: true, name: 'A', founder: 'F' });
+    const seen = new Set<string>();
+    while (gameYf(S) < 1983.9 && !S.gameOver) {
+      S.company.cash = Math.max(S.company.cash, 50e6);
+      step(S, 30);
+      for (const t of S.contracts?.tenders || []) if (!t.templateId) seen.add(t.clientId);
+    }
+    expect(seen.has('oem_pc')).toBe(false);
+    expect(seen.has('oem_term')).toBe(true);
+    S.company.cash = 1e9;
+    while (gameYf(S) < 1992 && !seen.has('oem_pc') && !S.gameOver) {
+      S.company.cash = Math.max(S.company.cash, 50e6);
+      step(S, 30);
+      for (const t of S.contracts?.tenders || []) if (!t.templateId) seen.add(t.clientId);
+    }
+    expect(seen.has('oem_pc')).toBe(true);
+  });
+  it('fabless from 1984, foundry from 1987 (TSMC), the spin-off partner from 2009', () => {
+    const S = newGame({ difficulty: 'normal', seed: 13, histRivals: true, name: 'A', founder: 'F' });
+    S.fab.lines = 4;
+    expect(dispatch(S, { t: 'bizModel', mode: 'foundry' })).toMatchObject({ ok: false, reason: 'eraFoundry' });
+    expect(dispatch(S, { t: 'sellAllFabs' })).toMatchObject({ ok: false, reason: 'eraFabless' });
+    expect(dispatch(S, { t: 'sell', n: 4 })).toMatchObject({ ok: false, reason: 'eraFabless' });
+    expect(dispatch(S, { t: 'foundryPartner', partner: 'tsmc_like' })).toMatchObject({ ok: false, reason: 'eraPartner' });
+    S.day = 365 * 17; // 1988
+    expect(dispatch(S, { t: 'bizModel', mode: 'foundry' }).ok).toBe(true);
+    expect(dispatch(S, { t: 'sellAllFabs' }).ok).toBe(true);
+    expect(S.foundry!.foundryPartner).toBe('tsmc_like');
+  });
+  it('flavour news stays in its era; the first socket is not ISA in 1971', () => {
+    const S = newGame({ difficulty: 'easy', seed: 13, histRivals: true, name: 'A', founder: 'F' });
+    while (gameYf(S) < 1990 && !S.gameOver) { S.company.cash = Math.max(S.company.cash, 50e6); step(S, 30); }
+    const idx = S.news.filter((n) => n.k === 'flavour').map((n) => Number(n.p?.i));
+    expect(idx.length).toBeGreaterThan(5);
+    for (const i of idx) expect([8, 9, 10]).not.toContain(i);
+    expect(busLabel('isa', 1971.2)).toBe('DIP');
+    expect(busLabel('isa', 1976)).toBe('S-100 / Multibus');
+    expect(busLabel('isa', 1982)).toBe('ISA');
+  });
+  it('the IBM PC tender takes only an 8086-family CISC', () => {
+    const h = HIST_TENDERS.find((x) => x.id === 'ibn_pc_1980')!;
+    const S = newGame({ difficulty: 'normal', seed: 13, histRivals: true, name: 'A', founder: 'F' });
+    const spec = { ...defaultSpec(S), node: '3um', trans: 'HMOS', pkg: 'DIP', freq: 5, area: 33 };
+    const req = { ...h.req, maxPrice: 1e6 };
+    const e = evalDesign(spec, 1980.5, 100);
+    expect(specFitsReq(spec, e, req).reasons).not.toContain('reqIsa');
+    expect(specFitsReq({ ...spec, isa: 'risc' }, e, req).reasons).toContain('reqIsa');
+    expect(specFitsReq({ ...spec, isa: 'cisc32' }, e, req).reasons).toContain('reqIsa');
   });
 });

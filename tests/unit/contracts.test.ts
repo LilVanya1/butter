@@ -299,11 +299,11 @@ describe('Phase 1 contracts, tenders, semi-custom, second-source, and anti-explo
     expect(busi.clientName).toBe('Busicom (Nippon Calc)');
     expect(busi.unitsTotal).toBe(60_000);
 
-    // Reserve fab lines pre-launch in Fabless mode (fab.lines = 0) and verify launch applies them
+    // Reserve fab lines pre-launch and verify launch applies them. T-28 (audit 058 #13): fabless exists only from
+    // 1984, so in 1971 this runs on own lines; the fabless quota path is covered by tests/ui/contracts.test.tsx and
+    // the «fabless switch with active contracts» scenario.
     H.company.cash = 100_000_000;
-    expect(dispatch(H, { t: 'sellAllFabs' }).ok).toBe(true);
-    dispatch(H, { t: 'foundryPartner', id: 'tsmc_like' });
-    expect(dispatch(H, { t: 'orderFoundry', n: 4 }).ok).toBe(true);
+    if (H.fab.lines < 6) expect(dispatch(H, { t: 'expand', n: 6 - H.fab.lines }).ok).toBe(true);
     const sp = defaultSpec(H);
     const won = dispatch(H, {
       t: 'bidContract',
@@ -319,7 +319,6 @@ describe('Phase 1 contracts, tenders, semi-custom, second-source, and anti-explo
     while (ac.productId === undefined) step(H, 5);
     const prod = H.products.find((p) => p.id === ac.productId)!;
     expect(prod).toBeDefined();
-    expect(H.fab.lines).toBe(0);
     step(H, 1);
     expect(prod.prodLines).toBeGreaterThanOrEqual(3);
 

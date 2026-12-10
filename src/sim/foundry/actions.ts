@@ -12,11 +12,19 @@ import { fmtMoney } from '../format';
 import { clamp, logInterp } from '../math';
 import { news } from '../tick/news';
 
-export const FOUNDRY_PARTNERS: { id: FoundryPartnerId; name: string; nameEn: string; waferMult: number; maxQuota: number }[] = [
-  { id: 'tsmc_like', name: 'TMSC (ведущие нормы, полная цена)', nameEn: 'TMSC (leading-edge, 1.0x wafer)', waferMult: 1.0, maxQuota: 400 },
-  { id: 'umc_like', name: 'UMS (зрелые нормы, −12%)', nameEn: 'UMS (mature value, -12%)', waferMult: 0.88, maxQuota: 200 },
-  { id: 'glo_like', name: 'GlobFoundries (WSA партнёрство)', nameEn: 'GlobFoundries (spin-off WSA)', waferMult: 0.94, maxQuota: 280 },
+/**
+ * T-28 (audit 058 #13): business models and partners follow real dates. The first fabless chip companies (Xilinx 1984,
+ * Chips and Technologies 1985) bought wafers from IDMs' spare capacity (UMC was founded in 1980); the pure-play
+ * foundry starts with TSMC in 1987; GlobalFoundries is AMD's 2009 spin-off. Before 1984 a chip company owns its fab.
+ */
+export const BIZ_MODEL_FROM: Record<BizModel, number> = { idm: 1971, fabless: 1984, foundry: 1987 };
+
+export const FOUNDRY_PARTNERS: { id: FoundryPartnerId; name: string; nameEn: string; waferMult: number; maxQuota: number; from: number }[] = [
+  { id: 'tsmc_like', name: 'TMSC (ведущие нормы, полная цена)', nameEn: 'TMSC (leading-edge, 1.0x wafer)', waferMult: 1.0, maxQuota: 400, from: 1987 },
+  { id: 'umc_like', name: 'UMS (зрелые нормы, −12%)', nameEn: 'UMS (mature value, -12%)', waferMult: 0.88, maxQuota: 200, from: 1984 },
+  { id: 'glo_like', name: 'GlobFoundries (WSA партнёрство)', nameEn: 'GlobFoundries (spin-off WSA)', waferMult: 0.94, maxQuota: 280, from: 2009 },
 ];
+
 
 export function initFoundry(S: GameState): FoundryState {
   if (!S.foundry) {
@@ -66,6 +74,7 @@ export function fablessWaferMult(S: GameState, _p: Product, yf = gameYf(S)): num
 export function setBizModel(S: GameState, mode: BizModel): { ok: boolean; reason?: string } {
   const f = initFoundry(S);
   if (f.bizModel === mode) return { ok: true };
+  if (gameYf(S) < BIZ_MODEL_FROM[mode]) return { ok: false, reason: mode === 'foundry' ? 'eraFoundry' : 'eraFabless' };
   if (mode === 'fabless' && S.fab.lines > 0) return { ok: false, reason: 'hasFabs' };
   if (mode !== 'fabless' && S.fab.lines <= 0) return { ok: false, reason: 'noFabs' };
   if (mode === 'foundry' && S.fab.lines < 2) return { ok: false, reason: 'fewFabs' };
@@ -79,6 +88,8 @@ export function setBizModel(S: GameState, mode: BizModel): { ok: boolean; reason
 export function sellAllFabs(S: GameState): { ok: boolean; reason?: string; proceeds?: number } {
   const f = initFoundry(S);
   if (S.fab.lines <= 0) return { ok: false, reason: 'noFabs' };
+  const yf = gameYf(S);
+  if (yf < BIZ_MODEL_FROM.fabless) return { ok: false, reason: 'eraFabless' };
   const n = S.fab.lines;
   const proceeds = Math.round(lineCost(S) * n * 0.65);
   S.fab.lines = 0;
@@ -86,7 +97,8 @@ export function sellAllFabs(S: GameState): { ok: boolean; reason?: string; proce
   credit(S, 'fabSale', proceeds);
   S.products.forEach((p) => { p.lines = 0; });
   f.bizModel = 'fabless';
-  f.foundryPartner = 'glo_like';
+  // the spin-off becomes the partner (AMD → GlobalFoundries, 2009); earlier the buyer is an existing wafer supplier
+  f.foundryPartner = yf >= 2009 ? 'glo_like' : yf >= 1987 ? 'tsmc_like' : 'umc_like';
   f.leasedOutLines = 0;
   f.quotaLines = Math.max(16, Math.round(n * 1.5));
   f.wsaUntilDay = S.day + 5 * 365;
@@ -94,8 +106,11 @@ export function sellAllFabs(S: GameState): { ok: boolean; reason?: string; proce
   return { ok: true, proceeds };
 }
 
-export function setFoundryPartner(S: GameState, partner: FoundryPartnerId): { ok: boolean } {
+export function setFoundryPartner(S: GameState, partner: FoundryPartnerId): { ok: boolean; reason?: string } {
   const f = initFoundry(S);
+  const def = FOUNDRY_PARTNERS.find((p) => p.id === partner);
+  if (!def) return { ok: false };
+  if (gameYf(S) < def.from && !(partner === 'glo_like' && f.wsaUntilDay !== undefined)) return { ok: false, reason: 'eraPartner' };
   f.foundryPartner = partner;
   return { ok: true };
 }

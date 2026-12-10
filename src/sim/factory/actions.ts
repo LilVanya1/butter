@@ -4,7 +4,8 @@ import { spend, credit } from '../economy/spend';
 import { fmtMoney } from '../format';
 import { news } from '../tick/news';
 
-import { initFoundry } from '../foundry/actions';
+import { BIZ_MODEL_FROM, initFoundry } from '../foundry/actions';
+import { gameYf } from '../calendar';
 
 export function expandFab(S: GameState, n: number): { ok: boolean; reason?: string } {
   n = n | 0;
@@ -23,6 +24,8 @@ export function sellFab(S: GameState, n: number): { ok: boolean; reason?: string
   if (S.fab.lines <= 0) return { ok: false, reason: 'noFabs' };
   n = Math.min(n | 0, S.fab.lines);
   if (n <= 0) return { ok: false };
+  // T-28 (audit 058 #13): before the first fabless companies (1984) there is nobody to buy wafers from
+  if (n >= S.fab.lines && gameYf(S) < BIZ_MODEL_FROM.fabless) return { ok: false, reason: 'eraFabless' };
   const r = lineCost(S) * n * 0.35;
   S.fab.lines -= n;
   credit(S, 'fabSale', r);

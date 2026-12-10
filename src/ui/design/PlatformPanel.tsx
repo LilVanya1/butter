@@ -1,5 +1,6 @@
 import { t } from '../../i18n/t';
 import { chipsetCost, fmtMoney, gameYear, gameYf, initPlatform, toolchainMult } from '../../sim';
+import { busLabel } from '../../data/sockets';
 import { dispatch } from '../game/engine';
 import { fail } from '../game/store';
 import { Card } from '../chrome/Kit';
@@ -24,7 +25,7 @@ export function PlatformPanel({ c }: { c: DesignCtx }) {
         >
           {pf.sockets.map((sk) => (
             <option key={sk.id} value={sk.id}>
-              {sk.name} ({sk.bus.toUpperCase()}{sk.hasChipset ? ' · ★' : ''})
+              {sk.name} ({busLabel(sk.bus, gameYf(S))}{sk.hasChipset ? ' · ★' : ''})
             </option>
           ))}
         </select>

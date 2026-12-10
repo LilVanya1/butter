@@ -67,10 +67,10 @@ export const PRICE_REFS: Record<string, PriceRef> = {
 export const PRICE_SLACK: Record<string, number> = { console: 0.05, consumer: 0.06, auto: 0.06, pc: 0.08, net: 0.1, hpc: 0.1, cloud: 0.1, gov: 0.5 };
 
 /** Procedural tenders: buyer volume discount off the cheapest comparable chip on the market. */
-export const PROC_DISCOUNT: Record<string, number> = { oem_pc: 0.8, industrial: 0.9, automotors: 0.75, cloud_dc: 0.8, aerospace: 1 };
+export const PROC_DISCOUNT: Record<string, number> = { oem_pc: 0.8, oem_term: 0.85, industrial: 0.9, automotors: 0.75, cloud_dc: 0.8, aerospace: 1 };
 
 /** Procedural yearly price-down written into the supply agreement. */
-export const PROC_DOWN: Record<string, number> = { oem_pc: 0.1, industrial: 0.03, automotors: 0.03, cloud_dc: 0.08, aerospace: 0 };
+export const PROC_DOWN: Record<string, number> = { oem_pc: 0.1, oem_term: 0.05, industrial: 0.03, automotors: 0.03, cloud_dc: 0.08, aerospace: 0 };
 
 /** Cost-plus fee cap: FAR 15.404-4 limits the fee to 10 % of estimated cost (15 % for R&D). */
 export const COST_PLUS_FEE_MAX = 0.15;

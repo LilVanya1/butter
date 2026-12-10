@@ -32,7 +32,7 @@ export const HIST_TENDERS_BASE: HistTenderDef[] = [
   },
   {
     id: 'ibn_pc_1980', clientId: 'ibn', kind: 'second_source', yearOpen: 1980.25, windowDays: 540, devDays: 820, durationDays: 1460, unitsTotal: 3_500_000,
-    req: { minPerf: 0.32, maxPower: 5.0, maxTemp: 80, pkgClass: 'compact' }, maxNreShare: 0, secondSourceRival: 'amb',
+    req: { minPerf: 0.32, maxPower: 5.0, maxTemp: 80, isa: 'cisc', pkgClass: 'compact' }, maxNreShare: 0, secondSourceRival: 'amb',
     titleRu: 'IBM PC 5150 (Intel 8088 + 2-й поставщик)', titleEn: 'IBM PC 5150 OEM (Intel 8088 + Second Source)',
     descRu: 'Серийный OEM-контракт IBM (без NRE): поставка 16-бит CPU и обязательная лицензия второму источнику (AMB).',
     descEn: 'Landmark IBM off-the-shelf PC supply (0% NRE); requires mandatory second-source license to AMB.',
@@ -102,7 +102,7 @@ export const HIST_TENDERS_BASE: HistTenderDef[] = [
   },
   {
     id: 'appel_2005', clientId: 'appel', kind: 'exclusive', yearOpen: 2005.4, windowDays: 540, devDays: 950, durationDays: 1825, unitsTotal: 9_000_000,
-    req: { minPerf: 9000, maxPower: 42, maxTemp: 80, pkgClass: 'any', minCores: 2, needFpu: true }, maxNreShare: 0.35,
+    req: { minPerf: 9000, maxPower: 42, maxTemp: 80, isa: 'cisc', pkgClass: 'any', minCores: 2, needFpu: true }, maxNreShare: 0.35,
     titleRu: 'Переход Apple Mac на x86 (Core Duo / Yonah)', titleEn: 'Apple Mac Intel Transition (Core Duo Exclusive)',
     descRu: 'Эксклюзивный заказ на холодный двуядерный мобильный/десктопный чип высокой эффективности.',
     descEn: 'Exclusive low-TDP dual-core supply for Apple MacBook and iMac transition.',
@@ -137,14 +137,14 @@ export const HIST_TENDERS_BASE: HistTenderDef[] = [
   },
   {
     id: 'ibm_at_1983', clientId: 'ibn', kind: 'second_source', yearOpen: 1983.0, windowDays: 480, devDays: 640, durationDays: 1460, unitsTotal: 1_500_000,
-    req: { minPerf: 0.9, maxPower: 3.3, maxTemp: 80, pkgClass: 'desktop' }, maxNreShare: 0, secondSourceRival: 'amb',
+    req: { minPerf: 0.9, maxPower: 3.3, maxTemp: 80, isa: 'cisc', pkgClass: 'desktop' }, maxNreShare: 0, secondSourceRival: 'amb',
     titleRu: 'IBM PC/AT (Intel 80286, 6 МГц)', titleEn: 'IBM PC/AT (Intel 80286 @ 6 MHz)',
     descRu: 'IBM снова требует второго поставщика: серийный 16-битный CPU с защищённым режимом, лицензия AMB обязательна.',
     descEn: 'IBM again demands a second source: a serial 16-bit protected-mode CPU, AMB licence mandatory.',
   },
   {
     id: 'compaq_386_1986', clientId: 'oem_pc', kind: 'fixed', yearOpen: 1985.9, windowDays: 450, devDays: 600, durationDays: 1460, unitsTotal: 1_000_000,
-    req: { minPerf: 4.5, maxPower: 4, maxTemp: 80, pkgClass: 'desktop' }, maxNreShare: 0,
+    req: { minPerf: 4.5, maxPower: 4, maxTemp: 80, isa: 'cisc', pkgClass: 'desktop' }, maxNreShare: 0,
     titleRu: 'Compaq Deskpro 386 (Intel 80386DX-16)', titleEn: 'Compaq Deskpro 386 (80386DX-16)',
     descRu: 'Compaq обходит IBM и первой выпускает ПК на 32-битном процессоре. Нужен быстрый серийный чип.',
     descEn: 'Compaq beats IBM to the first 32-bit PC. Needs a fast serial chip.',
@@ -179,7 +179,7 @@ export const HIST_TENDERS_BASE: HistTenderDef[] = [
   },
   {
     id: 'xbox_2000', clientId: 'xboks', kind: 'fixed', yearOpen: 2000.0, windowDays: 480, devDays: 640, durationDays: 1825, unitsTotal: 20_000_000,
-    req: { minPerf: 2000, maxPower: 25, maxTemp: 82, pkgClass: 'any', needFpu: true }, maxNreShare: 0,
+    req: { minPerf: 2000, maxPower: 25, maxTemp: 82, isa: 'cisc', pkgClass: 'any', needFpu: true }, maxNreShare: 0,
     titleRu: 'Microsoft Xbox (Pentium III 733 МГц)', titleEn: 'Microsoft Xbox (Pentium III @ 733 MHz)',
     descRu: 'Microsoft строит консоль из ПК-компонентов: нужен серийный x86-класс по низкой цене.',
     descEn: 'Microsoft builds a console from PC parts: a serial x86-class chip at a low price.',

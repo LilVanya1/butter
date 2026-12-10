@@ -14,6 +14,8 @@ export interface TenderReq {
   needFpu?: boolean;
   needIgpu?: boolean;
   minCores?: number;
+  /** T-28 (audit 058 #13): 'cisc' = 8086-family (x86) instruction set — IBM PC, PC/AT, Compaq, PC OEMs, Xbox, Intel Mac. */
+  isa?: 'cisc';
 }
 
 export interface ClientDef {
