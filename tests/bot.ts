@@ -18,7 +18,7 @@ const C = CT as any;
 
 export function makeBot(S: GameState, mode: BotMode): () => void {
   const s = S as any;
-  let lastDesign = -9999, lastCore = -9999, flip = 0;
+  let lastDesign = -9999, lastExpand = -9999, lastShed = -9999, nvFlip = 0, lastCore = -9999, flip = 0;
   const D = (cmd: Command) => C.dispatch(S, cmd);
 
   function bestDesign(kind: ProductKind, derivOnly = false) {
@@ -244,11 +244,21 @@ export function makeBot(S: GameState, mode: BotMode): () => void {
       const yfN = CT.yearFrac(S.day);
       const rg = s.reg?.active;
       if (rg) D({ t: 'regulator', c: rg.id === 'antitrust' ? 'settle' : (c.cash > rg.fine * 1.5 ? 'settle' : 'license') });
-      if (!s.projects.length && s.day - lastDesign > (s.products.length ? 900 : 0)) {
-        const r0 = D({ t: 'design', spec: { ...C.smartDraft(S).spec, name: 'NV-' + (s.stats.cpusDeveloped + 1) } });
+      // The Finance tab shows the monthly result: when six months of losses would eat the cash within five years, stop new projects and research and shed idle lines.
+      const last6 = s.months.slice(-6);
+      const burnM = last6.length ? Math.max(0, -last6.reduce((a: number, m: any) => a + (m.net || 0), 0) / last6.length) : 0;
+      const tight = burnM > 0 && c.cash < burnM * 60;
+      if (tight && s.fab.lines > 6 && (s.fab.used || 0) / s.fab.lines < 0.45 && !(s.contracts?.active?.length) && s.day - lastShed > 180) { D({ t: 'sell', n: Math.floor(s.fab.lines * 0.15) }); lastShed = s.day; }
+      if (s.projects.length < (tight ? 1 : yfN >= 1990 ? 2 : 1) && s.day - lastDesign > (s.products.length ? 600 : 0) && c.cash > 8e6 && !(tight && s.projects.length)) {
+        // alternate the one-click smart draft with a chip for the segment the player is weakest in (budget / laptop / server tabs)
+        const pool: ProductKind[] = yfN >= 2008 ? ['flag', 'budget', 'laptop', 'mobile'] : yfN >= 1995 ? ['flag', 'budget', 'laptop', 'server'] : yfN >= 1990 ? ['flag', 'budget', 'laptop'] : ['flag', 'budget'];
+        const kind = pool[nvFlip++ % pool.length];
+        const sp = kind === 'flag' ? null : bestDesign(kind, !!s.products.length && nvFlip % 2 === 0);
+        const spec = sp ? { ...sp, name: 'NV-' + (s.stats.cpusDeveloped + s.projects.length + 1) } : { ...C.smartDraft(S).spec, name: 'NV-' + (s.stats.cpusDeveloped + s.projects.length + 1) };
+        const r0 = D({ t: 'design', spec });
         if (r0.ok) lastDesign = s.day;
       }
-      if (!s.researching.length) {
+      if (s.researching.length < 2 && !tight) {
         const burn6 = Math.max(0, -(s.months[s.months.length - 1]?.net || 0)) * 6;
         const cn = researchCands((cost) => cost * 1.5 + burn6 + 3e6).filter((x) => x[0] !== 'arch' || yfN >= 1978);
         if (cn.length) D({ t: 'research', cat: cn[0][0], id: cn[0][1] });
@@ -256,8 +266,12 @@ export function makeBot(S: GameState, mode: BotMode): () => void {
       if (s.day % 180 < 30) s.products.forEach((p: any) => { if (p.status === 'sale') D({ t: 'price', pid: p.id, v: C.bestPrice(S, p, p.price) }); });
       const onSale = s.products.filter((p: any) => p.status === 'sale');
       if (onSale.length > 4) D({ t: 'disc', pid: onSale[0].id });
+      if (!s.campaign && c.cash > 20e6) { // the Marketing tab: the best campaign that costs under 5 % of the cash
+        const ms = MARKETING.filter((m: any) => CT.gameYear(S) >= m.year && C.campaignCost(S, m) < c.cash * 0.05);
+        if (ms.length) D({ t: 'campaign', id: ms[ms.length - 1].id });
+      }
       tryBidContracts();
-      if (s.fab.lines > 0 && (s.fab.used || 0) / s.fab.lines > 0.9 && c.cash > C.lineCost(S) * 6 + 5e6) D({ t: 'expand', n: Math.max(1, Math.round(s.fab.lines * 0.15)) });
+      if (s.fab.lines > 0 && (s.fab.used || 0) / s.fab.lines > 0.9 && s.day - lastExpand > 365 && c.cash > C.lineCost(S) * 6 + 5e6) { const r1 = D({ t: 'expand', n: Math.max(1, Math.round(s.fab.lines * 0.15)) }); if (r1.ok) lastExpand = s.day; } // once a year, like a person who watches the utilisation figure
       const net = s.months[s.months.length - 1]?.net || 0;
       if (c.cash < Math.max(2e6, -net * 2)) { const room = C.loanLimit(S) - c.debt; if (room > 1e6) D({ t: 'loan', v: Math.min(room, Math.max(5e6, -net * 4)) }); }
       if (c.debt > 0 && c.cash > c.debt * 3 + 10e6) D({ t: 'repay', v: c.debt });
