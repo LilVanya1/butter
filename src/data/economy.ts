@@ -58,3 +58,17 @@ export const L2_EXT_EFF = 0.6;
  */
 export const SW_CORES: [number, number][] = [[1971, 1], [2000, 1.5], [2005, 2], [2007, 4], [2012, 6], [2017, 8], [2020, 16], [2030, 48]];
 export const SRAM_KB_COST: [number, number][] = [[1984, 8], [1988, 2.7], [1991, 1], [1996, 0.25], [2000, 0.12], [2030, 0.03]];
+
+/**
+ * T-28 (audit 058 #12): the smallest core that still runs the era's mainstream instruction set natively.
+ * 1971–1974: a 4-bit CPU, Intel 4004 = 2,300 transistors. From the 8080 (Apr 1974) software is 8-bit; the leanest
+ * complete 8-bit CPU is the MOS 6502 (1975) with 3,510 transistors. A smaller core has to split operations into
+ * several steps (serial ALU, narrow datapath): its MIPS scale linearly with the transistor shortfall.
+ * Sources: Intel 4004 datasheet (2,300 Tr); Visual 6502 project, die shot (3,510 Tr); see REALISM.md §15.
+ */
+export const CORE_MIN_T: readonly (readonly [number, number])[] = [[1971, 2300], [1974.3, 3500]];
+export function coreMinT(yf: number): number {
+  let v = CORE_MIN_T[0][1];
+  for (const [y, t] of CORE_MIN_T) if (yf >= y) v = t;
+  return v;
+}

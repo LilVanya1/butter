@@ -203,10 +203,12 @@ console.log('Achievements (0.0.4b, humor removed)');
 //       in 1971/1973 that the bots research (B10), the auto-hiring budget guard (B11). The strong bot keeps more retail
 //       and loses fewer late-delivery penalties → normal 5,580,192, easy 6,855,174, hard 4,847,825; naive still goes
 //       bankrupt (2610 → 1373: it now loses the tenders it used to win at 0.99).
+//    4) B12: cores below the era's smallest complete CPU lose speed, flagship/server buyers drop chips under half the
+//       segment target (REALISM §15.2): normal 5,685,355, easy 6,719,609, hard 4,797,533, naive 1304 (±2 %).
 console.log('Full games to 2030 (expected 0.0.4b audit calibrated scores)');
 const games: [Diff, number, BotMode, string, number][] = quick
-  ? [['normal', 12345, 'bot', 'end', 5580192]]
-  : [['normal', 12345, 'bot', 'end', 5580192], ['easy', 7, 'bot', 'end', 6855174], ['hard', 2026, 'bot', 'end', 4847825], ['normal', 7, 'naive', 'bankrupt', 1373]];
+  ? [['normal', 12345, 'bot', 'end', 5685355]]
+  : [['normal', 12345, 'bot', 'end', 5685355], ['easy', 7, 'bot', 'end', 6719609], ['hard', 2026, 'bot', 'end', 4797533], ['normal', 7, 'naive', 'bankrupt', 1304]];
 let normalGame: GameState | null = null;
 for (const [d, seed, mode, reason, score] of games) {
   const r = play(d, seed, mode);

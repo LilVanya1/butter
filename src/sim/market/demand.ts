@@ -6,6 +6,9 @@ import { frontier, segAnchor } from '../design/price';
 import { diff } from '../economy/books';
 import { logInterp } from '../math';
 
+/** T-28: share of the segment's target speed below which a flagship / server chip drops off the shortlist. */
+export const PERF_FLOOR: Record<string, number> = { high: 0.5, server: 0.5 };
+
 export interface AttractInput {
   perf: number;
   price: number;
@@ -52,6 +55,10 @@ export function attractParts(seg: SegmentDef, o: AttractInput, yf: number): Attr
   const pr = o.perf / target;
   // 0.0.2b: a segment pays only `overK` of the over-spec bonus (a budget buyer does not pay for a flagship).
   let perfS = pr <= 1 ? Math.pow(pr, seg.perfExp * 1.3) : 1 + (1 - 1 / pr) * seg.perfExp * (seg.overK ?? 1);
+  // T-28 (audit 058 #12): flagship and server buyers shortlist only chips near the top; below half of the segment's
+  // target speed a lower price barely helps (cubic fall-off on top of the usual perf curve).
+  const floor = PERF_FLOOR[seg.id];
+  if (floor && pr < floor) perfS *= Math.pow(pr / floor, 3);
   const anchor = segAnchor(seg, yf);
   const effPrice = o.price + (o.coolCost || 0) * (seg.id === 'emb' || seg.id === 'mobile' ? 0.25 : 0.8);
   const priceS = Math.min(6, Math.pow(anchor / Math.max(effPrice, 0.01), seg.elast));

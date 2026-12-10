@@ -114,6 +114,7 @@ export const GAME_STRINGS = {
   "w_overclock": ["Разгон выше паспортной частоты ({f}): мощность и брак резко растут.","Overclocked beyond rated {f}: power and defects rise sharply."],
   "w_lowYield": ["Очень низкий выход годных ({y}). Уменьшите кристалл или частоту, либо дождитесь зрелости техпроцесса.","Very low yield ({y}). Shrink the die, lower the clock, or wait for the process to mature."],
   "w_pkgPower": ["Мощность выше допустимой для корпуса ({p} Вт) — перегрев.","Power exceeds the package rating ({p} W) — overheating."],
+  "w_coreNarrow": ["Ядро меньше самого простого полного процессора эпохи (4004 — 2300, с 1974 г. 8-битный 6502 — 3500 транзисторов): команды выполняются в несколько шагов, скорость падает пропорционально.","The core is smaller than the leanest complete CPU of the era (4004: 2,300; from 1974 the 8-bit 6502: 3,500 transistors): operations take several steps and speed drops in proportion."],
   "w_memWall": ["Память не успевает за ядром — добавьте кэш.","Memory cannot keep up — add cache."],
   "w_heat1": ["Горячий чип: возможны жалобы (≥90°C).","Hot chip: complaints likely (≥90°C)."],
   "w_heat2": ["Очень горячий чип: отказы и возвраты (≥105°C).","Very hot: failures and returns (≥105°C)."],

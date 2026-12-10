@@ -1,5 +1,5 @@
 import { memCapMHz } from '../../data/memory';
-import { DESIGN_DAYS, DESIGN_GRACE, DESIGN_HALF_LIFE, L2_EXT_EFF, L2_ONDIE_NODE, SRAM_KB_COST, SW_CORES, WAFERS_PER_LINE_MONTH } from '../../data/economy';
+import { coreMinT, DESIGN_DAYS, DESIGN_GRACE, DESIGN_HALF_LIFE, L2_EXT_EFF, L2_ONDIE_NODE, SRAM_KB_COST, SW_CORES, WAFERS_PER_LINE_MONTH } from '../../data/economy';
 import { coolerById } from '../../data/sockets';
 import { TYPICAL_AREA } from '../../data/demand';
 import { lineOpexNode } from '../economy/fab';
@@ -98,7 +98,10 @@ export function evalDesign(spec: DesignSpec, yf: number, waferMM?: number): Desi
   const pr = pre / frontier(yf);
   const bwPenalty = lag > 0 ? 1 / (1 + 0.12 * lag * Math.pow(Math.min(2, pr), 0.7) * cf * imcK) : 1;
   if (bwPenalty < 0.9) warns.push('memOld');
-  const perf = pre * bwPenalty;
+  // T-28 (audit 058 #12): a core below the era's smallest complete CPU (4004 / 6502 class) needs several steps per op.
+  const widthMult = Math.min(1, pc / coreMinT(yf));
+  if (widthMult < 0.95 && perCore >= 1500) warns.push('coreNarrow');
+  const perf = pre * bwPenalty * widthMult;
 
   const activeT = logicT + cacheT * 0.15 + fpuT * 0.6 + gpuT * 0.4 + npuT * 0.45;
   const dyn = activeT * freq * node.kPow * trans.pm;
@@ -140,7 +143,7 @@ export function evalDesign(spec: DesignSpec, yf: number, waferMM?: number): Desi
     : designDays(repT, node.density, yf, cores, featCost * 0.4 + (spec.strictVal ? 0.15 : 0));
 
   return {
-    transistors: repT, perf, ipc: ipc * memPenalty * smtMult * chipletPenalty, power, temp,
+    transistors: repT, perf, ipc: ipc * memPenalty * smtMult * chipletPenalty * widthMult, power, temp,
     yield: yc.yield, unitCost: yc.unitCost, dpw: yc.dpw, waferCost: yc.waferCost, dieCost: yc.dieCost, atp: yc.atp, d0: yc.d0,
     waferPrice: yc.waferPrice, pkgCost: yc.pkgCost, testCost: yc.testCost, maskCost: yc.maskCost,
     goodPerWafer: yc.goodPerWafer,

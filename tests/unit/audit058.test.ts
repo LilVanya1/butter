@@ -14,6 +14,10 @@ import { techMods } from '../../src/sim/design/features';
 import { goalsMonthly } from '../../src/sim/goals';
 import { yearFrac } from '../../src/sim/calendar';
 import { checkState } from '../deep/invariants';
+import { evalDesign } from '../../src/sim/design/eval';
+import { frontier, segAnchor } from '../../src/sim/design/price';
+import { attract } from '../../src/sim/market/demand';
+import { SEGMENTS } from '../../src/data/segments';
 import type { GameState, Product } from '../../src/types/state';
 import type { Tender } from '../../src/types/contracts';
 
@@ -365,5 +369,35 @@ describe('audit 058 #11: auto-hiring and the research queue respect the budget',
     S.company.cash = 30e6;
     step(S, 1);
     expect(S.researching.some((j) => j.id === 'ion')).toBe(true);
+  });
+});
+
+describe('audit 058 #12: speed follows the transistor budget, flagships buy speed', () => {
+  const spec = (area: number) => ({ ...defaultSpec(newGame({ difficulty: 'normal', seed: 1, histRivals: true, name: 'A', founder: 'F' })), node: '6um', trans: 'NMOS', pkg: 'DIP', freq: 2.5, area, l1: 0, l2: 0, l3: 0, cores: 1 });
+  it('a 1,500-transistor 5 mm² die is no longer an 8080: about a 4004 at 3× the clock, half an 8080-class die', () => {
+    const tiny = evalDesign(spec(5), 1974.5, 100);
+    const full = evalDesign(spec(20), 1974.5, 100);
+    expect(tiny.transistors).toBeLessThan(1600);
+    expect(tiny.perf / 0.092).toBeLessThan(1.5); // was 2.3× the 4004 (0.214 vs 0.092 MIPS) in the audit
+    expect(tiny.perf / full.perf).toBeLessThan(0.5);
+    expect(tiny.warns).toContain('coreNarrow');
+    expect(full.warns).not.toContain('coreNarrow');
+    expect(tiny.suggestedPrice).toBeLessThan(full.suggestedPrice);
+  });
+  it('in 1971–73 a 4004-class core is complete (no penalty)', () => {
+    const e = evalDesign({ ...spec(12), node: '10um', trans: 'PMOS', freq: 0.74 }, 1971.5, 100);
+    expect(e.warns).not.toContain('coreNarrow');
+  });
+  it('a chip at a third of the leader’s speed cannot buy the flagship segment with a low price', () => {
+    const high = SEGMENTS.find((s) => s.id === 'high')!;
+    const yf = 1975.2;
+    const top = frontier(yf);
+    const base = { power: 1, temp: 30, brand: 50, age: 100 };
+    const leader = attract(high, { ...base, perf: top, price: segAnchor(high, yf) }, yf);
+    const cheap = attract(high, { ...base, perf: top / 3, price: segAnchor(high, yf) / 7 }, yf);
+    expect(cheap).toBeLessThan(leader * 0.2);
+    // in the mid segment the same cheap chip is a fine buy
+    const mid = SEGMENTS.find((s) => s.id === 'mid')!;
+    expect(attract(mid, { ...base, perf: top / 3, price: segAnchor(high, yf) / 7 }, yf)).toBeGreaterThan(attract(mid, { ...base, perf: top, price: segAnchor(high, yf) }, yf));
   });
 });
