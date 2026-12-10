@@ -49,7 +49,7 @@ export function NewsLog() {
 export function Toasts() {
   const { sh } = useShell();
   return (
-    <div className="fixed top-[66px] right-3 z-50 flex flex-col gap-1.5">
+    <div data-testid="toasts" className="fixed top-[66px] right-3 z-50 flex flex-col gap-1.5">
       {sh.toasts.map((x) => (
         <div key={x.id} className={'max-w-[360px] rounded-lg border px-3 py-2 text-[12px] font-medium shadow-[0_8px_24px_rgba(0,0,0,0.45)] ' + toastCls(x.cls)}>
           {TSYM[x.cls] || '★'} {x.text}

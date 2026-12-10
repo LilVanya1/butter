@@ -98,6 +98,21 @@ for (const [w, h] of [[1600, 1000], [1280, 800]] as const) {
             if (clip) continue;
             if (r.right > c.right + 2 || r.right > window.innerWidth + 1) res.push(`${el.tagName.toLowerCase()} "${(el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 30)}" +${Math.round(r.right - Math.min(c.right, window.innerWidth))}px`);
           }
+          // a single word wider than its box is broken in the middle («ПРОИЗВОДИТЕЛЬНОС / ТЬ»)
+          for (const el of main.querySelectorAll<HTMLElement>('.kpi .caps, .kpi b, h3, h4, th')) {
+            const box = el.clientWidth;
+            if (!box) continue;
+            const cs = getComputedStyle(el);
+            const probe = document.createElement('span');
+            probe.style.cssText = `position:absolute;visibility:hidden;white-space:nowrap;font:${cs.font};letter-spacing:${cs.letterSpacing};text-transform:${cs.textTransform}`;
+            document.body.appendChild(probe);
+            for (const w of (el.textContent || '').split(/[\s/]+/)) {
+              if (w.length < 6) continue;
+              probe.textContent = w;
+              if (probe.getBoundingClientRect().width > box + 1) { res.push(`broken word "${w}" in ${box}px`); break; }
+            }
+            probe.remove();
+          }
           return res.slice(0, 8);
         });
         out.forEach((x) => bad.push(`${tab}: ${x}`));
@@ -112,6 +127,7 @@ for (const [w, h] of [[1600, 1000], [1280, 800]] as const) {
       await page.setViewportSize({ width: w, height: h });
       await openSave(page, SAVE);
       await page.evaluate((l) => (window as unknown as { __ctTest: Bridge }).__ctTest.setLang(l), lang);
+      await expect(page.getByTestId('toasts').locator('> div')).toHaveCount(0, { timeout: 10_000 }); // the load / pause toast (2.8 s) must not land in a baseline
       for (const tab of TABS) {
         await page.getByTestId(`tab-${tab}`).click();
         await page.waitForTimeout(150);

@@ -29,7 +29,7 @@ export const GAME_STRINGS = {
   "marketShare": ["Доля рынка","Market share"],
   "recentNews": ["Свежие новости","Recent news"],
   "worldEvents": ["События в мире","World events"],
-  "frontierPerf": ["Передовая производительность года","Frontier performance this year"],
+  "frontierPerf": ["Рекорд скорости года","Frontier speed this year"],
   "al_negative": ["Деньги ушли в минус! Возьмите кредит или сократите расходы, иначе банкротство через {d} дн.","Cash is negative! Take a loan or cut costs, bankruptcy in {d} days."],
   "al_loss": ["Компания теряет {v} в месяц.","The company is losing {v} per month."],
   "al_noproduct": ["Нет продуктов в продаже — спроектируйте процессор на вкладке «Проектирование».","Nothing on sale — design a CPU in the “CPU Design” tab."],
