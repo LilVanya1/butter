@@ -7,7 +7,7 @@ import type { GameState } from '../../types/state';
 import { DonutChart, LineChart } from '../charts/Charts';
 import { Card, Empty, Kpi, Kpis, Seg, Stack } from '../chrome/Kit';
 import { colorOf } from '../color';
-import { fail, useShell } from '../game/store';
+import { fail, pushToast, useShell } from '../game/store';
 
 export function FinanceTab() {
   const { sh, bump } = useShell('month');
@@ -43,9 +43,42 @@ export function FinanceTab() {
         </Kpis>
         <div className="flex gap-2 items-center flex-wrap mt-2 pt-2.5 border-t border-line/70">
           <b className="text-[13px] mr-1">{t('bankLoan')}</b>
-          <input type="number" aria-label={t('bankLoan')} min={0} step={100000} className="field w-[140px] num" value={amt} onChange={(e) => setAmt(+e.target.value)} />
-          <button className="btn primary" onClick={() => fail(sh, dispatch(S, { t: 'loan', v: amt }), bump)}>{t('takeLoan')}</button>
-          <button className="btn" onClick={() => fail(sh, dispatch(S, { t: 'repay', v: amt }), bump)}>{t('repay')}</button>
+          <input type="number" data-testid="loan-amount" aria-label={t('bankLoan')} min={0} step={100000} className="field w-[140px] num" value={amt} onChange={(e) => setAmt(+e.target.value)} />
+          <button
+            className="btn primary"
+            data-testid="btn-loan"
+            onClick={() => {
+              // T-28 (audit 058 #17): every press answers — taken, over the limit (with the room left), or nothing to take
+              const room = Math.max(0, Math.floor(loanLimit(S) - c.debt));
+              if (amt <= 0) { pushToast(sh, t('loanZero'), 'warn'); bump(); return; }
+              if (amt > room) { pushToast(sh, t('loanOverRoom', { room: fmtMoney(room) }), 'bad'); bump(); return; }
+              const r = dispatch(S, { t: 'loan', v: amt });
+              if (r.ok) pushToast(sh, t('loanTaken', { v: fmtMoney(amt), d: fmtMoney(c.debt) }), 'good');
+              fail(sh, r, bump);
+            }}
+          >
+            {t('takeLoan')}
+          </button>
+          <button
+            className="btn"
+            data-testid="btn-loan-max"
+            data-tip={t('loanMaxTip')}
+            onClick={() => { setAmt(Math.max(0, Math.floor(loanLimit(S) - c.debt))); bump(); }}
+          >
+            {t('loanMax')}
+          </button>
+          <button
+            className="btn"
+            data-testid="btn-repay"
+            onClick={() => {
+              const r = dispatch(S, { t: 'repay', v: amt });
+              if (r.ok) pushToast(sh, t('loanRepaid', { d: fmtMoney(c.debt) }), 'good');
+              else if (c.debt <= 0) pushToast(sh, t('loanNoDebt'), 'warn');
+              fail(sh, r, bump);
+            }}
+          >
+            {t('repay')}
+          </button>
           <span className="chip border-line text-muted num" data-tip={t('dailyInterest', { r: (rate * 100).toFixed(3), y: ((Math.pow(1 + rate, 365) - 1) * 100).toFixed(1) })}>
             APR {((Math.pow(1 + rate, 365) - 1) * 100).toFixed(1)}%
           </span>

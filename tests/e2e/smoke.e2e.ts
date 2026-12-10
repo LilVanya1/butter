@@ -366,3 +366,22 @@ test('audit 058 #16: the tender window closes with Esc and with a click outside'
   await page.getByTestId('bid-rival-list').click();
   await expect(page.getByTestId('contract-modal')).toBeVisible();
 });
+
+test('audit 058 #17: the loan button always answers (over limit with the room left, max, taken)', async ({ page }) => {
+  await page.goto(HTML_TEST);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await page.getByTestId('menu-new').click();
+  await page.getByTestId('new-start').click();
+  await page.getByTestId('tab-finance').click();
+  await page.getByTestId('loan-amount').fill('999000000000');
+  await page.getByTestId('btn-loan').click();
+  await expect(page.getByText(/свободный лимит/)).toBeVisible();
+  await page.getByTestId('btn-loan-max').click();
+  const v = +(await page.getByTestId('loan-amount').inputValue());
+  expect(v).toBeGreaterThan(0);
+  await page.getByTestId('btn-loan').click();
+  await expect(page.getByText(/получен\. Долг теперь/)).toBeVisible();
+  const debt = await page.evaluate(() => (window as unknown as { __ctTest: { state: () => { company: { debt: number } } } }).__ctTest.state().company.debt);
+  expect(debt).toBe(v);
+});
