@@ -3,7 +3,7 @@ import { worldEventOf } from '../../data/world';
 import { HEAT } from '../../data/economy';
 import { t } from '../../i18n/t';
 import { techName } from '../../i18n/names';
-import { ERA_GOALS, goalMet, goalState, badges, fmtMoney, fmtNum, fmtPct, fmtPerf, frontier, frontierChip, gameYf, jobFrac, monthlyNet, rivalActive, score, valuation } from '../../sim';
+import { ERA_GOALS, goalMet, goalState, badges, boundToContract, fmtMoney, fmtNum, fmtPct, fmtPerf, frontier, frontierChip, gameYf, jobFrac, monthlyNet, rivalActive, score, valuation } from '../../sim';
 import { getLang } from '../../i18n/lang';
 import { frontierName } from '../../data/frontier';
 import { Badge, Bar, Card, Empty, Kpi } from '../chrome/Kit';
@@ -148,13 +148,15 @@ function Line({ icon, name, frac, violet }: { icon: string; name: string; frac: 
   );
 }
 
-function alertList(S: GameState): [string, string][] {
+export function alertList(S: GameState): [string, string][] {
   const a: [string, string][] = [];
   if (S.company.cash < 0) a.push(['bad', t('al_negative', { d: 60 - S.negDays })]);
   const net = monthlyNet(S);
   if (S.months.length && net < 0) a.push(['warn', t('al_loss', { v: fmtMoney(-net) })]);
   const sale = S.products.filter((p) => p.status === 'sale');
-  if (!sale.length && !S.projects.length) a.push(['warn', t('al_noproduct')]);
+  // T-28 (audit 058 #18): a chip shipped to a contract customer is a product too
+  const shipping = S.products.some((p) => p.status !== 'disc' && p.status !== 'recalled' && boundToContract(S, p.id));
+  if (!sale.length && !S.projects.length && !shipping) a.push(['warn', t('al_noproduct')]);
   sale.forEach((p) => {
     if (p.invWarn) a.push(['warn', t('al_inv', { name: p.name })]);
     if (p.temp >= HEAT.l1) a.push([p.temp >= HEAT.l3 ? 'bad' : 'warn', t('al_hot', { name: p.name, t: Math.round(p.temp) })]);

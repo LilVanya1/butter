@@ -4,7 +4,11 @@ import { dispatch } from '../../src/sim/commands';
 import { canSwapContractChip } from '../../src/sim/contracts/bind';
 import { ensureClient, initContracts } from '../../src/sim/contracts/init';
 import { defaultSpec } from '../../src/sim/design/defaults';
-import { perLineGood, tenderCapacity } from '../../src/sim/production/alloc';
+import { contractLineInfo, perLineGood, tenderCapacity } from '../../src/sim/production/alloc';
+import { alertList } from '../../src/ui/tabs/OverviewTab';
+import { LEGEND_MONTHS, badges } from '../../src/sim/products/actions';
+import { SAT_FROM, eraFrontier } from '../../src/sim/market/satisfaction';
+import { valuation } from '../../src/sim/economy/books';
 import { newGame } from '../../src/sim/tick/new-game';
 import { step } from '../../src/sim/tick/day';
 import { TECH_CATS, TECH_LISTS, isDone } from '../../src/sim/research/catalog';
@@ -539,5 +543,101 @@ describe('audit 058 #15: console contracts carry real volumes', () => {
     expect(h).toBeDefined();
     expect(h.unitsTotal).toBeLessThanOrEqual(LIFETIME[id]);
     expect(h.unitsTotal).toBeGreaterThanOrEqual(LIFETIME[id] * 0.35);
+  });
+});
+
+describe('audit 058 #18: hints do not contradict the state', () => {
+  it('«reduce lines» only on a pinned chip, a fresh contract is not «short of lines», a gone chip sells 0/day', () => {
+    const S = primed(118);
+    const chip = release(S, 'HINT-1', 5);
+    step(S, 20);
+    // pinned + overflowing stock → warning; back on auto → the warning goes away the next day
+    dispatch(S, { t: 'lines', pid: chip.id, v: 2 });
+    chip.stock = Math.max(chip.avgSales, 1) * 150; // above 120 days, below the idle cap
+    step(S, 1);
+    expect(chip.invWarn).toBe(true);
+    dispatch(S, { t: 'lines', pid: chip.id, v: 0 });
+    step(S, 1);
+    expect(chip.invWarn).toBe(false);
+    // a contract signed today waits for tomorrow's allocation instead of showing «short of lines»
+    chip.stock = 0;
+    const tn = inject(S, {
+      id: 77018, clientId: 'compaq', kind: 'fixed', titleRu: 'OEM', titleEn: 'OEM',
+      req: { minPerf: chip.perf * 0.5, maxPower: 50, maxTemp: 120, maxPrice: chip.unitCost * 3, pkgClass: 'any' },
+      unitsTotal: Math.round(perLineGood(chip) * 3 * 900), durationDays: 900, maxNreShare: 0,
+    });
+    ensureClient(S, 'compaq').rep = 90;
+    const bid = dispatch(S, { t: 'bidContract', bid: { tenderId: tn.id, targetType: 'product', targetId: chip.id, unitPrice: chip.unitCost * 2, nreShare: 0, strictSla: false } });
+    expect(bid).toMatchObject({ ok: true, won: true });
+    const c = S.contracts!.active.find((x) => x.id === (bid as { contractId: number }).contractId)!;
+    expect(contractLineInfo(S, c).under).toBe(false);
+    expect(contractLineInfo(S, c).pending).toBe(true);
+    step(S, 2);
+    expect(contractLineInfo(S, c).supply).toBeGreaterThan(0);
+    // a discontinued chip with an empty shelf: sales/day decays toward 0
+    const other = release(S, 'HINT-2', 4);
+    step(S, 30);
+    const a0 = Math.max(other.avgSales, 10);
+    other.avgSales = a0;
+    dispatch(S, { t: 'disc', pid: other.id });
+    other.stock = 0;
+    step(S, 60);
+    expect(other.avgSales).toBeLessThan(a0 * 0.25);
+    expect(checkState(S)).toEqual([]);
+  });
+  it('no «no products on sale» while a chip ships to a contract customer', () => {
+    const S = primed(118);
+    const chip = release(S, 'ONLY-C', 5);
+    const tn = inject(S, {
+      id: 77019, clientId: 'automotors', kind: 'exclusive', titleRu: 'X', titleEn: 'X',
+      req: { minPerf: chip.perf * 0.5, maxPower: 50, maxTemp: 120, maxPrice: chip.unitCost * 4, pkgClass: 'any' },
+      unitsTotal: 100_000, durationDays: 900,
+    });
+    ensureClient(S, 'automotors').rep = 90;
+    expect(dispatch(S, { t: 'bidContract', bid: { tenderId: tn.id, targetType: 'product', targetId: chip.id, unitPrice: chip.unitCost * 3, nreShare: 0, strictSla: false } })).toMatchObject({ won: true });
+    step(S, 2);
+    expect(S.products.filter((p) => p.status === 'sale')).toHaveLength(0);
+    expect(S.projects).toHaveLength(0);
+    expect(alertList(S).map((x) => x[1]).join(' ')).not.toMatch(/Нет продуктов в продаже|No products on sale/);
+  });
+});
+
+describe('audit 058 #19: badges and metrics', () => {
+  it('«Legendary» needs 10M sold or two years at ≥ 40 % of a segment with a million sold, not one good month', () => {
+    const S = primed(119);
+    const p = release(S, 'LEG-1', 5);
+    p.peakShare = 0.9;
+    p.sold = 50_000;
+    expect(badges(S, p)).not.toContain('legendary');
+    p.domMonths = LEGEND_MONTHS;
+    expect(badges(S, p)).not.toContain('legendary');
+    p.sold = 1.2e6;
+    expect(badges(S, p)).toContain('legendary');
+    p.domMonths = 3;
+    p.sold = 10e6;
+    expect(badges(S, p)).toContain('legendary');
+  });
+  it('no satisfaction before the consumer PC (1977); expectations grow smoothly, without a step at the 8080', () => {
+    const S = newGame({ difficulty: 'easy', seed: 119, histRivals: true, name: 'A', founder: 'F' });
+    S.company.cash = 300e6;
+    const p = release(S, 'SAT-1', 0.7, 12, '10um', 'PMOS');
+    while (p.monthSold <= 0 && gameYf(S) < 1976) step(S, 10);
+    step(S, 60);
+    expect(gameYf(S)).toBeLessThan(SAT_FROM);
+    expect(p.sat).toBeUndefined();
+    for (let y = 1972; y < 2020; y += 1 / 12) expect(eraFrontier(y + 1 / 12) / eraFrontier(y)).toBeLessThan(1.35); // the step frontier jumped up to ×6
+    expect(eraFrontier(1974.3)).toBeGreaterThan(eraFrontier(1974.2));
+  });
+  it('money spent on a chip in development or a fresh node stays in the valuation (no −$100M cliff)', () => {
+    const S = primed(119);
+    const spec = { ...defaultSpec(S), name: 'VAL-1', node: '3um', trans: 'HMOS', pkg: 'DIP', freq: 5, area: 30 };
+    expect(dispatch(S, { t: 'design', spec }).ok).toBe(true);
+    const pr = S.projects[S.projects.length - 1];
+    const v0 = valuation(S);
+    S.company.cash -= 50e6;
+    pr.spent += 50e6;
+    const drop = v0 - valuation(S);
+    expect(drop).toBeGreaterThan(0);
+    expect(drop).toBeLessThan(50e6 * 0.5);
   });
 });

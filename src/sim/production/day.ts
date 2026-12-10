@@ -56,6 +56,8 @@ export function productionDay(S: GameState): void {
   const isFabless = S.foundry?.bizModel === 'fabless';
   let used = 0;
   active.forEach((p) => {
+    // T-28 (audit 058 #18): «reduce lines» only for a pinned chip that is building now — not for one on auto or idle
+    if ((p.prodLines || 0) <= 0 || p.lines <= 0) p.invWarn = false;
     if ((p.prodLines || 0) <= 0) return;
     const wafers = (p.prodLines || 0) * perLineDay;
     used += p.prodLines || 0;

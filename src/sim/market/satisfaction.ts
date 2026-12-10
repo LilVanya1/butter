@@ -12,14 +12,31 @@ import { segById } from '../../data/lookup';
 import type { SegmentId } from '../../types/ids';
 import type { SatParts } from '../../types/satisfaction';
 import type { GameState, Product } from '../../types/state';
-import { frontier, segAnchor } from '../design/price';
-import { clamp } from '../math';
+import { FRONTIER } from '../../data/segments';
+import { segAnchor } from '../design/price';
+import { clamp, logInterp } from '../math';
 
 export const CONSUMER_SEGS: readonly SegmentId[] = ['high', 'mid', 'low', 'laptop', 'mobile'];
 const PORTABLE = new Set(['laptop', 'mobile']);
 /** A console chip is judged like a gaming desktop part. */
 const CONSOLE_SEG: SegmentId = 'mid';
 const HIST_MAX = 240;
+
+/**
+ * T-28 (audit 058 #19): consumers appear with the personal computer — Altair kits (1975), the «1977 trinity» (Apple II,
+ * PET, TRS-80) and the Atari VCS (1977). Before that a microprocessor went into calculators, terminals and controllers
+ * bought by engineers, so there is nobody to be «satisfied».
+ */
+export const SAT_FROM = 1977;
+
+/**
+ * Expectations grow every month, not in steps when the next record chip ships: the era yardstick is the frontier curve
+ * interpolated between record chips. With the step frontier an aging chip got happier as its price fell and then lost
+ * 30+ points the day the 8080 came out.
+ */
+export function eraFrontier(yf: number): number {
+  return logInterp(FRONTIER, yf);
+}
 
 const log2 = (x: number) => Math.log(Math.max(1e-6, x)) / Math.LN2;
 const pct = (x: number) => clamp(Math.round(x), 0, 100);
@@ -47,7 +64,7 @@ function marketPpd(S: GameState, seg: SegmentId, yf: number): number {
     if (r.dead || r.entered === false) continue;
     for (const q of r.products) if (q.mainSeg === seg && q.price > 0 && q.perf > 0) xs.push(q.perf / q.price);
   }
-  if (!xs.length) { const sg = segById(seg); return (frontier(yf) * sg.perfRel) / Math.max(1, segAnchor(sg, yf)); }
+  if (!xs.length) { const sg = segById(seg); return (eraFrontier(yf) * sg.perfRel) / Math.max(1, segAnchor(sg, yf)); }
   xs.sort((a, b) => a - b);
   return xs[Math.floor(xs.length / 2)];
 }
@@ -55,7 +72,7 @@ function marketPpd(S: GameState, seg: SegmentId, yf: number): number {
 export function satParts(S: GameState, p: Product, seg: SegmentId, yf: number, price = p.price): SatParts {
   const sg = segById(seg);
   const value = rel50((p.perf / Math.max(0.01, price)) / marketPpd(S, seg, yf));
-  const pr = p.perf / Math.max(1e-9, frontier(yf) * sg.perfRel);
+  const pr = p.perf / Math.max(1e-9, eraFrontier(yf) * sg.perfRel);
   const era = rel50(pr);
   // the historical price of this class of chip in its year (segment anchor, scaled by how far above/below the class it is)
   const fair = rel50((Math.max(1, segAnchor(sg, yf)) * Math.pow(clamp(pr, 0.4, 2.5), 0.5)) / Math.max(0.01, price));
@@ -88,6 +105,7 @@ export function satDemandMult(p: Pick<Product, 'sat'>): number {
 
 /** Monthly: rate every consumer chip that reached buyers this month, then the company; word of mouth → brand. */
 export function satisfactionMonthly(S: GameState, yf: number): void {
+  if (yf < SAT_FROM) return;
   let wSum = 0, vSum = 0, allUnits = 0, consoleUnits = 0;
   for (const p of S.products) {
     allUnits += p.monthSold || 0;

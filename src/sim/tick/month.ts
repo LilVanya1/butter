@@ -17,6 +17,7 @@ import { heatMonthly } from '../heat/month';
 import { satisfactionMonthly } from '../market/satisfaction';
 import { rivalActive } from '../rivals/init';
 import { rivalValuation } from '../rivals/cost';
+import { LEGEND_SHARE } from '../products/actions';
 import { rivalsMonthly } from '../rivals/month';
 import { fmtMoney } from '../format';
 import { news } from './news';
@@ -82,6 +83,7 @@ export function monthEnd(S: GameState, prev: { y: number; m: number }): void {
     let best = 0;
     Object.keys(p.seg || {}).forEach((k) => { if (p.seg[k] > best) best = p.seg[k]; });
     if (p.status === 'sale') p.peakShare = Math.max(p.peakShare, best);
+    if (p.status === 'sale' && best >= LEGEND_SHARE) p.domMonths = (p.domMonths || 0) + 1;
     p.pop = clamp(p.pop * 0.9 + (0.7 + best * 2) * 0.1, 0.5, 1.6);
     p.monthRev = p.monthSold * p.price;
   });

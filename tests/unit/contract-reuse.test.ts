@@ -114,7 +114,12 @@ describe('reuse of a finished custom chip on a serial OEM tender', () => {
     prod.prodLines = 0;
     const info = contractLineInfo(S, c);
     expect(info.supply).toBe(0);
-    expect(info.under).toBe(true);
+    // T-28 (audit 058 #18): on the signing day this is «lines start tomorrow», not a red «short of lines»
+    expect(info.under).toBe(false);
+    expect(info.pending).toBe(true);
+    S.day += 1;
+    expect(contractLineInfo(S, c).under).toBe(true);
+    S.day -= 1;
 
     const d0 = c.unitsDelivered;
     step(S, 15);

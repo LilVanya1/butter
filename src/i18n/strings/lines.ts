@@ -11,6 +11,7 @@ export const LINES_STRINGS = {
   "ln_stepTip": ["0 — авто. Максимум {m}: остальное закреплено за другими.","0 = auto. Max {m}: the rest is pinned elsewhere."],
   "ln_need": ["нужно {n}","need {n}"],
   "ln_needTip": ["Квота {q} шт/день, линия даёт ≈{g} шт/день. Нажмите, чтобы закрепить {n}.","Quota {q}/day, one line makes ≈{g}/day. Click to pin {n}."],
+  "ln_pending": ["линии выделятся с началом следующего дня","lines start at the beginning of the next day"],
   "ln_under": ["Не хватает линий: {s} из {q} шт/день","Under-allocated: {s} of {q} /day"],
   "ln_underTip": ["Поставки отстают от квоты — растёт риск штрафа. Добавьте линии или освободите их у других.","Deliveries lag the quota — penalty risk grows. Add lines or free some elsewhere."],
   "ln_ok": ["Квота покрыта: {s} из {q} шт/день","Quota covered: {s} of {q} /day"],

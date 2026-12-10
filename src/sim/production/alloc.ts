@@ -89,6 +89,8 @@ export interface ContractLineInfo {
   under: boolean;
   /** T-28: days ahead of schedule (negative = behind) */
   ahead: number;
+  /** T-28 (audit 058 #18): signed or launched today — the lines start at the next allocation; neither short nor covered */
+  pending?: boolean;
 }
 
 export function contractLineInfo(S: GameState, c: ActiveContract): ContractLineInfo {
@@ -105,8 +107,11 @@ export function contractLineInfo(S: GameState, c: ActiveContract): ContractLineI
   // must not light a green "quota covered" while 0 units have been delivered.
   const supply = (p.prodLines || 0) * perLine;
   // Far ahead of schedule the allocator lets the contract coast; that is not a shortage.
-  const under = supply < productQuota * 0.95 && p.stock < productQuota * 30 && ahead < AHEAD_SLACK_DAYS;
-  return { quota, productQuota, perLine, needed, supply, under, ahead };
+  // T-28 (audit 058 #18): the lines are allocated at the start of the next day — a contract signed (or a chip launched)
+  // today is not «short of lines» yet.
+  const fresh = S.day <= c.signedDay || S.day <= p.launch;
+  const short = supply < productQuota * 0.95 && p.stock < productQuota * 30 && ahead < AHEAD_SLACK_DAYS;
+  return { quota, productQuota, perLine, needed, supply, under: short && !fresh, ahead, pending: short && fresh };
 }
 
 /** A contract may need at most this many times the lines the company could run after spending all its cash on new lines. */

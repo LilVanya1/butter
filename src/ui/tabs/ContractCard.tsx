@@ -37,7 +37,7 @@ export function ContractCard({ S, c, onChange }: { S: GameState; c: ActiveContra
             <span className="text-[11px] text-muted num" data-tip={t('ct_priceDownTip')}> {t('ct_priceNow', { p: fmtMoney(contractPriceNow(c, linkedProd?.unitCost || 0, S.day)) })}</span>
           ) : null}
           {linkedProd ? <span className="text-[11px] text-muted"> · CPU {linkedProd.name}</span> : null}
-          {former ? <Badge tone="warn">{t('ct_formerCustomShort', { c: former })}</Badge> : null}
+          {former ? <>{' '}<Badge tone="warn">{t('ct_formerCustomShort', { c: former })}</Badge></> : null}
         </div>
         <button
           className="btn danger sm"
@@ -89,7 +89,9 @@ export function ContractCard({ S, c, onChange }: { S: GameState; c: ActiveContra
           ) : null}
           {linkedProd ? <LineEconChip e={econ.contract[c.id]} /> : null}
           {linkedProd ? (
-            info.under
+            info.pending
+              ? <span className="text-muted num" data-testid={'contract-pending-' + c.id}>⏳ {t('ln_pending')}</span>
+              : info.under
               ? <span className="text-bad num" data-testid={'contract-under-' + c.id} data-tip={t('ln_underTip')}>! {t('ln_under', { s: fmtNum(Math.round(info.supply)), q: fmtNum(Math.round(info.productQuota)) })}</span>
               : info.supply < info.productQuota * 0.95 && info.ahead >= 30
                 ? <span className="text-muted num" data-testid={'contract-ahead-' + c.id} data-tip={t('ln_aheadTip')}>✓ {t('ln_ahead', { d: Math.round(info.ahead) })}</span>

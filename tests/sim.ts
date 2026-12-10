@@ -215,10 +215,13 @@ console.log('Achievements (0.0.4b, humor removed)');
 //       The bot now delivers NES/Game Boy/Genesis (30/45/20M units) on lines that used to make retail chips and the
 //       capacity check keeps it out of the biggest late deals: normal 6,027,289 (−10 %), easy 7,892,362 (+3 %),
 //       hard 5,696,378 (−2 %), naive 1304.
+//    8) C19: the valuation keeps chips in development (60 % of spend) and fresh nodes (up to 50 % of cost) as assets,
+//       so the end valuation and the loan limit along the way are a little higher: normal 6,095,905 (+1.1 %),
+//       easy 8,020,040 (+1.6 %), hard 5,768,715 (+1.3 %), naive 1315 (bankrupt as before).
 console.log('Full games to 2030 (expected 0.0.4b audit calibrated scores)');
 const games: [Diff, number, BotMode, string, number][] = quick
-  ? [['normal', 12345, 'bot', 'end', 6027289]]
-  : [['normal', 12345, 'bot', 'end', 6027289], ['easy', 7, 'bot', 'end', 7892362], ['hard', 2026, 'bot', 'end', 5696378], ['normal', 7, 'naive', 'bankrupt', 1304]];
+  ? [['normal', 12345, 'bot', 'end', 6095905]]
+  : [['normal', 12345, 'bot', 'end', 6095905], ['easy', 7, 'bot', 'end', 8020040], ['hard', 2026, 'bot', 'end', 5768715], ['normal', 7, 'naive', 'bankrupt', 1315]];
 let normalGame: GameState | null = null;
 for (const [d, seed, mode, reason, score] of games) {
   const r = play(d, seed, mode);

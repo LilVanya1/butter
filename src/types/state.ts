@@ -107,6 +107,8 @@ export interface Product {
   noSaleDays: number;
   seg: Record<string, number>;
   peakShare: number;
+  /** T-28 (audit 058 #19): months on sale with ≥ 40 % of its best segment («Legendary» needs two years of it) */
+  domMonths?: number;
   heatLevel: number;
   incidents: number;
   rdCost: number;

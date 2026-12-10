@@ -33,6 +33,11 @@ export function marketDay(S: GameState, yf = gameYf(S)): void {
       o.share[seg.id] = W > 0 ? ws[i] / W : 0;
     });
   });
+  // T-28 (audit 058 #18): a discontinued or recalled chip that is no longer on the shelf sells nothing — its average
+  // decays instead of freezing at the last value («sales/day 62» on a chip that is gone).
+  S.products.forEach((p) => {
+    if ((p.status === 'disc' || p.status === 'recalled') && !list.some((o) => o.p === p)) { p.avgSales *= 0.97; p.dayUnits = 0; }
+  });
   list.forEach((o) => {
     if (o.owner === 'you' && o.p) {
       const p = o.p;

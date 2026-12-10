@@ -5,6 +5,7 @@ import { OVERHEAD_BASE, OVERHEAD_SHARE } from '../../data/economy';
 import { NODES } from '../../data/nodes';
 import type { GameState } from '../../types/state';
 import { lineCost } from './fab';
+import { yearFrac } from '../calendar';
 
 export function diff(S: GameState) {
   return DIFFICULTY[S.difficulty] || DIFFICULTY.normal;
@@ -37,8 +38,14 @@ export function overheadDay(S: GameState): number {
 
 export function valuation(S: GameState): number {
   const c = S.company;
+  // T-28 (audit 058 #19): research and chip design turn cash into know-how, not into nothing. A fresh process node is
+  // worth up to half of what it cost and fades over ~6 years; a chip in development counts at 60 % of what was spent
+  // on it. Before, spending $100M on a node or a design wiped ~$100M off the valuation (and 40 % of it off the loan
+  // limit) the same month: $115M → $26M → $0.3M in a year and a half.
+  const yf = yearFrac(S.day);
   let ip = 0;
-  NODES.forEach((n) => { if (S.researched.node[n.id]) ip += n.cost * 0.08; });
+  NODES.forEach((n) => { if (S.researched.node[n.id]) ip += n.cost * (0.08 + 0.42 * Math.exp(-Math.max(0, yf - n.year) / 6)); });
+  for (const p of S.projects) ip += Math.max(0, p.spent || 0) * 0.6;
   const fabV = S.fab.lines * lineCost(S) * 0.4;
   let prof = 0;
   const n = S.months.length;
