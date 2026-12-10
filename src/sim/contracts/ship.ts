@@ -5,22 +5,33 @@ import { royaltyRate } from '../research/actions';
 import { contractPriceNow } from './pricing';
 
 /** Pro-rata share of this SKU's warehouse for one contract (remaining units / total remaining on the SKU). */
-export function stockShareFor(S: GameState, productId: number): number {
+export function stockShareFor(S: GameState, productId: number, reserve = 0): number {
   const cs = S.contracts;
   const prod = S.products.find((p) => p.id === productId);
   if (!cs || !prod) return 0;
+  const avail = Math.max(0, prod.stock - reserve);
   const demand = cs.active.reduce((a, x) => a + (x.status === 'active' && x.productId === productId ? Math.max(0, x.unitsTotal - x.unitsDelivered) : 0), 0);
-  return demand > prod.stock && demand > 0 ? prod.stock / demand : 1;
+  return demand > avail && demand > 0 ? avail / demand : 1;
+}
+
+/**
+ * T-28 (audit 058 #3): units a serial OEM deal must leave on the shelf each day for retail (the allocator's 25 % floor of
+ * retail demand). Without it the contract drained the warehouse every morning, retail sold nothing for 120 days and the
+ * chip was retired. Exclusive chips and chips not on sale keep no reserve.
+ */
+export function retailReserve(p: { status: string; avgSales: number; stock: number; retailHold?: boolean }, floor: number): number {
+  if (p.status !== 'sale' || p.retailHold) return 0;
+  return Math.min(Math.max(0, p.stock), Math.max(0, p.avgSales) * floor);
 }
 
 /** Ship warehouse stock to one active contract. Returns units shipped. */
-export function shipOneContract(S: GameState, c: ActiveContract, share: number): number {
+export function shipOneContract(S: GameState, c: ActiveContract, share: number, reserve = 0): number {
   if (c.status !== 'active' || c.productId === undefined) return 0;
   const prod = S.products.find((p) => p.id === c.productId);
   if (!prod || prod.status === 'recalled') return 0;
   if (prod.status !== 'sale' && prod.status !== 'contract') return 0;
   const rem = Math.max(0, c.unitsTotal - c.unitsDelivered);
-  const ship = Math.min(prod.stock, rem * share, rem);
+  const ship = Math.min(Math.max(0, prod.stock - reserve), rem * share, rem);
   if (ship <= 0) return 0;
   const unitPrice = contractPriceNow(c, prod.unitCost, S.day);
   const rev = ship * unitPrice;

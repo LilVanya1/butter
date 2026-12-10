@@ -25,6 +25,7 @@ export const V005_STRINGS = {
   "p_sold": ["Продано","Sold"],
   "p_segTip": ["Доля продаж по сегментам","Sales share by segment"],
   "p_linesAuto": ["факт {e}","actual {e}"],
+  "p_retailStarved": ["{d} дн. без розничных продаж: выпуск забирает контракт. Добавьте линий чипу или уменьшите закреплённые за контрактом.","{d} days without retail sales: the contract takes the output. Add lines to the chip or lower the contract pin."],
   "p_linesTip": ["0 — авто: держит запас ≈60 дней продаж. Число — закрепить линии за чипом.","0 — auto: keeps ≈60 days of stock. A number pins lines to this chip."],
   "p_cannibalTip": ["Ваши чипы конкурируют друг с другом: новый забирает долю у старого.","Your chips compete with each other: a new one takes share from the old."],
   "ct_tipReqs": ["Требования заказчика","Client requirements"],

@@ -85,3 +85,28 @@ describe('audit 058 #2: exclusive deal on a retail chip', () => {
     expect(checkState(S)).toEqual([]);
   });
 });
+
+describe('audit 058 #3: a serial OEM deal must not starve retail into auto-retirement', () => {
+  it('keeps the 25 % retail floor on the shelf and never retires a chip bound to a contract', () => {
+    const S = primed(118);
+    const chip = release(S, 'OEM-80', 5);
+    step(S, 40);
+    const tn = inject(S, {
+      id: 77002, clientId: 'compaq', kind: 'fixed', titleRu: 'OEM', titleEn: 'OEM',
+      req: { minPerf: chip.perf * 0.5, maxPower: 50, maxTemp: 120, maxPrice: chip.unitCost * 3, pkgClass: 'any' },
+      unitsTotal: 50_000_000, durationDays: 1500, maxNreShare: 0,
+    });
+    ensureClient(S, 'compaq').rep = 90;
+    const bid = dispatch(S, { t: 'bidContract', bid: { tenderId: tn.id, targetType: 'product', targetId: chip.id, unitPrice: chip.unitCost * 2.5, nreShare: 0, strictSla: false } });
+    expect(bid).toMatchObject({ ok: true, won: true });
+    const c = S.contracts!.active.find((x) => x.id === (bid as { contractId: number }).contractId)!;
+    const retailSold = () => chip.sold - c.unitsDelivered;
+    step(S, 200);
+    const r0 = retailSold();
+    step(S, 60);
+    expect(chip.status).toBe('sale');
+    expect(retailSold() - r0).toBeGreaterThan(0);
+    expect(c.unitsDelivered).toBeGreaterThan(0);
+    expect(checkState(S)).toEqual([]);
+  });
+});

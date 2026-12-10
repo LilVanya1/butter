@@ -32,8 +32,14 @@ function tick(S: GameState): void {
   if (c.debt > 0) spend(S, 'interest', c.debt * interestRate(S));
   S.products.forEach((p) => {
     if (p.status === 'sale' && p.noSaleDays > 120 && S.day - p.launch > 180) {
-      p.status = boundToContract(S, p.id) ? 'contract' : 'disc';
-      news(S, 'auto_retire', { name: p.name }, 'warn');
+      // T-28 (audit 058 #3): an empty shelf because a contract takes the output is not "no demand": keep the chip
+      // on sale and warn once instead of retiring it.
+      if (boundToContract(S, p.id)) {
+        if (p.noSaleDays === 121) news(S, 'retail_starved', { name: p.name }, 'warn');
+      } else {
+        p.status = 'disc';
+        news(S, 'auto_retire', { name: p.name }, 'warn');
+      }
     }
   });
   if (--S.nextFlavour <= 0) {

@@ -12,7 +12,8 @@ import { breachContract } from './actions';
 import { rivalBenchmark } from './eval';
 import { ensureClient, initContracts } from './init';
 import { spawnHistTenders, spawnProcTender } from './spawn';
-import { shipOneContract, stockShareFor } from './ship';
+import { retailReserve, shipOneContract, stockShareFor } from './ship';
+import { TUNE } from '../production/auto';
 
 function finishContract(S: GameState, c: ActiveContract): void {
   const cs = initContracts(S);
@@ -40,8 +41,10 @@ function finishContract(S: GameState, c: ActiveContract): void {
       if (!stillBound) {
         p.contractId = undefined;
         if (p.status === 'contract') {
-          // Exclusive custom leftover stays off the shelf (user can resume). OEM leftover goes back to retail.
-          const custom = c.kind === 'exclusive' || c.kind === 'semi_custom';
+          // Exclusive custom leftover stays off the shelf (user can resume). OEM leftover and a retail chip that an
+          // exclusive deal borrowed (wasRetail) go back to retail.
+          const custom = (c.kind === 'exclusive' || c.kind === 'semi_custom') && !p.wasRetail;
+          p.wasRetail = undefined;
           p.status = custom ? 'disc' : 'sale';
           p.noSaleDays = 0;
           if (custom && p.stock > 0) p.retailHold = true;
@@ -114,6 +117,7 @@ export function contractsDay(S: GameState, yf = gameYf(S)): void {
   }
 
   const shareOf = new Map<number, number>();
+  const reserveOf = new Map<number, number>();
   for (const c of cs.active.slice()) {
     if (c.status !== 'active') continue;
     if (c.projectId !== undefined && c.productId === undefined) {
@@ -147,8 +151,14 @@ export function contractsDay(S: GameState, yf = gameYf(S)): void {
     if (prod.status === 'sale' || prod.status === 'contract') {
       // Ship from the warehouse first, ahead of the daily quota: leftover stock from retail (or overproduction)
       // can close the contract in one day. Several contracts on one SKU split the stock pro rata to remaining units.
-      if (!shareOf.has(prod.id)) shareOf.set(prod.id, stockShareFor(S, prod.id));
-      shipOneContract(S, c, shareOf.get(prod.id) || 0);
+      // The retail floor stays on the shelf (see retailReserve); reserve is fixed per SKU for the day.
+      if (!shareOf.has(prod.id)) {
+        const rsv = retailReserve(prod, TUNE.floor);
+        reserveOf.set(prod.id, rsv);
+        shareOf.set(prod.id, stockShareFor(S, prod.id, rsv));
+      }
+      const rsvLeft = Math.min(prod.stock, reserveOf.get(prod.id) || 0);
+      shipOneContract(S, c, shareOf.get(prod.id) || 0, rsvLeft);
     }
 
     if (c.unitsDelivered >= c.unitsTotal - 0.5 || S.day >= c.endDay) {
