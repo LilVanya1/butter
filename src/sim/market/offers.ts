@@ -82,6 +82,18 @@ export interface Offer {
   fx?: Record<string, number>;
 }
 
+/**
+ * T-28 (audit 058 #14): a phone SoC is not a laptop CPU until laptops can run on it. Windows RT (2012, ~0.1 % of PCs) and the first
+ * Windows-on-Snapdragon laptops (835, 2018) stayed near 0 % of notebook shipments; ARM Chromebooks were a niche; the
+ * shift starts with Apple M1 (Nov 2020) and Snapdragon X Elite (2024). Before that only x86 chips sell in notebooks
+ * and desktops; the factor applies to the phone-SoC vendors' chips in every PC segment.
+ */
+export const PHONE_SOC_VENDORS: readonly string[] = ['qualcon', 'samsong', 'mediateq', 'nvidea'];
+
+export function phoneSocLaptopFx(yf: number): number {
+  return yf < 2018 ? 0.002 : yf < 2020.8 ? 0.02 : yf < 2024.5 ? 0.1 : 0.3;
+}
+
 export function offers(S: GameState, yf = gameYf(S)): Offer[] {
   const list: Offer[] = [];
   const boost = S.campaign ? S.campaign.boost : 0;
@@ -107,6 +119,12 @@ export function offers(S: GameState, yf = gameYf(S)): Offer[] {
       if (rNonX86 && yf >= 2007) ecoFx.mobile = 1.25;
       else if (yf >= 2007) ecoFx.mobile = 0.82;
       if (yf >= 2010 && q.mainSeg === 'low') ecoFx.low = 1.08;
+      if (PHONE_SOC_VENDORS.includes(r.id)) {
+        // a phone SoC is a phone chip first: full mobile ecosystem, and PCs only as far as PCs ran on ARM
+        ecoFx.mobile = 1.25;
+        const pc = phoneSocLaptopFx(yf);
+        for (const sg of ['laptop', 'low', 'mid', 'high', 'server']) ecoFx[sg] = pc;
+      }
       list.push({
         owner: r.id, r, q, perf: q.perf, price: q.price, power: q.power, temp: q.temp, brand: r.brand,
         age: S.day - q.launch, pop: 1, rep: eco, boost: r.adBoost || 0,

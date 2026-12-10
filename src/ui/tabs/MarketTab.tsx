@@ -142,7 +142,7 @@ function Rivals({ S }: { S: GameState }) {
                       ) : null}{' '}
                       <RivalStatus S={S} id={r.id} />
                     </td>
-                    <td>{r.dead ? '—' : fmtMoney(r.cash)}</td>
+                    <td data-tip={!r.dead && (r.debt || 0) > 0 ? t('rivalDebt', { v: fmtMoney(r.debt || 0) }) : undefined}>{r.dead ? '—' : fmtMoney(r.cash)}{!r.dead && (r.debt || 0) > 0 ? <span className="text-muted">*</span> : null}</td>
                     <td>{fmtMoney(r.dead ? 0 : rivalValuation(S, r))}</td>
                     <td>{r.brand.toFixed(0)}</td>
                     <td>{r.products.length}</td>

@@ -7,7 +7,7 @@ import { clamp, logInterp, rand } from '../math';
 import { brandGain } from '../marketing/brand';
 import { news } from '../tick/news';
 import { x86Share } from '../x86/bonus';
-import { rivalCapexPerUnit, rivalOpexForDie, rivalOpexPerUnit } from './cost';
+import { rivalCapexPerUnit, rivalCreditMonthly, rivalDraw, rivalOpexForDie, rivalOpexPerUnit } from './cost';
 import { histMonthly } from './hist-life';
 import { rivalActive } from './init';
 import { pickSegment, rivalLaunch } from './launch';
@@ -18,6 +18,7 @@ export function rivalsDay(S: GameState, yf: number): void {
     if (r.adLeft > 0 && --r.adLeft === 0) r.adBoost = 0;
     r.opexU = r.opexU || rivalOpexPerUnit(yf, r.nodeIdx);
     r.cash -= r.capacity * r.opexU;
+    rivalDraw(r);
   });
 }
 
@@ -108,6 +109,7 @@ export function rivalsMonthly(S: GameState, yf: number): void {
     if (r.hist) target = Math.max(target, r.brandBase || 0);
     if (r.hist && S.x86 && x86Share(S, r.id) >= 1) target = Math.max(target, (r.brandBase || 0) + 6 * S.x86.fired.length);
     r.brand = clamp(r.brand + (target - r.brand) * 0.03, 0, 100);
+    rivalCreditMonthly(r, r.capacity * (r.opexU || 0) * 30);
     if (r.cash < 0 && r.backed) { r.cash = 0; r.capacity *= 0.95; }
     if (r.hist && r.backed) r.capacity = Math.max(r.capacity, logInterp(DEMAND, yf) * d.demand * (r.capShare || 0) * 0.4);
     if (r.cash < 0) {

@@ -123,6 +123,7 @@ export const V004_STRINGS = {
   "bizDone_idm": ["Модель IDM: аренда линий снова по обычной марже.","IDM model: leased lines back to the normal margin."],
   "bizDone_fabless": ["Модель Fabless: выпуск по квоте у партнёра.","Fabless model: output from the partner quota."],
   "bizDone_foundry": ["Модель Foundry: сдавайте свободные линии — маржа аренды ×1,35.","Foundry model: lease out spare lines — lease margin ×1.35."],
+  "rivalDebt": ["Кредитная линия банка: выбрано {v}. Долг вычтен из оценки.","Bank credit line: {v} drawn. The debt is netted out of the valuation."],
   "biz_from": ["с {y} г.","from {y}"],
   "e_fewFabs": ["Нужно минимум 2 физические линии.","Requires at least 2 physical fab lines."],
   "e_needDesign": ["Сначала создайте хотя бы один чип или откройте RISC.","Design at least one chip or research RISC before licensing IP."],

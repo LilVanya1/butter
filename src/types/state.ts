@@ -183,6 +183,8 @@ export interface Rival {
   prefixName?: string;
   opexU?: number;
   dieRef?: number;
+  /** T-28 (audit 058 #14): drawn bank credit line (USD). */
+  debt?: number;
   exited?: boolean;
 }
 

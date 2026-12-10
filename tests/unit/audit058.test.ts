@@ -22,7 +22,10 @@ import { busLabel } from '../../src/data/sockets';
 import { HIST_TENDERS } from '../../src/data/contracts';
 import { specFitsReq } from '../../src/sim/contracts/eval';
 import { gameYf } from '../../src/sim/calendar';
-import type { GameState, Product } from '../../src/types/state';
+import { rivalCreditLimit, rivalCreditMonthly, rivalDraw, rivalValuation } from '../../src/sim/rivals/cost';
+import { PHONE_SOC_VENDORS, offers, phoneSocLaptopFx } from '../../src/sim/market/offers';
+import { makeBot } from '../bot';
+import type { GameState, Product, Rival } from '../../src/types/state';
 import type { Tender } from '../../src/types/contracts';
 
 function ffYear(S: GameState, y: number) {
@@ -456,5 +459,68 @@ describe('audit 058 #13: no anachronisms', () => {
     expect(specFitsReq(spec, e, req).reasons).not.toContain('reqIsa');
     expect(specFitsReq({ ...spec, isa: 'risc' }, e, req).reasons).toContain('reqIsa');
     expect(specFitsReq({ ...spec, isa: 'cisc32' }, e, req).reasons).toContain('reqIsa');
+  });
+});
+
+describe('audit 058 #14: rivals ride out losses on credit; phone SoCs stay in phones', () => {
+  const mk = (over: Partial<Rival>): Rival => ({
+    id: 'x', name: 'X', color: '#fff', focus: 'mid', style: 'value', lag: 0, prefix: 'X', cash: 0, brand: 20, products: [],
+    capacity: 100, util: 0.5, monthRev: 0, monthUnits: 0, rev12: Array(12).fill(10e6), model: 0, nextLaunch: 0, lastLaunch: 0,
+    adBoost: 0, adLeft: 0, dead: false, nodeIdx: 0, ...over,
+  });
+  it('a loss is drawn on the credit line (revenue-sized, ×2 for a backed company), repaid from surplus, counted in valuation', () => {
+    const r = mk({ cash: -20e6 });
+    expect(rivalCreditLimit(r)).toBeCloseTo(0.5 * 120e6 + 15e6);
+    rivalDraw(r);
+    expect(r.cash).toBe(0);
+    expect(r.debt).toBe(20e6);
+    const v0 = rivalValuation(null, mk({}));
+    expect(rivalValuation(null, r)).toBeCloseTo(v0 - 20e6);
+    // over the line: an independent goes negative (and can still go bankrupt), a backed one is covered by the parent
+    const lone = mk({ cash: -200e6 });
+    rivalDraw(lone);
+    expect(lone.debt).toBeCloseTo(75e6);
+    expect(lone.cash).toBeLessThan(0);
+    const backed = mk({ cash: -400e6, backed: true });
+    rivalDraw(backed);
+    expect(backed.debt).toBeCloseTo(150e6);
+    expect(backed.cash).toBe(0);
+    // surplus repays half of what is above six months of costs, plus 10 %/yr interest
+    const rich = mk({ cash: 100e6, debt: 30e6 });
+    rivalCreditMonthly(rich, 1e6);
+    expect(rich.debt).toBeLessThan(30e6);
+    expect(rich.cash).toBeGreaterThan(6e6);
+    // more than half the line used: capacity is cut
+    const deep = mk({ cash: 0, debt: 60e6, capacity: 100 });
+    rivalCreditMonthly(deep, 1e6);
+    expect(deep.capacity).toBeLessThan(100);
+  });
+  it('1971–1990 with the strong bot: no backed rival ever shows a negative bank balance', () => {
+    const S = newGame({ difficulty: 'normal', seed: 11, histRivals: true, name: 'A', founder: 'F' });
+    const act = makeBot(S as never, 'bot' as never);
+    let neg = 0;
+    let debtors = 0;
+    while (gameYf(S) < 1990 && !S.gameOver) {
+      if (S.day % 30 === 1) act();
+      step(S, 1);
+      for (const r of S.rivals) if (!r.dead && r.backed && r.cash < 0) neg++;
+      if (S.day % 365 === 0) debtors += S.rivals.filter((r) => (r.debt || 0) > 0).length;
+    }
+    expect(neg).toBe(0);
+    expect(debtors).toBeGreaterThan(0);
+  });
+  it('phone SoCs barely sell in PCs before ARM laptops (2016: < 5 % of notebooks), full ecosystem in phones', () => {
+    expect(phoneSocLaptopFx(2016)).toBeLessThan(0.05);
+    expect(phoneSocLaptopFx(2021)).toBeGreaterThan(phoneSocLaptopFx(2016));
+    const S = newGame({ difficulty: 'normal', seed: 11, histRivals: true, name: 'A', founder: 'F' });
+    S.day = 45 * 365;
+    step(S, 70);
+    const lap = (S.lastShares || {}).laptop || {};
+    const phone = PHONE_SOC_VENDORS.reduce((a, id) => a + (lap[id] || 0), 0);
+    expect(Object.keys(lap).length).toBeGreaterThan(0);
+    expect(phone).toBeLessThan(0.05);
+    const o = offers(S).find((x) => x.owner === 'qualcon');
+    expect(o?.ecoFx?.mobile).toBe(1.25);
+    expect(o?.ecoFx?.laptop).toBeLessThan(0.01);
   });
 });
