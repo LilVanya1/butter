@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { getLang } from '../../i18n/lang';
 import { t } from '../../i18n/t';
 import {
-  contractPriceNow, costPlusFee, costPlusPrice, defaultSpec, eligibleProductsForTender, bidBand, snapBidPrice, eligibleProjectsForTender, evalDesign, evaluateBid, isExclusiveContractKind,
+  contractPriceNow, costPlusFee, costPlusPrice, draftName, eligibleProductsForTender, smartDraft, bidBand, snapBidPrice, eligibleProjectsForTender, evalDesign, evaluateBid, isExclusiveContractKind,
   fmtMoney, fmtNum, fmtPerf, formerCustomClient, gameYf, isFormerCustomChip, pkgMatchesClass, planDesign, specFitsReq, waferSize,
 } from '../../sim';
 import type { ContractBidInput, Tender } from '../../types/contracts';
@@ -34,7 +34,9 @@ export function ContractNegotiateModal({
     .sort((a, b) => (a.fit !== b.fit ? (a.fit ? -1 : 1) : a.shelf !== b.shelf ? (a.shelf ? 1 : -1) : a.fit ? a.cost - b.cost : b.p.perf - a.p.perf))
     .map((x) => x.p);
   const projs = eligibleProjectsForTender(liveS, tender);
-  const draft: DesignSpec = sh.draft ? { ...sh.draft } : { ...defaultSpec(liveS) };
+  // T-28: without a draft on the Design tab, «Черновик из Дизайна» is the era-tuned draft that meets this tender.
+  const [smart] = useState<DesignSpec>(() => (sh.draft ? sh.draft : { ...smartDraft(liveS, tender.req).spec, name: draftName(tender.clientName, tender.yearOpen) }));
+  const draft: DesignSpec = sh.draft ? { ...sh.draft } : { ...smart };
   if (tender.req.needFpu && liveS.researched.feat.fpu) draft.fpu = true;
   if (tender.req.needIgpu && liveS.researched.feat.igpu) draft.igpu = true;
   if (tender.req.minCores && liveS.researched.arch.mc) draft.cores = Math.max(draft.cores, tender.req.minCores);

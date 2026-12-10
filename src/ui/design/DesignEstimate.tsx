@@ -4,7 +4,7 @@ import { segName } from '../../i18n/names';
 import { t } from '../../i18n/t';
 import { getLang } from '../../i18n/lang';
 import { frontierName } from '../../data/frontier';
-import { derivLimit, fmtFreq, fmtMoney, fmtNum, fmtPct, fmtPerf, gameYear, gameYf, toNominal } from '../../sim';
+import { derivLimit, fmtFreq, fmtMoney, fmtNum, fmtPct, fmtPerf, gameYear, gameYf, smartDraft, specFitsReq, toNominal } from '../../sim';
 import { Badge, Card, Kpi } from '../chrome/Kit';
 import { Icon } from '../chrome/Icons';
 import { CostBreakdown } from '../tabs/CostBreakdown';
@@ -36,6 +36,15 @@ export function DesignEstimate({ c }: { c: DesignCtx }) {
       >
         <Icon name="play" size={14} /> {t('startDesign')}
       </button>
+      <button
+        className="btn w-full mb-2.5"
+        data-testid="design-smart"
+        data-tip={t('d_smartTip')}
+        onClick={() => { const name = d.name; const req = sh.tenderReq?.req; sh.draft = { ...smartDraft(S, req).spec, name }; bump(); }}
+      >
+        {t('d_smart')}
+      </button>
+      {sh.tenderReq ? <TenderReqPanel c={c} /> : null}
       <div className="grid grid-cols-2 gap-1.5">
         <Kpi label={t('performance')} value={fmtPerf(e.perf)} tip={perfTip} tone={rel < 0.5 ? 'warn' : undefined} sub={`${((e.perf / fr) * 100).toFixed(0)}% · ${t('perfShortRel', { p: (rel * 100).toFixed(0) })}`} />
         <Kpi label={t('sugPrice')} value={<span data-testid="design-sug-price">{fmtMoney(sug)}</span>} tip={t('nominalHint', { v: fmtMoney(toNominal(sug, gameYf(S))), y: gameYear(S) })} sub={(e.coolingCost || 0) > 0 ? t('c_coolSys', { c: fmtMoney(e.coolingCost || 0), tot: fmtMoney(sug + (e.coolingCost || 0)) }) : `IPC ${e.ipc.toFixed(2)}`} />
@@ -77,5 +86,32 @@ export function DesignEstimate({ c }: { c: DesignCtx }) {
         <CostBreakdown e={e} sug={sug} yf={gameYf(S)} year={gameYear(S)} />
       </details>
     </Card>
+  );
+}
+
+/** T-28 (audit 058 #17): «Спроектировать под ТЗ» keeps the tender's requirements next to the draft, each with ✓/✗. */
+function TenderReqPanel({ c }: { c: DesignCtx }) {
+  const { sh, bump, d, e } = c;
+  const tr = sh.tenderReq!;
+  const r = tr.req;
+  const fits = specFitsReq(d, e, r);
+  const row = (ok: boolean, label: string) => <li className={ok ? 'text-good' : 'text-bad'}>{ok ? '✓' : '✗'} {label}</li>;
+  return (
+    <div className={'rounded-[10px] border px-2.5 py-2 mb-2.5 text-[12px] ' + (fits.ok ? 'border-good/50' : 'border-bad/50')} data-testid="design-tender-req">
+      <div className="flex justify-between items-center gap-2">
+        <b className="truncate">{t('d_tenderReq', { t: tr.title })}</b>
+        <button className="btn sm" aria-label={t('close')} onClick={() => { sh.tenderReq = null; bump(); }}>×</button>
+      </div>
+      <ul className="list-none p-0 m-0 mt-1 flex flex-col gap-0.5 num">
+        {row(e.perf >= r.minPerf, `${t('performance')} ≥ ${fmtPerf(r.minPerf)} (${fmtPerf(e.perf)})`)}
+        {row(e.power <= r.maxPower, `${t('power')} ≤ ${r.maxPower} W (${e.power.toFixed(1)} W)`)}
+        {row(e.temp <= r.maxTemp, `${t('heat')} ≤ ${r.maxTemp} °C (${e.temp.toFixed(0)} °C)`)}
+        {row(e.unitCost <= r.maxPrice, t('d_reqCost', { c: fmtMoney(e.unitCost), p: fmtMoney(r.maxPrice) }))}
+        {r.needFpu ? row(!!d.fpu, 'FPU') : null}
+        {r.needIgpu ? row(!!d.igpu, 'iGPU') : null}
+        {r.minCores ? row(d.cores >= r.minCores, `${t('cores')} ≥ ${r.minCores}`) : null}
+        {fits.reasons.includes('reqPkg') ? row(false, t('e_reqPkg')) : null}
+      </ul>
+    </div>
   );
 }

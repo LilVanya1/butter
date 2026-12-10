@@ -2,9 +2,7 @@ import { useState } from 'react';
 import { getLang } from '../../i18n/lang';
 import { t } from '../../i18n/t';
 import { CONTRACT_CLIENTS } from '../../data/contracts';
-import { PACKAGES } from '../../data/packages';
-import { nodeById, pkgById, transById } from '../../data/lookup';
-import { defaultSpec, fmtMoney, fmtNum, fmtPerf, initContracts, maxFreq, pkgMatchesClass, planDesign, rivalBenchmark, tenderRef } from '../../sim';
+import { draftName, fmtMoney, fmtNum, fmtPerf, initContracts, rivalBenchmark, smartDraft, tenderRef } from '../../sim';
 import type { Tender } from '../../types/contracts';
 import { Badge, Bar, Card, Empty } from '../chrome/Kit';
 import { LinePool } from '../chrome/Lines';
@@ -23,26 +21,10 @@ export function ContractsTab() {
   const clients = Object.values(cs.clients);
 
   function prefillDesign(tender: Tender) {
-    const sp = defaultSpec(S);
-    if (tender.req.needFpu && S.researched.feat.fpu) sp.fpu = true;
-    if (tender.req.needIgpu && S.researched.feat.igpu) sp.igpu = true;
-    if (tender.req.minCores && S.researched.arch.mc) sp.cores = Math.max(sp.cores, tender.req.minCores);
-    const matchingPkg = PACKAGES.filter((p) => S.researched.pkg[p.id] && pkgMatchesClass(p.id, tender.req.pkgClass)).slice(-1)[0];
-    if (matchingPkg) sp.pkg = matchingPkg.id;
-    const fmax = maxFreq(nodeById(sp.node), transById(sp.trans));
-    const maxA = pkgById(sp.pkg).maxArea;
-    // Tune frequency/area/cooling within unlocked limits using planDesign (same stamped eval as ContractNegotiateModal)
-    for (let i = 0; i < 8; i++) {
-      const ev = planDesign(S, { ...sp });
-      if (ev.perf >= tender.req.minPerf) break;
-      if (sp.freq < fmax * 0.97) sp.freq = +(Math.min(fmax * 0.98, sp.freq * 1.15)).toPrecision(3);
-      else if (sp.area < maxA) sp.area = Math.min(maxA, Math.max(sp.area + 2, Math.round(sp.area * 1.25)));
-      else break;
-    }
-    const evPow = planDesign(S, { ...sp });
-    if (evPow.temp > tender.req.maxTemp) sp.cooling = 'tower';
-    if (evPow.power > tender.req.maxPower) sp.freq = +(Math.max(0.1, sp.freq * Math.sqrt(tender.req.maxPower / Math.max(0.1, evPow.power)) * 0.9)).toPrecision(3);
-    sp.name = (tender.clientId.toUpperCase().slice(0, 4) + '-' + Math.round(tender.yearOpen)).slice(0, 24);
+    // T-28 (audit 058 #17): the era-tuned draft that meets the tender's spec, named after the client.
+    const sp = smartDraft(S, tender.req).spec;
+    sp.name = draftName(tender.clientName, tender.yearOpen);
+    sh.tenderReq = { title: lang === 'ru' ? tender.titleRu : tender.titleEn, req: tender.req };
     sh.draft = sp;
     sh.tab = 'design';
     bump();

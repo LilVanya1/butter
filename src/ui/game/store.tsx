@@ -46,6 +46,8 @@ export interface Shell {
   modal: 'settings' | 'saves' | 'about' | 'confirm' | 'over' | null;
   /** T-28: open cash warning (auto-paused) with a one-click loan offer */
   cashAlert: { level: 'low' | 'negative' | 'final'; days: number } | null;
+  /** T-28: requirements of the tender the current draft is designed for (Design tab panel) */
+  tenderReq: { title: string; req: import('../../types/contracts').TenderReq } | null;
   confirmText: string;
   confirmYes: (() => void) | null;
   block: boolean;
@@ -108,6 +110,7 @@ function fresh(): Shell {
     trait: 'classic',
     modal: null,
     cashAlert: null,
+    tenderReq: null,
     confirmText: '',
     confirmYes: null,
     block: false,
@@ -239,6 +242,7 @@ export function latestSlot(): number {
 export function bootGame(g: Shell, S: GameState, bump: () => void) {
   g.S = S;
   g.draft = null;
+  g.tenderReq = null;
   g.tab = 'overview';
   g.paused = false;
   g.speedIdx = 1;

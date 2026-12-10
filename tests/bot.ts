@@ -234,12 +234,12 @@ export function makeBot(S: GameState, mode: BotMode): () => void {
       if (s.rnd?.auto !== false) D({ t: 'staff', v: s.rnd.staff, auto: false });
       const cn = researchCands((cost) => cost * 2);
       if (cn.length) D({ t: 'research', cat: cn[0][0], id: cn[0][1] });
-      if (s.day - lastDesign > 730) { const r0 = D({ t: 'design', spec: { ...C.defaultSpec(S), name: 'N-' + s.day } }); if (r0.ok) lastDesign = s.day; }
+      if (s.day - lastDesign > 730) { const r0 = D({ t: 'design', spec: { ...C.smartDraft(S).spec, name: 'N-' + s.day } }); if (r0.ok) lastDesign = s.day; }
       return;
     }
     const reg = s.reg?.active;
     if (reg) D({ t: 'regulator', c: reg.id === 'antitrust' ? 'settle' : (c.cash > reg.fine * 1.5 ? 'settle' : 'license') });
-    if (mode === 'default') { if (s.day === 1) D({ t: 'design', spec: { ...C.defaultSpec(S), name: 'NOVA-1' } }); return; }
+    if (mode === 'default') { if (s.day === 1) D({ t: 'design', spec: { ...C.smartDraft(S).spec, name: 'NOVA-1' } }); return; }
 
     const yfNow = CT.yearFrac(S.day);
     managePlatform(yfNow);

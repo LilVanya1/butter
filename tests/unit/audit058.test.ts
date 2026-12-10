@@ -160,3 +160,42 @@ describe('audit 058 #5: the auto allocator must not starve a contract in the lat
     expect(contractLineInfo(S, c).under).toBe(false);
   });
 });
+
+describe('audit 058 #6: the starting design draft is tuned to the era', () => {
+  it('beats the old fixed default by a wide margin in the late game and stays affordable', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { deserialize } = await import('../../src/sim/save/codec');
+    const { smartDraft, relAtRelease, designBudget } = await import('../../src/sim/design/smart');
+    const { planDesign } = await import('../../src/sim/projects/actions');
+    const S = deserialize(readFileSync(new URL('../fixtures/save-0.0.5b-audit058-2016.json', import.meta.url), 'utf8'));
+    const old = relAtRelease(S, planDesign(S, defaultSpec(S)));
+    const sm = smartDraft(S);
+    expect(old).toBeLessThan(0.05);
+    expect(sm.rel).toBeGreaterThan(0.3);
+    expect(sm.eval.errors).toEqual([]);
+    expect(sm.eval.rdCost).toBeLessThanOrEqual(designBudget(S));
+    expect(sm.spec.area).toBeGreaterThan(12);
+  });
+
+  it('in 1971 the draft is at least as good as the old default and costs no more than the cash', () => {
+    const S = newGame({ difficulty: 'normal', seed: 3, histRivals: true, name: 'X', founder: 'F' });
+    return import('../../src/sim/design/smart').then(async ({ smartDraft, relAtRelease }) => {
+      const { planDesign } = await import('../../src/sim/projects/actions');
+      const sm = smartDraft(S);
+      expect(sm.rel).toBeGreaterThanOrEqual(relAtRelease(S, planDesign(S, defaultSpec(S))) - 1e-9);
+      expect(sm.eval.rdCost).toBeLessThan(S.company.cash);
+    });
+  });
+
+  it('designing for a tender meets its spec and gets a readable name', async () => {
+    const { smartDraft, draftName } = await import('../../src/sim/design/smart');
+    const { specFitsReq } = await import('../../src/sim/contracts/eval');
+    const S = primed();
+    const req = { minPerf: 0.2, maxPower: 3, maxTemp: 76, maxPrice: 75, pkgClass: 'compact' as const };
+    const sm = smartDraft(S, req);
+    expect(specFitsReq(sm.spec, sm.eval, req).ok).toBe(true);
+    expect(draftName('Compaq / Dell OEM', 1982)).toBe('COMPAQ-1982');
+    expect(draftName('GM / Delco Electronics', 1976.4)).toBe('GM-1976');
+    expect(draftName('  ', 1973)).toBe('OEM-1973');
+  });
+});

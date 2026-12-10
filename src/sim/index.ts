@@ -6,6 +6,7 @@ export {
 } from './save/storage';
 export type { Settings, SlotInfo } from './save/storage';
 export { defaultSpec, bestTech, nodeAllowsCache } from './design/defaults';
+export { smartDraft, relAtRelease, designBudget, draftName, SMART_TARGET } from './design/smart';
 export { evalDesign } from './design/eval';
 export { maxFreq } from './design/yield';
 export { bestSegment, frontier, frontierChip, segAnchor } from './design/price';

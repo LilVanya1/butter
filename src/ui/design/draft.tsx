@@ -1,6 +1,6 @@
 
 import { nodeById, pkgById, transById } from '../../data/lookup';
-import { nodeAvailable, defaultSpec, maxFreq, nodeAllowsCache, } from '../../sim';
+import { nodeAvailable, maxFreq, nodeAllowsCache, smartDraft } from '../../sim';
 import { dispatch } from '../game/engine';
 import type { DesignSpec } from '../../types/design';
 import type { GameState } from '../../types/state';
@@ -19,7 +19,8 @@ export function launch(sh: Shell, S: GameState, d: DesignSpec, bump: () => void)
 export function ensure(sh: Shell, S: GameState) {
   let d = sh.draft;
   if (!d || !nodeAvailable(S, d.node) || !S.researched.trans[d.trans] || !S.researched.pkg[d.pkg]) {
-    d = defaultSpec(S);
+    // T-28 (audit 058 #6): the starting draft is tuned to the era (area, cache, cores, release-day frontier).
+    d = smartDraft(S).spec;
     sh.draft = d;
   }
   if (d.base !== undefined && !S.products.some((p) => p.id === d.base)) d.base = undefined;
