@@ -331,3 +331,39 @@ describe('audit 058 #10: the early years have something to do', () => {
     expect(S._ledger).toContainEqual(['goal', 5e6]);
   });
 });
+
+describe('audit 058 #11: auto-hiring and the research queue respect the budget', () => {
+  const burning = (cash: number, net: number, expense: number) => {
+    const S = newGame({ difficulty: 'normal', seed: 11, histRivals: true, name: 'A', founder: 'F' });
+    S.company.cash = 50e6;
+    expect(dispatch(S, { t: 'research', cat: 'node', id: '6um' }).ok).toBe(true); // needs ~150 engineers
+    S.company.cash = cash;
+    const per = 220e3 / 12;
+    S.months.push({ direct: 0, y: 1971, m: 0, income: expense + net, expense, net, detail: { income: { sales: expense + net }, expense: { staff: 10 * per } } } as never);
+    return S;
+  };
+  it('freezes hiring when the runway is short instead of hiring the whole team', () => {
+    const S = burning(8e6, -1.5e6, 3e6);
+    step(S, 1);
+    expect(S.rnd!.target).toBeLessThanOrEqual(10);
+    expect(S.rnd!.staff).toBeLessThanOrEqual(10);
+    // 6–12 months of runway: frozen at the paid team, no new hires
+    const F = burning(13.5e6, -1.5e6, 3e6);
+    step(F, 1);
+    expect(F.rnd!.target).toBeLessThanOrEqual(10);
+    // with a healthy runway the team is hired as before
+    const H = burning(400e6, -1e6, 3e6);
+    step(H, 1);
+    expect(H.rnd!.target).toBeGreaterThan(100);
+  });
+  it('holds a queued topic the company cannot pay for with three months of expenses to spare', () => {
+    const S = burning(8e6, -1.5e6, 3e6);
+    expect(dispatch(S, { t: 'rqueue', cat: 'proc', id: 'ion' }).ok).toBe(true);
+    step(S, 1);
+    expect(S.researching.some((j) => j.id === 'ion')).toBe(false);
+    expect(S.news.some((n) => n.k === 'research_held')).toBe(true);
+    S.company.cash = 30e6;
+    step(S, 1);
+    expect(S.researching.some((j) => j.id === 'ion')).toBe(true);
+  });
+});

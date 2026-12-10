@@ -50,6 +50,7 @@ export const NEWS_STRINGS = {
   "nw_resumed": ["{name} снова в продаже.","{name} is back on sale."],
   "nw_goal_done": ["Цель эпохи выполнена: «{name}» — {reward}.","Era goal met: “{name}” — {reward}."],
   "nw_goal_missed": ["Цель эпохи не выполнена в срок: «{name}».","Era goal missed: “{name}”."],
+  "nw_research_held": ["Очередь исследований остановлена: «{name}» стоит {cost}, а денег не хватит на неё с запасом на 3 мес. расходов.","Research queue on hold: “{name}” costs {cost}, and cash would not cover it with 3 months of expenses to spare."],
   "nw_retail_starved": ["{name} 120 дней не попадает в розницу: весь выпуск забирают контракты. Чип остаётся в продаже — добавьте линий или снизьте закреплённые за контрактом.","{name} has not reached retail for 120 days: contracts take the whole output. The chip stays on sale — add lines or lower the contract pin."],
   "nw_auto_retire": ["{name} автоматически снят: 120 дней без продаж.","{name} auto-retired after 120 days without sales."],
   "nw_campaign_start": ["Запущена кампания «{name}» ({cost}).","Campaign “{name}” launched ({cost})."],

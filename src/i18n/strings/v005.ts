@@ -41,6 +41,8 @@ export const V005_STRINGS = {
   "goal_by": ["до конца {y} г. (осталось {left} мес.)","by the end of {y} ({left} months left)"],
   "goal_rewardCash": ["награда: венчурный раунд {m}","reward: venture round {m}"],
   "goal_rewardBrand": ["награда: +{n} к бренду (отраслевая пресса)","reward: +{n} brand (trade press)"],
+  "rw_hireGuard": ["Авто-найм ограничен бюджетом: {n} из {need} инженеров. При расходах прошлого месяца денег хватит на {m} мес.; найм идёт, пока запас не меньше 12 мес., ниже 6 мес. штат сокращается без выходных пособий.","Auto-hiring is capped by the budget: {n} of {need} engineers. At last month's spending the cash lasts {m} months; hiring continues while the runway stays above 12 months, below 6 months the staff shrinks without severance."],
+  "rw_queueHeld": ["Очередь ждёт денег: следующая тема стоит {cost}, а после оплаты должен остаться запас на 3 мес. расходов. Запустите вручную, если уверены.","The queue is waiting for money: the next topic costs {cost}, and 3 months of expenses must remain after paying for it. Start it by hand if you are sure."],
   "d_smart": ["Подобрать под эпоху","Tune for the era"],
   "d_smartTip": ["Перебирает площадь, кэш, ядра и частоту на ваших технологиях и выбирает чип с лучшим соотношением скорости к выпуску (против передового чипа на дату выпуска) и себестоимости, в пределах бюджета компании. Если открыто ТЗ тендера — только подходящие под него.","Searches area, cache, cores and clock on your tech and picks the best speed at release (vs the leading chip on that date) per unit cost within the company's budget. With a tender spec open, only designs that meet it."],
   "d_reqCost": ["Себестоимость {c} ниже потолка цены {p}","Unit cost {c} under the price ceiling {p}"],

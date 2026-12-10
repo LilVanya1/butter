@@ -1,12 +1,13 @@
 import { ARCH } from '../../data/arch';
 import { MEMGENS } from '../../data/memgen';
 import {
-  LICENSE_AFTER, LICENSE_FEE, LICENSE_NODE_AFTER, LICENSE_NODE_FEE, LICENSE_NODE_ROYALTY, LICENSE_ROYALTY, LICENSE_YEARS, MAX_ACTIVE, PROTO_YEARS, ROYALTY_CAP, START_CASH, START_STAFF,
+  ENGINEER_SALARY, QUEUE_RESERVE_MONTHS, RUNWAY_HIRE, RUNWAY_SHRINK, LICENSE_AFTER, LICENSE_FEE, LICENSE_NODE_AFTER, LICENSE_NODE_FEE, LICENSE_NODE_ROYALTY, LICENSE_ROYALTY, LICENSE_YEARS, MAX_ACTIVE, PROTO_YEARS, ROYALTY_CAP, START_CASH, START_STAFF,
 } from '../../data/research';
 import type { DesignSpec } from '../../types/design';
 import type { TechCat } from '../../types/ids';
 import type { GameState } from '../../types/state';
 import { gameYf, yearFrac } from '../calendar';
+import { fxMul } from '../founder';
 import { achTech } from '../achievements';
 import { fmtMoney } from '../format';
 import { spend } from '../economy/spend';
@@ -108,9 +109,41 @@ export function startResearch(S: GameState, cat: TechCat, id: string): { ok: boo
  * Auto staffing: the target follows what active research needs. Above the target, auto mode lets people leave by
  * natural attrition (no severance); only a manual cut is an immediate layoff with severance.
  */
+/**
+ * T-28 (audit 058 #11): budget guard for auto-hiring. Last month's operating net and today's cash decide how many
+ * engineers the company can carry: hiring stops where the runway would fall under RUNWAY_HIRE months, and below
+ * RUNWAY_SHRINK months the target drops so that attrition (no severance) brings the runway back.
+ */
+export function autoStaffCap(S: GameState): { need: number; cap: number; runway: number } {
+  const R = rnd(S);
+  const need = Math.max(START_STAFF / 2, Math.ceil(staffNeed(S)));
+  const m = S.months.length ? S.months[S.months.length - 1] : undefined;
+  const net = m ? m.net : 0;
+  const cash = Math.max(0, S.company.cash);
+  const per = (ENGINEER_SALARY * fxMul(S, 'salary')) / 12;
+  const runway = net < 0 ? cash / -net : Infinity;
+  // engineers already paid in last month's net (not today's staff: hires since then are not in `net` yet)
+  const paid = m?.detail?.expense?.staff !== undefined ? m.detail.expense.staff / per : R.staff;
+  const room = (net + cash / RUNWAY_HIRE) / per;
+  // between RUNWAY_SHRINK and RUNWAY_HIRE months the team is frozen at what is already paid
+  const cap = room >= 0 ? paid + room : paid + Math.min(0, (net + cash / RUNWAY_SHRINK) / per);
+  return { need, cap: Math.max(START_STAFF / 2, Math.floor(cap)), runway };
+}
+
 export function autoStaff(S: GameState): void {
   const R = rnd(S);
-  R.target = Math.max(START_STAFF / 2, Math.ceil(staffNeed(S)));
+  const g = autoStaffCap(S);
+  R.target = Math.min(g.need, g.cap);
+}
+
+/**
+ * T-28 (audit 058 #11): a queued topic starts on its own only if the company can pay all of it and still keep
+ * QUEUE_RESERVE_MONTHS of last month's expenses. A manual start stays the player's call.
+ */
+export function queueAffordable(S: GameState, cost: number): boolean {
+  const m = S.months.length ? S.months[S.months.length - 1] : undefined;
+  const exp = m ? m.expense : 0;
+  return S.company.cash - cost >= exp * QUEUE_RESERVE_MONTHS;
 }
 
 export function setStaff(S: GameState, v: number | undefined, auto?: boolean): void {
@@ -216,6 +249,13 @@ export function researchDay(S: GameState): void {
     R.queue = R.queue.filter((q) => !isDone(S, q.cat, q.id));
     for (const q of R.queue.slice()) {
       const inf = researchInfo(S, q.cat, q.id);
+      if (inf.can && !queueAffordable(S, inf.cost)) {
+        if (R.heldDay === undefined || S.day - R.heldDay >= 90) {
+          R.heldDay = S.day;
+          news(S, 'research_held', { cat: q.cat, id: q.id, cost: fmtMoney(inf.cost) }, 'warn');
+        }
+        break;
+      }
       if (inf.can) startResearch(S, q.cat, q.id);
       else if (inf.reason === 'max') break;
     }

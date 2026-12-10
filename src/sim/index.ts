@@ -10,7 +10,7 @@ export { smartDraft, relAtRelease, designBudget, draftName, SMART_TARGET } from 
 export { evalDesign } from './design/eval';
 export { maxFreq } from './design/yield';
 export { bestSegment, frontier, frontierChip, segAnchor } from './design/price';
-export { startResearch, researchInfo, setRdBudget, archList, stampSpec, bestMem, researchedList, TECH_CATS, TECH_LISTS, techPrereq, techCross, techKey, findTech, royaltyRate, autoStaff } from './research/actions';
+export { startResearch, researchInfo, setRdBudget, archList, stampSpec, bestMem, researchedList, TECH_CATS, TECH_LISTS, techPrereq, techCross, techKey, findTech, royaltyRate, autoStaff, autoStaffCap, queueAffordable } from './research/actions';
 export type { ResearchReason, TechItem } from './research/actions';
 export { techQuote, etaRange, equipMult, equipShare, allocate, jobSpeed, jobEta, jobFrac, jobTarget, staffNeed, maturity, rnd } from './research/model';
 export type { TechQuote } from './research/model';

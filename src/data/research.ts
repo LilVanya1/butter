@@ -67,3 +67,9 @@ export const ATTRITION_MONTH = 0.2;
 export const LICENSE_NODE_AFTER = 1.5;
 export const LICENSE_NODE_FEE = 0.75;
 export const LICENSE_NODE_ROYALTY = 0.02;
+/** T-28 budget guard: auto-hiring stops where the cash runway at last month's net would fall under this many months… */
+export const RUNWAY_HIRE = 12;
+/** …and below this runway the auto target shrinks (attrition, no severance). */
+export const RUNWAY_SHRINK = 6;
+/** A queued topic auto-starts only if the company keeps this many months of last month's expenses after paying for it. */
+export const QUEUE_RESERVE_MONTHS = 3;

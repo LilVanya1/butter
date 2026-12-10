@@ -56,6 +56,8 @@ export interface RndState {
   royalties: { key: string; pct: number; until: number; from: string }[];
   /** auto staffing: hire for nominal teams, surplus leaves by attrition */
   auto?: boolean;
+  /** T-28: day the research queue was last held back by the budget guard (news rate limit) */
+  heldDay?: number;
 }
 
 export interface Project {

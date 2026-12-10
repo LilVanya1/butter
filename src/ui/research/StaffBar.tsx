@@ -2,7 +2,8 @@
 import { ENGINEER_SALARY, EQUIP_PER_ENG_MONTH } from '../../data/research';
 import { techName } from '../../i18n/names';
 import { t } from '../../i18n/t';
-import { allocate, equipMult, fmtMoney, jobEta, jobFrac, jobSpeed, rnd, staffNeed, techKey } from '../../sim';
+import { getLang } from '../../i18n/lang';
+import { allocate, autoStaffCap, queueAffordable, researchInfo, equipMult, fmtMoney, jobEta, jobFrac, jobSpeed, rnd, staffNeed, techKey } from '../../sim';
 import { dispatch } from '../game/engine';
 import type { GameState } from '../../types/state';
 import { fail, useShell } from '../game/store';
@@ -14,6 +15,10 @@ export function StaffBar({ S, onSelect }: { S: GameState; onSelect: (k: string) 
   const al = allocate(S);
   const run = (c: Parameters<typeof dispatch>[1]) => fail(sh, dispatch(S, c), bump);
   const norm = Math.round((R.staff * EQUIP_PER_ENG_MONTH) / 1e4) * 1e4;
+  const guard = R.auto !== false ? autoStaffCap(S) : null;
+  const q0 = R.queue[0];
+  const q0Cost = q0 ? researchInfo(S, q0.cat, q0.id).cost : 0;
+  const held = !!q0 && !queueAffordable(S, q0Cost);
   return (
     <div className="grid lg:grid-cols-[minmax(330px,1fr)_2fr] gap-3 mb-3">
       <div className="card mb-0">
@@ -35,6 +40,11 @@ export function StaffBar({ S, onSelect }: { S: GameState; onSelect: (k: string) 
           <button className="btn" onClick={() => run({ t: 'staff', v: need })}>= {need}</button>
           <span className="num text-muted text-[11px] ml-auto" data-tip={t('rw_salary', { v: fmtMoney((R.staff * ENGINEER_SALARY) / 12) })}>{fmtMoney((R.staff * ENGINEER_SALARY) / 12)}/{t('moShort')}</span>
         </div>
+        {guard && guard.cap < guard.need ? (
+          <div className="text-warn text-[11px] mt-1.5" data-testid="rd-hire-guard">
+            {t('rw_hireGuard', { n: guard.cap, need: guard.need, m: Number.isFinite(guard.runway) ? guard.runway.toFixed(1).replace('.', getLang() === 'en' ? '.' : ',') : '∞' })}
+          </div>
+        ) : null}
         <div className="flex flex-wrap items-center gap-1.5 mt-2" data-tip={t('rdHint', { m: equipMult(S).toFixed(2) })}>
           <span className="text-muted text-[11px]">{t('rdBudget')}</span>
           <input key={S.company.rdBudget} aria-label={t('rdBudget')} className="field w-[110px]" type="number" min={0} step={10000} defaultValue={S.company.rdBudget}
@@ -66,6 +76,7 @@ export function StaffBar({ S, onSelect }: { S: GameState; onSelect: (k: string) 
           <div className="flex-[2] min-w-[200px]">
             <div className="caps mb-1" data-tip={t('rw_queueHint')}>{t('rw_queue')} · {R.queue.length}</div>
             {!R.queue.length ? <p className="text-muted text-[11px] m-0">{t('rw_queueHint')}</p> : null}
+            {held ? <p className="text-warn text-[11px] m-0 mb-1" data-testid="rd-queue-held">{t('rw_queueHeld', { cost: fmtMoney(q0Cost) })}</p> : null}
             {R.queue.map((q, i) => (
               <div key={q.cat + q.id} className="flex items-center gap-1.5 py-0.5">
                 <span className="text-muted w-5">{i + 1}.</span>
