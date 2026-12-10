@@ -136,6 +136,8 @@ export interface ActiveContract {
   secondSourceGranted?: boolean;
   lateDays: number;
   lines?: number;
+  /** day the contract left the active list (completed, breached, abandoned) — the lines it pinned are re-dealt the next day */
+  closedDay?: number;
   status: ActiveContractStatus;
 }
 

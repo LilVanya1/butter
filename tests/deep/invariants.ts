@@ -104,7 +104,9 @@ export function checkState(S: GameState, afterCommand = false): Violation[] {
       if (Math.min(rem, p.stock - shelf) > 1) bad('contract.drainsStock', `${tag} stock ${p.stock.toFixed(0)} while ${rem.toFixed(0)} owed`);
       // T-28 (audit 058 #5): an auto-allocated contract that is behind schedule must get lines while auto lines run elsewhere
       const behindOn = (q: { id: number }) => active.some((x) => x.productId === q.id && x.unitsTotal - x.unitsDelivered > 1 && contractAheadDays(S, x) < 0);
-      const autoElsewhere = S.products.some((q) => q.id !== p.id && q.lines === 0 && (q.prodLines || 0) > 0.5 && !behindOn(q) && !active.some((x) => x.productId === q.id && (x.lines || 0) > 0));
+      // a contract that closed in today's step still shows the lines it pinned until tomorrow's allocation (production runs before contracts ship)
+      const closedToday = (q: { id: number }) => (S.contracts?.history || []).some((h) => h.productId === q.id && h.closedDay === S.day);
+      const autoElsewhere = S.products.some((q) => q.id !== p.id && q.lines === 0 && (q.prodLines || 0) > 0.5 && !behindOn(q) && !closedToday(q) && !active.some((x) => x.productId === q.id && (x.lines || 0) > 0));
       const unpinned = p.lines === 0 && bound.every((x) => (x.lines || 0) === 0);
       if (unpinned && autoElsewhere && perLineGood(p) > EPS && (p.prodLines || 0) < 1e-6 && p.stock < 1 && bound.some((x) => x.unitsTotal - x.unitsDelivered > 1 && contractAheadDays(S, x) < 0)) {
         bad('contract.starved', `${tag} 0 lines while behind schedule and auto lines run on other chips`);

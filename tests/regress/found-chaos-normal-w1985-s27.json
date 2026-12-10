@@ -1,0 +1,12 @@
+{
+ "kind": "runGame",
+ "seed": 27,
+ "policy": "chaos",
+ "difficulty": "normal",
+ "warmYear": 1985,
+ "untilYear": 1998,
+ "saveEvery": 365,
+ "rule": "contract.starved",
+ "msg": "NOVA-26#28 0 lines while behind schedule and auto lines run on other chips",
+ "day": 9580
+}

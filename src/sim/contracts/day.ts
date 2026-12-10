@@ -53,6 +53,7 @@ function finishContract(S: GameState, c: ActiveContract): void {
     }
   }
   cs.active = cs.active.filter((x) => x.id !== c.id);
+  c.closedDay = S.day;
   cs.history.unshift(c);
   if (cs.history.length > CONTRACT_ARCHIVE_LIMIT) cs.history.length = CONTRACT_ARCHIVE_LIMIT;
 }
