@@ -21,6 +21,7 @@ import { rivalsMonthly } from '../rivals/month';
 import { fmtMoney } from '../format';
 import { news } from './news';
 import { achMonthly, achYear, unlock } from '../achievements';
+import { goalsMonthly } from '../goals';
 
 export function newMonth(): MonthBucket {
   return { income: { sales: 0 }, expense: { design: 0, research: 0, lab: 0, wafers: 0, fab: 0, overhead: 0, marketing: 0, interest: 0, holding: 0, recalls: 0, expansion: 0, tax: 0 } };
@@ -111,6 +112,7 @@ export function monthEnd(S: GameState, prev: { y: number; m: number }): void {
   foundryMonthly(S, yf);
   regulatorsMonthly(S, yf);
   achMonthly(S);
+  goalsMonthly(S);
 }
 
 export function yearEnd(S: GameState, y: number): void {

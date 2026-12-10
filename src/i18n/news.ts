@@ -6,6 +6,7 @@ import type { GameState } from '../types/state';
 import { getLang } from './lang';
 import { mktName, techName } from './names';
 import { t } from './t';
+import { fmtMoney } from '../sim/format';
 
 export function newsText(_S: GameState, n: NewsItem): string {
   const p: Record<string, string | number | undefined> = { ...n.p };
@@ -16,6 +17,10 @@ export function newsText(_S: GameState, n: NewsItem): string {
   if (n.k === 'fun_ach') {
     const a = ACHIEVEMENTS[String(p.id)];
     return a ? t('nw_fun_ach', { name: a[4] + ' ' + a[en() ? 1 : 0] }) : '';
+  }
+  if (n.k === 'goal_done' || n.k === 'goal_missed') {
+    p.name = t('goal_' + String(p.id));
+    p.reward = goalReward(Number(p.cash) || 0, Number(p.brand) || 0);
   }
   if (n.k === 'flavour') return FLAVOUR[getLang() === 'en' ? 'en' : 'ru'][Number(p.i)] || '';
   if (p.titleRu !== undefined && !en()) p.title = p.titleRu;
@@ -43,3 +48,8 @@ export function toastText(ev: Extract<SimEvent, { type: 'toast' }> | { k: string
 }
 
 const en = () => getLang() === 'en';
+
+/** «venture round $3M» / «+3 brand» for an era goal. */
+export function goalReward(cash: number, brand: number): string {
+  return cash > 0 ? t('goal_rewardCash', { m: fmtMoney(cash) }) : t('goal_rewardBrand', { n: brand });
+}

@@ -34,7 +34,7 @@ export const stateSchema = z.looseObject({
   months: z.array(z.looseObject({ y: fin, m: fin, income: fin, expense: fin, net: fin })),
   history: z.array(z.looseObject({ day: id, cash: fin })),
   stats: z.looseObject({ cpusDeveloped: nonneg, cpusSold: nonneg, totalRevenue: fin }),
-  negDays: nonneg, lowCashDay: z.number().optional(), nextId: id, histRivals: z.boolean(), endless: z.boolean(),
+  negDays: nonneg, lowCashDay: z.number().optional(), goals: z.record(z.string(), z.number()).optional(), nextId: id, histRivals: z.boolean(), endless: z.boolean(),
   contracts: z.looseObject({ tenders: z.array(z.looseObject({ id, status: z.enum(['open', 'awarded_player', 'awarded_rival', 'expired']) })), active: z.array(contract), history: z.array(contract) }).optional(),
   sat: z.looseObject({ v: fin.optional(), hist: z.array(z.looseObject({ day: id, v: fin })) }).optional(),
   log: z.array(z.looseObject({ d: id, c: z.looseObject({ t: z.string() }) })).optional(),

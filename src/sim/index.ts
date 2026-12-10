@@ -52,3 +52,6 @@ export { crisisHoldingMult, hasGlutCrisis, hasSanctionsCrisis, hasShortageCrisis
 export { FOUNDERS } from '../data/founders';
 export { founderFx } from './founder';
 export { CONSUMER_SEGS, satDemandMult, satParts, satScore } from './market/satisfaction';
+export { goalsMonthly, goalMet, goalState } from './goals';
+export { ERA_GOALS } from '../data/goals';
+export type { EraGoal } from '../data/goals';

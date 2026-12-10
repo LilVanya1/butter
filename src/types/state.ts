@@ -256,6 +256,8 @@ export interface GameState {
   negDays: number;
   /** T-28: day of the last low-runway alert (cash under one month of burn), so it fires once per slide. */
   lowCashDay?: number;
+  /** T-28: early-era goals, id → day met or -1 when missed (data/goals.ts) */
+  goals?: Record<string, number>;
   gameOver: GameOver | null;
   endless: boolean;
   news: NewsItem[];

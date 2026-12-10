@@ -3,7 +3,7 @@ import { worldEventOf } from '../../data/world';
 import { HEAT } from '../../data/economy';
 import { t } from '../../i18n/t';
 import { techName } from '../../i18n/names';
-import { badges, fmtMoney, fmtNum, fmtPct, fmtPerf, frontier, frontierChip, gameYf, jobFrac, monthlyNet, rivalActive, score, valuation } from '../../sim';
+import { ERA_GOALS, goalMet, goalState, badges, fmtMoney, fmtNum, fmtPct, fmtPerf, frontier, frontierChip, gameYf, jobFrac, monthlyNet, rivalActive, score, valuation } from '../../sim';
 import { getLang } from '../../i18n/lang';
 import { frontierName } from '../../data/frontier';
 import { Badge, Bar, Card, Empty, Kpi } from '../chrome/Kit';
@@ -14,6 +14,7 @@ import { Spark } from '../charts/Spark';
 import { colorOf } from '../color';
 import { useShell } from '../game/store';
 import { Achievements } from '../game/Achievements';
+import { goalReward } from '../../i18n/news';
 import type { GameState, Product } from '../../types/state';
 
 export function OverviewTab() {
@@ -67,6 +68,8 @@ export function OverviewTab() {
           />
         </div>
       </section>
+
+      {yf < ERA_GOALS[ERA_GOALS.length - 1].by + 1 ? <EraGoals S={S} yf={yf} /> : null}
 
       <div className="grid lg:grid-cols-3 gap-3">
         <Card title={t('ov_alerts')} className="mb-0">
@@ -178,5 +181,30 @@ export function Badges({ S, p }: { S: GameState; p: Product }) {
         </Badge>
       ))}
     </>
+  );
+}
+
+/** T-28 (audit 058 #10): early-era goals with deadline, status and reward. */
+function EraGoals({ S, yf }: { S: GameState; yf: number }) {
+  return (
+    <Card title={t('goal_title')} className="mb-0" tip={t('goal_tip')}>
+      <ul className="m-0 p-0 list-none grid gap-1.5" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))' }} data-testid="era-goals">
+        {ERA_GOALS.map((g) => {
+          const st = goalState(S, g);
+          const ready = st === 'open' && goalMet(S, g);
+          const tone = st === 'done' ? 'text-pos' : st === 'missed' ? 'text-muted line-through' : 'text-ink';
+          const mark = st === 'done' ? '✓' : st === 'missed' ? '✗' : ready ? '…' : '○';
+          return (
+            <li key={g.id} className={'text-[12px] ' + tone} data-testid={'goal-' + g.id} data-state={st}>
+              <b className="mr-1">{mark}</b>{t('goal_' + g.id)}
+              <div className="text-muted text-[11px]">
+                {st === 'open' ? t('goal_by', { y: Math.floor(g.by) - 1, left: Math.max(0, Math.ceil((g.by - yf) * 12)) }) + ' · ' : ''}
+                {goalReward(g.reward.cash || 0, g.reward.brand || 0)}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </Card>
   );
 }

@@ -7,6 +7,12 @@ import { defaultSpec } from '../../src/sim/design/defaults';
 import { perLineGood, tenderCapacity } from '../../src/sim/production/alloc';
 import { newGame } from '../../src/sim/tick/new-game';
 import { step } from '../../src/sim/tick/day';
+import { TECH_CATS, TECH_LISTS, isDone } from '../../src/sim/research/catalog';
+import { techQuote } from '../../src/sim/research/model';
+import { researchInfo } from '../../src/sim/research/actions';
+import { techMods } from '../../src/sim/design/features';
+import { goalsMonthly } from '../../src/sim/goals';
+import { yearFrac } from '../../src/sim/calendar';
 import { checkState } from '../deep/invariants';
 import type { GameState, Product } from '../../src/types/state';
 import type { Tender } from '../../src/types/contracts';
@@ -41,8 +47,8 @@ export function primed(seed = 117): GameState {
   return S;
 }
 
-export function release(S: GameState, name: string, freq: number, area = 30): Product {
-  const spec = { ...defaultSpec(S), name, node: '3um', trans: 'HMOS', pkg: 'DIP', freq, area };
+export function release(S: GameState, name: string, freq: number, area = 30, node = '3um', trans = 'HMOS'): Product {
+  const spec = { ...defaultSpec(S), name, node, trans, pkg: 'DIP', freq, area };
   expect(dispatch(S, { t: 'design', spec }).ok).toBe(true);
   const pr = S.projects[S.projects.length - 1];
   dispatch(S, { t: 'invest', pid: pr.id, v: 3 });
@@ -282,5 +288,46 @@ describe('audit 058 #9: no contract far beyond fab capacity', () => {
     expect(tenderCapacity(S, mid.unitsTotal, mid.durationDays, chip).level).toBe('warn');
     const small = mk(S, 77011, Math.round(perLine * 2 * 300));
     expect(tenderCapacity(S, small.unitsTotal, small.durationDays, chip).level).toBe('ok');
+  });
+});
+
+describe('audit 058 #10: the early years have something to do', () => {
+  it('offers on-time process research in 1971 that a start-up can afford', () => {
+    const S = newGame({ difficulty: 'normal', seed: 1, histRivals: true, name: 'A', founder: 'F' });
+    const open = TECH_CATS.flatMap((cat) => TECH_LISTS[cat].filter((it) => !isDone(S, cat, it.id) && researchInfo(S, cat, it.id).can).map((it) => ({ cat, id: it.id, q: techQuote(cat, it.id, 1971) })));
+    const cheap = open.filter((x) => x.q.total <= S.company.cash * 0.1 && x.q.ahead === 0);
+    expect(cheap.map((x) => x.id)).toContain('ion');
+    expect(dispatch(S, { t: 'research', cat: 'proc', id: 'ion' }).ok).toBe(true);
+    // the bonus applies on 10 µm and stops at 3 µm, where the node data already include it
+    const base = { ...defaultSpec(S), name: 'X', proc: [] as string[] };
+    expect(techMods({ ...base, proc: ['ion', 'proj'] }, { nm: 10000 } as never)).toMatchObject({ fmult: 1.15, d0mult: 0.75 });
+    expect(techMods({ ...base, proc: ['ion', 'proj'] }, { nm: 3000 } as never)).toMatchObject({ fmult: 1, d0mult: 1 });
+  });
+
+  it('pays era goals once at the month end and marks missed ones at the deadline', () => {
+    const S = newGame({ difficulty: 'normal', seed: 3, histRivals: true, name: 'A', founder: 'F' });
+    S.company.cash = 500_000_000;
+    const chip = release(S, 'G-1', 0.5, 12, '10um', 'PMOS');
+    expect(chip.status).toBe('sale');
+    const brand0 = S.company.brand;
+    while (S.goals?.chip === undefined) step(S, 1);
+    expect(S.goals!.chip).toBeGreaterThan(0);
+    expect(S.news.some((n) => n.k === 'goal_done' && n.p.id === 'chip')).toBe(true);
+    expect(S.company.brand).toBeGreaterThan(brand0 - 1);
+    // the tender goal lapses at the start of 1974 without a contract
+    S.contracts!.tenders = [];
+    while (yearFrac(S.day) < 1974.1) { S.company.cash = Math.max(S.company.cash, 100e6); S.contracts!.tenders = []; step(S, 30); }
+    expect(S.goals!.tender).toBe(-1);
+    const n = S.news.filter((x) => x.k === 'goal_done' && x.p.id === 'chip').length;
+    step(S, 60);
+    expect(S.news.filter((x) => x.k === 'goal_done' && x.p.id === 'chip').length).toBe(n);
+  });
+
+  it('pays the venture round through the ledger', () => {
+    const S = newGame({ difficulty: 'normal', seed: 4, histRivals: true, name: 'A', founder: 'F' });
+    S._ledger = [];
+    S.researched.trans.NMOS = true;
+    goalsMonthly(S);
+    expect(S._ledger).toContainEqual(['goal', 5e6]);
   });
 });

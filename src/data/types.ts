@@ -135,6 +135,10 @@ export interface ProcTech {
   minNm: number;
   fm?: number;
   pm?: number;
+  /** defect density multiplier on its node range */
+  d0?: number;
+  /** first real chip made with it */
+  ship?: number;
   wafer?: number;
   desc: string;
   descEn: string;

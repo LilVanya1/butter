@@ -51,7 +51,7 @@ export function techMods(spec: DesignSpec, node: NodeLike): TechMods {
     if (node.nm <= p.maxNm && node.nm >= p.minNm) {
       if (p.fm) fmult *= p.fm;
       if (p.pm) pmult *= p.pm;
-      if (id === 'euv') d0mult *= 0.85;
+      if (p.d0) d0mult *= p.d0;
     }
   });
   if (spec.isa === 'risc') fmult *= 1.1;
