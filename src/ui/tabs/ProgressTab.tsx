@@ -16,7 +16,9 @@ export function ProgressTab() {
       </Card>
     );
   return (
-    <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(520px,1fr))' }}>
+    // CI fix: auto-fit (not auto-fill) lets a single project stretch over the full width, and 720 px keeps two
+    // projects side by side only on very wide screens, so the five KPI labels («СЕБЕСТОИМОСТЬ») never get a ~105 px column.
+    <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,720px),1fr))' }}>
       {S.projects.map((p) => {
         const speed = designSpeed(S, p.invest, p.started);
         const e = p.est;

@@ -40,7 +40,9 @@ export function Kpi({ label, value, tone, sub, tip, sm }: { label: string; value
   return (
     <div className={'kpi' + (sm ? ' px-2 py-1.5' : '')} data-tip={tip ?? label}>
       {/* T-28 (audit 058 #20): at 1280 px labels wrap to two lines and numbers wrap at a space instead of «527.13 GI…» */}
-      <span className="caps block leading-tight line-clamp-2 break-words">{label}</span>
+      {/* CI fix: the label uses the KPI's horizontal padding (negative margin), so long single words such as
+          «ПРОИЗВОДИТЕЛЬНОСТЬ» stay on one line even with a wider fallback font (DejaVu Sans on Linux CI). */}
+      <span className={'caps block leading-tight line-clamp-2 break-words ' + (sm ? '-mx-1.5' : '-mx-3')}>{label}</span>
       <b className={toneText(tone) + (sm ? ' text-[13px]! leading-5! block [overflow-wrap:anywhere]' : ' block leading-tight [overflow-wrap:anywhere]')}>{value}</b>
       {sub ? <span className="block text-[11px] text-muted truncate">{sub}</span> : null}
     </div>
