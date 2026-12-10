@@ -11,7 +11,7 @@ const product = z.looseObject({
   perf: nonneg, power: nonneg, temp: fin, yield: fin, unitCost: fin, dpw: nonneg, waferCost: nonneg, price: nonneg,
   lines: z.number().int().nonnegative(), status: z.enum(['sale', 'disc', 'recalled', 'contract']), stock: nonneg, launch: id,
   sold: nonneg, revenue: fin, profit: fin, avgSales: nonneg, noSaleDays: nonneg, seg: z.record(z.string(), fin), peakShare: fin,
-  contractId: id.optional(), retailHold: z.boolean().optional(), listLow: nonneg.optional(),
+  contractId: id.optional(), retailHold: z.boolean().optional(), wasRetail: z.boolean().optional(), listLow: nonneg.optional(),
   sat: fin.refine((x) => x >= 0 && x <= 100, 'sat out of 0..100').optional(), satSeg: z.enum(['high', 'mid', 'low', 'laptop', 'mobile']).optional(),
 });
 const project = z.looseObject({ id, name: z.string(), spec: z.looseObject({ node: z.string() }), progress: nonneg, days: fin, invest: fin, spent: nonneg, contractId: id.optional() });

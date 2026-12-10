@@ -78,6 +78,10 @@ export const V005_STRINGS = {
   "ct_formerCustom": ["Заказной чип со старого контракта ({c}). Для серийного OEM его можно использовать: линии и поставки будут как у обычного.","Custom chip from an earlier contract ({c}). It can supply a serial OEM deal; lines and deliveries work like any bound chip."],
   "ct_formerCustomShort": ["был заказным ({c})","was custom ({c})"],
   "ct_swapChip": ["Заменить CPU","Change CPU"],
-  "ct_swapTip": ["До первых поставок — свободно. После — только на чип не хуже по ТЗ, без неустойки.","Free before the first delivery. After that, a same-or-better spec chip can be swapped with no penalty."],
+  "ct_swapTip": ["До первых поставок — свободно. После — на чип не хуже нынешнего без потерь; на более медленный, но подходящий под ТЗ — заказчик снижает цену пропорционально квадрату отношения скоростей (не ниже 25%). Снятый с эксклюзива серийный чип возвращается в розницу.","Free before the first delivery. After that, a same-or-better chip swaps at no cost; a slower chip that still meets the spec makes the client cut the price by the square of the speed ratio (floor 25%). A retail chip freed from an exclusive deal returns to the shelf."],
+  "ct_swapNone": ["Заменить CPU: нет другого чипа, подходящего под ТЗ. Выпустите подходящий — и сможете вернуть этот в розницу.","Change CPU: no other chip meets the spec. Release one and you can return this chip to retail."],
+  "ct_swapCut": ["цена −{p}%","price −{p}%"],
+  "ct_exclLeavesRetail": ["{name} уйдёт из розницы на весь срок контракта (~{y} г.): сейчас продаётся ≈{u} шт/день, {s}% выручки. Заменить чип можно на карточке контракта.","{name} leaves retail for the whole deal (~{y} yr): it now sells ≈{u}/day, {s}% of revenue. You can change the chip on the contract card."],
+  "ct_exclNote": ["Эксклюзив: выбранный чип не продаётся в рознице, пока идёт контракт.","Exclusive: the chosen chip is off retail while the deal runs."],
   "cmd_contractChip": ["Замена CPU на контракте","Swap contract CPU"],
 } as const;

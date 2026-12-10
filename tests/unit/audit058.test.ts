@@ -1,0 +1,87 @@
+// T-28: regressions for the live playthrough audit 058 (/workspace/ct-shots/058-audit.md). One block per audit item.
+import { describe, expect, it } from 'vitest';
+import { dispatch } from '../../src/sim/commands';
+import { canSwapContractChip } from '../../src/sim/contracts/bind';
+import { ensureClient, initContracts } from '../../src/sim/contracts/init';
+import { defaultSpec } from '../../src/sim/design/defaults';
+import { newGame } from '../../src/sim/tick/new-game';
+import { step } from '../../src/sim/tick/day';
+import { checkState } from '../deep/invariants';
+import type { GameState, Product } from '../../src/types/state';
+import type { Tender } from '../../src/types/contracts';
+
+export function ffYear(S: GameState, y: number) {
+  while (1971 + Math.floor(S.day / 365) < y && !S.gameOver) {
+    if (S.company.cash < 80_000_000) S.company.cash = 200_000_000;
+    step(S, 30);
+  }
+}
+
+export function inject(S: GameState, patch: Partial<Tender> & Pick<Tender, 'id' | 'clientId' | 'kind' | 'titleRu' | 'titleEn' | 'req' | 'unitsTotal'>): Tender {
+  const cs = initContracts(S);
+  const cl = ensureClient(S, patch.clientId);
+  const t: Tender = {
+    descRu: 'd', descEn: 'd', yearOpen: 1976, openDay: S.day, expiresDay: S.day + 800,
+    devDays: 80, durationDays: 1825, maxNreShare: patch.kind === 'fixed' ? 0 : 0.35,
+    status: 'open', clientName: cl.name, ...patch,
+  };
+  cs.tenders.unshift(t);
+  return t;
+}
+
+export function primed(seed = 117): GameState {
+  const S = newGame({ difficulty: 'easy', seed, histRivals: true, name: 'AuditCo', founder: 'F' });
+  S.company.cash = 500_000_000;
+  S.fab.lines = 24;
+  for (const n of ['6um', '3um']) S.researched.node[n] = true;
+  for (const n of ['PMOS', 'NMOS', 'HMOS']) S.researched.trans[n] = true;
+  S.researched.pkg.DIP = true;
+  ffYear(S, 1976);
+  return S;
+}
+
+export function release(S: GameState, name: string, freq: number, area = 30): Product {
+  const spec = { ...defaultSpec(S), name, node: '3um', trans: 'HMOS', pkg: 'DIP', freq, area };
+  expect(dispatch(S, { t: 'design', spec }).ok).toBe(true);
+  const pr = S.projects[S.projects.length - 1];
+  dispatch(S, { t: 'invest', pid: pr.id, v: 3 });
+  while (S.projects.some((x) => x.id === pr.id) && !S.gameOver) step(S, 5);
+  const p = S.products.find((x) => x.name === name);
+  expect(p).toBeDefined();
+  return p!;
+}
+
+describe('audit 058 #2: exclusive deal on a retail chip', () => {
+  it('a slower chip that meets the spec can replace the flagship; the client re-prices and the flagship returns to retail', () => {
+    const S = primed();
+    const old = release(S, 'OLD-1', 3);
+    const flag = release(S, 'FLAG-1', 7);
+    expect(flag.perf).toBeGreaterThan(old.perf * 1.2);
+    expect(flag.status).toBe('sale');
+    const tn = inject(S, {
+      id: 77001, clientId: 'automotors', kind: 'exclusive', titleRu: 'X', titleEn: 'X',
+      req: { minPerf: old.perf * 0.9, maxPower: 50, maxTemp: 120, maxPrice: 60, pkgClass: 'any' },
+      unitsTotal: 200_000, durationDays: 900,
+    });
+    ensureClient(S, 'automotors').rep = 90;
+    flag.stock = 20_000;
+    const bid = dispatch(S, { t: 'bidContract', bid: { tenderId: tn.id, targetType: 'product', targetId: flag.id, unitPrice: 40, nreShare: 0, strictSla: true } });
+    expect(bid).toMatchObject({ ok: true, won: true });
+    const c = S.contracts!.active.find((x) => x.id === (bid as { contractId: number }).contractId)!;
+    step(S, 3);
+    expect(c.unitsDelivered).toBeGreaterThan(0);
+    expect(flag.status).toBe('contract');
+    const sw = canSwapContractChip(S, c, old.id);
+    expect(sw.ok).toBe(true);
+    expect(sw.factor!).toBeLessThan(1);
+    expect(sw.factor!).toBeGreaterThanOrEqual(0.25);
+    const p0 = c.unitPrice;
+    expect(dispatch(S, { t: 'contractChip', cid: c.id, productId: old.id }).ok).toBe(true);
+    expect(c.productId).toBe(old.id);
+    expect(c.unitPrice).toBeCloseTo(p0 * sw.factor!, 1);
+    expect(flag.status).toBe('sale');
+    expect(flag.retailHold).toBeFalsy();
+    step(S, 2);
+    expect(checkState(S)).toEqual([]);
+  });
+});

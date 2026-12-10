@@ -22,7 +22,9 @@ export function ContractCard({ S, c, onChange }: { S: GameState; c: ActiveContra
   const linkedProd = c.productId !== undefined ? prodById(S, c.productId) : undefined;
   const curLines = c.lines ?? 0;
   const late = c.productId === undefined && c.lateDays > 0;
-  const swaps = linkedProd ? eligibleSwapProducts(S, c).filter((p) => p.id !== linkedProd.id && canSwapContractChip(S, c, p.id).ok) : [];
+  const swaps = linkedProd
+    ? eligibleSwapProducts(S, c).flatMap((p) => { const r = p.id !== linkedProd.id ? canSwapContractChip(S, c, p.id) : { ok: false }; return r.ok ? [{ p, f: r.factor ?? 1 }] : []; })
+    : [];
   const former = linkedProd && isFormerCustomChip(S, linkedProd) ? formerCustomClient(S, linkedProd) : undefined;
   const setLines = (v: number) => { dispatch(S, { t: 'contractLines', cid: c.id, v }); onChange(); };
   return (
@@ -62,13 +64,15 @@ export function ContractCard({ S, c, onChange }: { S: GameState; c: ActiveContra
             }}
           >
             <option value="">{linkedProd.name}</option>
-            {swaps.map((p) => (
+            {swaps.map(({ p, f }) => (
               <option key={p.id} value={p.id}>
-                {p.name}{isFormerCustomChip(S, p) ? ' · ' + t('ct_formerCustomShort', { c: formerCustomClient(S, p) || p.name }) : ''}
+                {p.name}{isFormerCustomChip(S, p) ? ' · ' + t('ct_formerCustomShort', { c: formerCustomClient(S, p) || p.name }) : ''}{f < 1 ? ' · ' + t('ct_swapCut', { p: Math.round((1 - f) * 100) }) : ''}
               </option>
             ))}
           </select>
         </div>
+      ) : linkedProd && linkedProd.status === 'contract' ? (
+        <div className="text-[11px] text-muted mt-1" data-testid={'contract-swap-none-' + c.id} data-tip={t('ct_swapTip')}>{t('ct_swapNone')}</div>
       ) : null}
       <div className="flex items-center gap-3 text-[12px] mt-1.5 flex-wrap">
         <div className="flex items-center gap-2 flex-1 min-w-[260px]">

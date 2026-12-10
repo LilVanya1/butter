@@ -117,6 +117,8 @@ export interface Product {
   contractId?: number;
   /** After an exclusive/semi-custom deal ends, leftover stock stays off the shelf until the player releases it. */
   retailHold?: boolean;
+  /** T-28: the chip was on retail sale when an exclusive deal took it; it returns to the shelf when unbound. */
+  wasRetail?: boolean;
   /** 0.0.5b: listLow = OEM list price (retail low, rises ≤ 1 %/day); sat = user satisfaction (sim/market/satisfaction.ts) */
   listLow?: number; sat?: number; satSeg?: string; satParts?: SatParts;
 }

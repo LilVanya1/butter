@@ -2,12 +2,12 @@ import { useState } from 'react';
 import { getLang } from '../../i18n/lang';
 import { t } from '../../i18n/t';
 import {
-  contractPriceNow, costPlusFee, costPlusPrice, defaultSpec, eligibleProductsForTender, bidBand, snapBidPrice, eligibleProjectsForTender, evalDesign, evaluateBid,
+  contractPriceNow, costPlusFee, costPlusPrice, defaultSpec, eligibleProductsForTender, bidBand, snapBidPrice, eligibleProjectsForTender, evalDesign, evaluateBid, isExclusiveContractKind,
   fmtMoney, fmtNum, fmtPerf, formerCustomClient, gameYf, isFormerCustomChip, pkgMatchesClass, planDesign, specFitsReq, waferSize,
 } from '../../sim';
 import type { ContractBidInput, Tender } from '../../types/contracts';
 import type { DesignSpec } from '../../types/design';
-import type { GameState } from '../../types/state';
+import type { GameState, Product } from '../../types/state';
 import { dispatch } from '../game/engine';
 import { fail, useShell } from '../game/store';
 
@@ -25,9 +25,13 @@ export function ContractNegotiateModal({
   const lang = getLang();
   // Released chips that already meet the spec come first (cheapest to make on top), then the rest by speed.
   const yf0 = gameYf(liveS), w0 = waferSize(liveS);
+  // T-28 (audit 058 #2): an exclusive deal takes the chip off the shelf, so for exclusive/custom tenders the chips
+  // that sell at retail right now go last and the newest on-sale chip is never the default.
+  const excl = isExclusiveContractKind(tender.kind);
+  const onShelf = (p: Product) => p.status === 'sale' && !p.retailHold;
   const prods = eligibleProductsForTender(liveS, tender)
-    .map((p) => { const e = evalDesign(p.spec, yf0, w0); return { p, fit: specFitsReq(p.spec, e, tender.req).ok, cost: e.unitCost }; })
-    .sort((a, b) => (a.fit === b.fit ? (a.fit ? a.cost - b.cost : b.p.perf - a.p.perf) : a.fit ? -1 : 1))
+    .map((p) => { const e = evalDesign(p.spec, yf0, w0); return { p, fit: specFitsReq(p.spec, e, tender.req).ok, cost: e.unitCost, shelf: excl && onShelf(p) }; })
+    .sort((a, b) => (a.fit !== b.fit ? (a.fit ? -1 : 1) : a.shelf !== b.shelf ? (a.shelf ? 1 : -1) : a.fit ? a.cost - b.cost : b.p.perf - a.p.perf))
     .map((x) => x.p);
   const projs = eligibleProjectsForTender(liveS, tender);
   const draft: DesignSpec = sh.draft ? { ...sh.draft } : { ...defaultSpec(liveS) };
@@ -39,7 +43,12 @@ export function ContractNegotiateModal({
     if (liveS.researched.pkg[fallback]) draft.pkg = fallback;
   }
 
-  const defType: ContractBidInput['targetType'] = prods.length ? 'product' : projs.length ? 'project' : 'new';
+  const firstFit = prods[0] && specFitsReq(prods[0].spec, evalDesign(prods[0].spec, yf0, w0), tender.req).ok ? prods[0] : undefined;
+  // The flagship = the fastest chip on the shelf; it is never pre-selected for an exclusive deal.
+  const flagship = liveS.products.filter(onShelf).reduce<Product | undefined>((a, p) => (!a || p.perf > a.perf ? p : a), undefined);
+  const defType: ContractBidInput['targetType'] = excl
+    ? firstFit && firstFit.id !== flagship?.id ? 'product' : projs.length ? 'project' : 'new'
+    : prods.length ? 'product' : projs.length ? 'project' : 'new';
   const [targetType, setTargetType] = useState<ContractBidInput['targetType']>(defType);
   const [targetId, setTargetId] = useState<number>(prods[0]?.id ?? projs[0]?.id ?? 0);
   const band = bidBand(liveS, tender);
@@ -108,6 +117,17 @@ export function ContractNegotiateModal({
               </span>
             ) : null}
           </div>
+          {excl && selProd && onShelf(selProd) ? (() => {
+            const rev = liveS.products.reduce((a, p) => a + (p.monthRev || 0), 0);
+            const share = rev > 0 ? Math.round(((selProd.monthRev || 0) / rev) * 100) : 0;
+            return (
+              <p className="text-[11px] text-bad m-0 font-semibold" data-testid="bid-excl-warn">
+                ! {t('ct_exclLeavesRetail', { name: selProd.name, y: (tender.durationDays / 365).toFixed(1), u: fmtNum(Math.round(selProd.avgSales || 0)), s: share })}
+              </p>
+            );
+          })() : excl ? (
+            <p className="text-[11px] text-muted m-0" data-testid="bid-excl-note">{t('ct_exclNote')}</p>
+          ) : null}
           {selProd && isFormerCustomChip(liveS, selProd) ? (
             <p className="text-[11px] text-warn m-0" data-testid="bid-former-custom">
               {t('ct_formerCustom', { c: formerCustomClient(liveS, selProd) || selProd.name })}

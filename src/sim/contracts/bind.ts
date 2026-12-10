@@ -21,6 +21,7 @@ export function formerCustomClient(S: GameState, p: Product): string | undefined
 
 function applyStatus(c: ActiveContract, pd: Product): void {
   if (isExclusiveContractKind(c.kind)) {
+    if (pd.status === 'sale') pd.wasRetail = true;
     pd.status = 'contract';
     pd.retailHold = false;
   } else {
@@ -38,7 +39,10 @@ export function unbindProduct(S: GameState, c: ActiveContract, prod: Product): v
   }
   prod.contractId = undefined;
   if (prod.status === 'contract') {
-    const custom = isExclusiveContractKind(c.kind);
+    // T-28: a commercial chip that was on the shelf before the exclusive deal goes back to retail;
+    // only a chip developed for this client stays off the shelf.
+    const custom = isExclusiveContractKind(c.kind) && !prod.wasRetail;
+    prod.wasRetail = undefined;
     prod.status = custom ? 'disc' : 'sale';
     prod.noSaleDays = 0;
     if (custom && prod.stock > 0) prod.retailHold = true;
@@ -81,15 +85,28 @@ export function eligibleSwapProducts(S: GameState, c: ActiveContract): Product[]
   });
 }
 
-export function canSwapContractChip(S: GameState, c: ActiveContract, productId: number): { ok: boolean; reason?: string } {
+/**
+ * T-28 (audit 058 #2): price factor of a swap. 1 before the first delivery or for a same-or-better chip.
+ * A slower chip that still meets the spec is allowed, but the client re-prices the deal by (perf ratio)², floor 25 %,
+ * so trading the winning chip for a cheap one never raises the margin (dealer bot).
+ */
+export function swapPriceFactor(S: GameState, c: ActiveContract, next: Product): number {
+  if ((c.unitsDelivered || 0) < 0.5 || sameOrBetterChip(S, c, next)) return 1;
+  const cur = c.productId !== undefined ? S.products.find((p) => p.id === c.productId) : undefined;
+  if (!cur) return 1;
+  const yf = gameYf(S);
+  const w = waferSize(S);
+  const r = evalDesign(next.spec, yf, w).perf / Math.max(1e-9, evalDesign(cur.spec, yf, w).perf);
+  return Math.max(0.25, Math.min(1, r * r));
+}
+
+export function canSwapContractChip(S: GameState, c: ActiveContract, productId: number): { ok: boolean; reason?: string; factor?: number } {
   if (c.status !== 'active') return { ok: false, reason: 'notFound' };
   const pd = S.products.find((p) => p.id === productId);
   if (!pd) return { ok: false, reason: 'badTarget' };
-  if (c.productId === productId) return { ok: true };
+  if (c.productId === productId) return { ok: true, factor: 1 };
   if (!eligibleSwapProducts(S, c).some((x) => x.id === productId)) return { ok: false, reason: 'badTarget' };
-  if ((c.unitsDelivered || 0) < 0.5) return { ok: true };
-  if (sameOrBetterChip(S, c, pd)) return { ok: true };
-  return { ok: false, reason: 'worseSpec' };
+  return { ok: true, factor: swapPriceFactor(S, c, pd) };
 }
 
 export function swapContractChip(S: GameState, cid: number, productId: number): { ok: boolean; reason?: string } {
@@ -100,6 +117,8 @@ export function swapContractChip(S: GameState, cid: number, productId: number): 
   if (c.productId === productId) return { ok: true };
   const next = S.products.find((p) => p.id === productId);
   if (!next) return { ok: false, reason: 'badTarget' };
+  const f = allowed.factor ?? 1;
+  if (f < 1) c.unitPrice = Math.round(c.unitPrice * f * 100) / 100;
   if (c.productId !== undefined) {
     const prev = S.products.find((p) => p.id === c.productId);
     if (prev) unbindProduct(S, c, prev);
