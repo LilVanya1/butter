@@ -17,14 +17,14 @@ import { checkState } from '../deep/invariants';
 import type { GameState, Product } from '../../src/types/state';
 import type { Tender } from '../../src/types/contracts';
 
-export function ffYear(S: GameState, y: number) {
+function ffYear(S: GameState, y: number) {
   while (1971 + Math.floor(S.day / 365) < y && !S.gameOver) {
     if (S.company.cash < 80_000_000) S.company.cash = 200_000_000;
     step(S, 30);
   }
 }
 
-export function inject(S: GameState, patch: Partial<Tender> & Pick<Tender, 'id' | 'clientId' | 'kind' | 'titleRu' | 'titleEn' | 'req' | 'unitsTotal'>): Tender {
+function inject(S: GameState, patch: Partial<Tender> & Pick<Tender, 'id' | 'clientId' | 'kind' | 'titleRu' | 'titleEn' | 'req' | 'unitsTotal'>): Tender {
   const cs = initContracts(S);
   const cl = ensureClient(S, patch.clientId);
   const t: Tender = {
@@ -36,7 +36,7 @@ export function inject(S: GameState, patch: Partial<Tender> & Pick<Tender, 'id' 
   return t;
 }
 
-export function primed(seed = 117): GameState {
+function primed(seed = 117): GameState {
   const S = newGame({ difficulty: 'easy', seed, histRivals: true, name: 'AuditCo', founder: 'F' });
   S.company.cash = 500_000_000;
   S.fab.lines = 24;
@@ -47,7 +47,7 @@ export function primed(seed = 117): GameState {
   return S;
 }
 
-export function release(S: GameState, name: string, freq: number, area = 30, node = '3um', trans = 'HMOS'): Product {
+function release(S: GameState, name: string, freq: number, area = 30, node = '3um', trans = 'HMOS'): Product {
   const spec = { ...defaultSpec(S), name, node, trans, pkg: 'DIP', freq, area };
   expect(dispatch(S, { t: 'design', spec }).ok).toBe(true);
   const pr = S.projects[S.projects.length - 1];
