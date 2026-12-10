@@ -130,6 +130,8 @@ console.log('Research 0.0.3b: soft years, engineers, licences');
   const cash0 = S.company.cash; CT.step(S, 30);
   check('salaries and materials are paid daily', S.company.cash < cash0 && job.matSpent > 0, CT.fmtMoney(cash0 - S.company.cash) + ' / 30 d');
   check('queue + cancel + priority commands', CT.dispatch(S, { t: 'rqueue', cat: 'trans', id: 'NMOS' }).ok && S.rnd!.queue.length === 1 && CT.dispatch(S, { t: 'rcancel', cat: 'node', id: '6um' }).ok && !S.researching.length);
+  // T-28 budget guard: the queue starts a topic only with its cost + 3 months of expenses in the bank (NMOS in 1971 is 3 years early)
+  S.company.cash = 500e6;
   CT.step(S, 1);
   check('queued topic auto-starts', S.researching.some((j) => j.id === 'NMOS') && !S.rnd!.queue.length);
   // licence: a late follower buys a shipping technology
@@ -196,10 +198,15 @@ console.log('Achievements (0.0.4b, humor removed)');
 //    2) user satisfaction / word of mouth (±12 % chip demand, ±0.5 brand a month): the strong bot sells good-value chips
 //       (satisfaction ≈ 65–90) and gains brand and demand → normal 4,887,443, easy 5,454,423, hard 4,146,699; naive
 //       sells overpriced obsolete chips (satisfaction < 50) and still goes bankrupt (2454 → 2610).
+//    3) T-28 audit 058 fixes A1–B11: OEM contracts leave the 25 % retail floor (A3), contracts behind schedule get lines
+//       first (A5), the win threshold is the best rival + 0.005 instead of ≤ 0.99 (B7), two cheap on-time process techs
+//       in 1971/1973 that the bots research (B10), the auto-hiring budget guard (B11). The strong bot keeps more retail
+//       and loses fewer late-delivery penalties → normal 5,580,192, easy 6,855,174, hard 4,847,825; naive still goes
+//       bankrupt (2610 → 1373: it now loses the tenders it used to win at 0.99).
 console.log('Full games to 2030 (expected 0.0.4b audit calibrated scores)');
 const games: [Diff, number, BotMode, string, number][] = quick
-  ? [['normal', 12345, 'bot', 'end', 4887443]]
-  : [['normal', 12345, 'bot', 'end', 4887443], ['easy', 7, 'bot', 'end', 5454423], ['hard', 2026, 'bot', 'end', 4146699], ['normal', 7, 'naive', 'bankrupt', 2610]];
+  ? [['normal', 12345, 'bot', 'end', 5580192]]
+  : [['normal', 12345, 'bot', 'end', 5580192], ['easy', 7, 'bot', 'end', 6855174], ['hard', 2026, 'bot', 'end', 4847825], ['normal', 7, 'naive', 'bankrupt', 1373]];
 let normalGame: GameState | null = null;
 for (const [d, seed, mode, reason, score] of games) {
   const r = play(d, seed, mode);
