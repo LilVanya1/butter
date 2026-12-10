@@ -2,6 +2,8 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
+    // full-game sims run several game years per test; coverage instrumentation makes them 2-3x slower
+    testTimeout: 30000,
     include: ['tests/unit/**/*.test.ts', 'tests/ui/**/*.test.tsx', 'tests/deep/**/*.test.ts'],
     setupFiles: ['tests/ui/setup.ts'],
     coverage: {
