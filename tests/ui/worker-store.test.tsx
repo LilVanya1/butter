@@ -120,7 +120,11 @@ describe('worker-engine bridge and Zustand store', () => {
 
     store.bootGame(capturedShell, S, bumpFn);
     expect(capturedShell.screen).toBe('game');
-    expect(capturedShell.paused).toBe(false);
+    // T-28 (audit 058 #16): a new or loaded game starts paused at 1× with a hint
+    expect(capturedShell.paused).toBe(true);
+    expect(capturedShell.speedIdx).toBe(0);
+    expect(capturedShell.toasts.some((x) => /паузе|paused/.test(x.text))).toBe(true);
+    capturedShell.paused = false;
 
     store.applyEvents(capturedShell, [{ type: 'regulator', id: 'patent' }], bumpFn);
     expect(capturedShell.paused).toBe(true);

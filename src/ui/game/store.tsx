@@ -244,8 +244,9 @@ export function bootGame(g: Shell, S: GameState, bump: () => void) {
   g.draft = null;
   g.tenderReq = null;
   g.tab = 'overview';
-  g.paused = false;
-  g.speedIdx = 1;
+  // T-28 (audit 058 #16): a new or loaded game starts paused at 1× — the player looks around first
+  g.paused = true;
+  g.speedIdx = 0;
   g.screen = 'game';
   g.modal = null;
   g.cashAlert = null;
@@ -256,6 +257,7 @@ export function bootGame(g: Shell, S: GameState, bump: () => void) {
   g.achSeen = Object.keys(S.fun?.ach || {}).length;
   if (S.reg?.active) g.paused = true;
   if (S._legacy) pushToast(g, t('legacySave', { v: S._legacy }), 'warn');
+  if (!S.gameOver) pushToast(g, t('startPaused'), 'info');
   if (S.gameOver && !S.endless) {
     g.paused = true;
     g.modal = 'over';

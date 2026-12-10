@@ -46,10 +46,14 @@ test('worker mode, all 10 tabs (ru/en), research, design, charts, and responsive
   const mode = await page.evaluate(() => (window as unknown as { __ctTest: CtTestBridge }).__ctTest.mode());
   expect(mode).toBe('worker');
 
+  // audit 058 #16: a new game starts paused at 1× — the clock does not move by itself
+  await expect(page.getByTestId('btn-pause')).toHaveClass(/primary/);
+  const d00 = await date(page);
+  await page.waitForTimeout(1200);
+  expect(await date(page)).toBe(d00);
   const d0 = await date(page);
   await page.evaluate(() => (window as unknown as { __ctTest: CtTestBridge }).__ctTest.step(10));
   expect(await date(page)).not.toBe(d0);
-  await page.getByTestId('btn-pause').click();
   await expect(page.getByTestId('achievements')).toBeVisible();
 
   // Design CPU + verify cooling selector changes heat/cooler TCO/recommended price, socket/chipset work, launch starter CPU
@@ -336,4 +340,29 @@ test('reused custom chip: line stepper round-trips after a tick; swap keeps pins
     }
   }
   expect(errors).toEqual([]);
+});
+
+test('audit 058 #16: the tender window closes with Esc and with a click outside', async ({ page }) => {
+  await page.goto(HTML_TEST);
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await page.getByTestId('menu-new').click();
+  await page.getByTestId('new-start').click();
+  await expect(page.locator('header')).toContainText('1971');
+  await page.evaluate(() => (window as unknown as { __ctTest: CtTestBridge }).__ctTest.step(120));
+  await page.getByTestId('tab-contracts').click();
+  const open = page.locator('[data-testid^="bid-open-"]').first();
+  await expect(open).toBeVisible();
+  await open.click();
+  await expect(page.getByTestId('contract-modal')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('contract-modal')).toHaveCount(0);
+  await open.click();
+  await expect(page.getByTestId('contract-modal')).toBeVisible();
+  await page.getByTestId('contract-modal').click({ position: { x: 5, y: 5 } });
+  await expect(page.getByTestId('contract-modal')).toHaveCount(0);
+  // a click inside the card keeps it open
+  await open.click();
+  await page.getByTestId('bid-rival-list').click();
+  await expect(page.getByTestId('contract-modal')).toBeVisible();
 });

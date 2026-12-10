@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { getLang } from '../../i18n/lang';
 import { t } from '../../i18n/t';
 import {
@@ -81,8 +81,19 @@ export function ContractNegotiateModal({
   const cap = specEval ? tenderCapacity(liveS, tender.unitsTotal, tender.durationDays, specEval) : null;
   const title = lang === 'ru' ? tender.titleRu : tender.titleEn;
 
+  // T-28 (audit 058 #16): Esc or a click on the backdrop closes the window, as the hotkey hint promises
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopImmediatePropagation(); onClose(); } };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [onClose]);
+
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/55 p-3" data-testid="contract-modal">
+    <div
+      className="fixed inset-0 z-40 flex items-center justify-center bg-black/55 p-3"
+      data-testid="contract-modal"
+      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
+    >
       <div className="card w-full max-w-[560px] border-accent">
         <h3 className="m-0 mb-3 text-[16px] font-semibold text-accent">{t('ct_negTitle', { title })}</h3>
         <div className="flex flex-col gap-2 text-xs">
