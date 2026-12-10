@@ -108,20 +108,21 @@ describe('ContractsTab & Negotiation Modal UI integration', () => {
     bridge.dispatch({ t: 'design', spec });
     while ((bridge.state()?.projects.length || 0) > 0) await bridge.step(5);
 
-    // Ensure two fixed OEM tenders are open
+    // Ensure two fixed OEM tenders are open. T-28 (audit 058 #9): 20k units, not 1M — a 1972 die yields ~4 good
+    // chips per line a day, so 1M units would need ~350 lines and the bid is now refused as beyond capacity.
     const { initContracts } = await import('../../src/sim');
     const cs = initContracts(S);
     cs.tenders.push(
       {
         id: 7701, clientId: 'oem_pc', clientName: 'Global OEM', kind: 'fixed',
         titleRu: 'OEM-1', titleEn: 'OEM-1', descRu: 'd', descEn: 'd',
-        yearOpen: 1972, openDay: S.day, expiresDay: S.day + 400, devDays: 300, durationDays: 700, unitsTotal: 1_000_000,
+        yearOpen: 1972, openDay: S.day, expiresDay: S.day + 400, devDays: 300, durationDays: 700, unitsTotal: 20_000,
         req: { minPerf: 0.2, maxPower: 5, maxTemp: 82, maxPrice: 80, pkgClass: 'compact' }, maxNreShare: 0, status: 'open',
       },
       {
         id: 7702, clientId: 'industrial', clientName: 'OmniControl', kind: 'fixed',
         titleRu: 'OEM-2', titleEn: 'OEM-2', descRu: 'd', descEn: 'd',
-        yearOpen: 1972, openDay: S.day, expiresDay: S.day + 400, devDays: 300, durationDays: 700, unitsTotal: 1_000_000,
+        yearOpen: 1972, openDay: S.day, expiresDay: S.day + 400, devDays: 300, durationDays: 700, unitsTotal: 20_000,
         req: { minPerf: 0.2, maxPower: 5, maxTemp: 82, maxPrice: 80, pkgClass: 'compact' }, maxNreShare: 0, status: 'open',
       },
     );

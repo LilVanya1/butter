@@ -6,6 +6,7 @@ import { WAFERS_PER_LINE_MONTH } from '../../data/economy';
 import type { ActiveContract } from '../../types/contracts';
 import type { GameState, Product } from '../../types/state';
 import { effectiveFoundryLines } from '../foundry/actions';
+import { lineCost } from '../economy/fab';
 
 export type AllocRef = { kind: 'product' | 'contract'; id: number };
 
@@ -106,4 +107,45 @@ export function contractLineInfo(S: GameState, c: ActiveContract): ContractLineI
   // Far ahead of schedule the allocator lets the contract coast; that is not a shortage.
   const under = supply < productQuota * 0.95 && p.stock < productQuota * 30 && ahead < AHEAD_SLACK_DAYS;
   return { quota, productQuota, perLine, needed, supply, under, ahead };
+}
+
+/** A contract may need at most this many times the lines the company could run after spending all its cash on new lines. */
+export const CAPACITY_BLOCK_MULT = 1.5;
+
+export interface TenderCapacity {
+  /** Units per day the contract asks for. */
+  quota: number;
+  /** Good dies per line per day for the bid chip. */
+  perLine: number;
+  /** Lines this contract alone needs. */
+  linesNeeded: number;
+  /** Lines all running contracts already need. */
+  committed: number;
+  /** Lines the company can run (own fab or foundry quota). */
+  pool: number;
+  /** Lines the company could run after spending all its cash on new lines. */
+  reach: number;
+  /** Units per day the uncommitted lines can make of this chip. */
+  freeUnits: number;
+  /** 'ok' fits the free lines; 'warn' needs more lines than are free; 'block' needs over CAPACITY_BLOCK_MULT× the reach. */
+  level: 'ok' | 'warn' | 'block';
+}
+
+/** T-28 (audit 058 #9): what a tender needs per day against the lines the company can run. */
+export function tenderCapacity(S: GameState, unitsTotal: number, durationDays: number, chip: { dpw: number; yield: number }): TenderCapacity {
+  const quota = unitsTotal / Math.max(1, durationDays);
+  const perLine = (WAFERS_PER_LINE_MONTH / 30) * Math.max(0, chip.dpw || 0) * Math.max(0, chip.yield || 0);
+  const linesNeeded = perLine > 0 ? quota / perLine : Number.POSITIVE_INFINITY;
+  let committed = 0;
+  for (const c of activeContracts(S)) {
+    const p = c.productId !== undefined ? S.products.find((x) => x.id === c.productId) : undefined;
+    const pl = p ? perLineGood(p) : 0;
+    if (pl > 0) committed += contractQuota(c) / pl;
+  }
+  const pool = linePool(S);
+  const free = Math.max(0, pool - committed);
+  const lc = lineCost(S);
+  const reach = pool + (lc > 0 ? Math.floor(Math.max(0, S.company.cash) / lc) : 0);
+  const level = linesNeeded + committed > Math.max(1, reach) * CAPACITY_BLOCK_MULT ? 'block' : linesNeeded > free ? 'warn' : 'ok';
+  return { quota, perLine, linesNeeded, committed, pool, reach, freeUnits: free * perLine, level };
 }

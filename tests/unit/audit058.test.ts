@@ -4,6 +4,7 @@ import { dispatch } from '../../src/sim/commands';
 import { canSwapContractChip } from '../../src/sim/contracts/bind';
 import { ensureClient, initContracts } from '../../src/sim/contracts/init';
 import { defaultSpec } from '../../src/sim/design/defaults';
+import { perLineGood, tenderCapacity } from '../../src/sim/production/alloc';
 import { newGame } from '../../src/sim/tick/new-game';
 import { step } from '../../src/sim/tick/day';
 import { checkState } from '../deep/invariants';
@@ -94,7 +95,8 @@ describe('audit 058 #3: a serial OEM deal must not starve retail into auto-retir
     const tn = inject(S, {
       id: 77002, clientId: 'compaq', kind: 'fixed', titleRu: 'OEM', titleEn: 'OEM',
       req: { minPerf: chip.perf * 0.5, maxPower: 50, maxTemp: 120, maxPrice: chip.unitCost * 3, pkgClass: 'any' },
-      unitsTotal: 50_000_000, durationDays: 1500, maxNreShare: 0,
+      // over the whole fab (a 'warn' bid, B9) so the contract alone would eat every die without the retail floor
+      unitsTotal: Math.round(perLineGood(chip) * S.fab.lines * 1.5 * 1500), durationDays: 1500, maxNreShare: 0,
     });
     ensureClient(S, 'compaq').rep = 90;
     const bid = dispatch(S, { t: 'bidContract', bid: { tenderId: tn.id, targetType: 'product', targetId: chip.id, unitPrice: chip.unitCost * 2.5, nreShare: 0, strictSla: false } });
@@ -252,5 +254,33 @@ describe('audit 058 #8: a «draft» bid never clones a running project', () => {
     expect(S.projects.length).toBe(n0);
     const c = S.contracts!.active.find((x) => x.id === (r as { contractId: number }).contractId)!;
     expect(c.projectId).toBe(proj.id);
+  });
+});
+
+describe('audit 058 #9: no contract far beyond fab capacity', () => {
+  const mk = (S: GameState, id: number, units: number) =>
+    inject(S, {
+      id, clientId: 'automotors', kind: 'semi_custom', titleRu: 'T', titleEn: 'T',
+      req: { minPerf: 0.05, maxPower: 50, maxTemp: 120, maxPrice: 200, pkgClass: 'any' },
+      unitsTotal: units, devDays: 2000, durationDays: 300,
+    });
+  it('measures need against the line pool and refuses a contract the company could not staff even with all its cash', () => {
+    const S = primed();
+    const chip = release(S, 'KZ-9', 4);
+    S.company.cash = 0; // reach = the fab itself
+    ensureClient(S, 'automotors').rep = 90;
+    const perLine = perLineGood(chip);
+    const big = mk(S, 77009, Math.round(perLine * S.fab.lines * 2.5 * 300));
+    const cap = tenderCapacity(S, big.unitsTotal, big.durationDays, chip);
+    expect(cap.level).toBe('block');
+    expect(cap.linesNeeded).toBeCloseTo(S.fab.lines * 2.5, 0);
+    const r = dispatch(S, { t: 'bidContract', bid: { tenderId: big.id, targetType: 'product', targetId: chip.id, unitPrice: 150, nreShare: 0, strictSla: false } });
+    expect(r).toMatchObject({ ok: false, reason: 'capacity' });
+    expect(big.status).toBe('open');
+    // a fifth over the fab: allowed, flagged as a warning
+    const mid = mk(S, 77010, Math.round(perLine * S.fab.lines * 1.2 * 300));
+    expect(tenderCapacity(S, mid.unitsTotal, mid.durationDays, chip).level).toBe('warn');
+    const small = mk(S, 77011, Math.round(perLine * 2 * 300));
+    expect(tenderCapacity(S, small.unitsTotal, small.durationDays, chip).level).toBe('ok');
   });
 });

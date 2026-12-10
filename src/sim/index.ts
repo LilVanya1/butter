@@ -40,7 +40,8 @@ export { priceBand, bidBand, snapBid, snapBidPrice, priceScoreOf, costPlusPrice,
 export { sameDesign, twinProject, eligibleProductsForTender, eligibleProjectsForTender, evaluateBid, isExclusiveContractKind, specFitsReq, pkgMatchesClass, rivalBenchmark } from './contracts/eval';
 export { isFormerCustomChip, formerCustomClient, eligibleSwapProducts, canSwapContractChip, swapContractChip, sameOrBetterChip, swapPriceFactor } from './contracts/bind';
 export { lineEconomics, type LineEcon } from './production/auto';
-export { linePool, reservedLines, maxLinesFor, lineBudget, perLineGood, contractQuota, contractLineInfo } from './production/alloc';
+export { linePool, reservedLines, maxLinesFor, lineBudget, perLineGood, contractQuota, contractLineInfo, tenderCapacity, CAPACITY_BLOCK_MULT } from './production/alloc';
+export type { TenderCapacity } from './production/alloc';
 export { bidContract, setContractLines, abandonContract } from './contracts/actions';
 export { ensureClient, initContracts } from './contracts/init';
 export { chipRadarAxes, type RadarAxes } from './market/axes';

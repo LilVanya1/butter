@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { getLang } from '../../i18n/lang';
 import { t } from '../../i18n/t';
 import {
-  contractPriceNow, costPlusFee, costPlusPrice, draftName, eligibleProductsForTender, smartDraft, bidBand, snapBidPrice, eligibleProjectsForTender, twinProject, evalDesign, evaluateBid, isExclusiveContractKind,
+  contractPriceNow, costPlusFee, costPlusPrice, draftName, eligibleProductsForTender, smartDraft, bidBand, snapBidPrice, eligibleProjectsForTender, twinProject, tenderCapacity, evalDesign, evaluateBid, isExclusiveContractKind,
   fmtMoney, fmtNum, fmtPerf, formerCustomClient, gameYf, isFormerCustomChip, pkgMatchesClass, planDesign, specFitsReq, waferSize,
 } from '../../sim';
 import type { ContractBidInput, Tender } from '../../types/contracts';
@@ -77,6 +77,7 @@ export function ContractNegotiateModal({
   };
   const twin = targetType === 'new' ? twinProject(liveS, tender, draft) : undefined;
   const res = activeSpec && specEval ? evaluateBid(liveS, tender, activeSpec, specEval, bid) : null;
+  const cap = specEval ? tenderCapacity(liveS, tender.unitsTotal, tender.durationDays, specEval) : null;
   const title = lang === 'ru' ? tender.titleRu : tender.titleEn;
 
   return (
@@ -210,6 +211,12 @@ export function ContractNegotiateModal({
                     <div className="num text-[11px] mt-1.5 text-ink2" data-testid="bid-economics">
                       {t('ct_bidEcon', { cost: fmtMoney(specEval.unitCost), m: Math.round((m / Math.max(0.01, avg)) * 100), rev: fmtMoney(avg * tender.unitsTotal), pr: fmtMoney(m * tender.unitsTotal - dev), u: fmtNum(tender.unitsTotal / Math.max(1, tender.durationDays)) })}
                     </div>
+                    {cap ? (
+                      <div className={'num text-[11px] mt-0.5 ' + (cap.level === 'ok' ? 'text-ink2' : 'text-bad font-semibold')} data-testid="bid-capacity" data-level={cap.level}>
+                        {cap.level === 'ok' ? '' : '! '}
+                        {t(cap.level === 'ok' ? 'ct_capOk' : cap.level === 'warn' ? 'ct_capWarn' : 'ct_capBlock', { q: fmtNum(cap.quota), l: cap.linesNeeded.toFixed(1), f: Math.max(0, cap.pool - cap.committed).toFixed(1), p: cap.pool, r: cap.reach, fu: fmtNum(cap.freeUnits) })}
+                      </div>
+                    ) : null}
                     {targetType === 'new' ? (
                       <div className={'num text-[11px] mt-0.5 ' + (twin ? 'text-muted' : 'text-warn')} data-testid="bid-new-project">
                         {twin ? t('ct_twinProject', { name: twin.name }) : t('ct_newProject', { rd: fmtMoney(specEval.rdCost), d: specEval.rdDays, nre: fmtMoney(specEval.rdCost * Math.min(nreShare, tender.maxNreShare)) })}
@@ -241,7 +248,7 @@ export function ContractNegotiateModal({
           <button
             className="btn primary"
             data-testid="bid-submit"
-            disabled={!res || !res.fits.ok || res.repBlocked}
+            disabled={!res || !res.fits.ok || res.repBlocked || cap?.level === 'block'}
             onClick={() => {
               const r = dispatch(liveS, { t: 'bidContract', bid });
               if (!r.ok) fail(sh, r, bump);

@@ -1,3 +1,4 @@
+import { tenderCapacity } from '../production/alloc';
 import { clampLines } from '../production/alloc';
 import { CONTRACT_ARCHIVE_LIMIT } from '../../data/contracts';
 import type { ActiveContract, ContractBidInput } from '../../types/contracts';
@@ -140,6 +141,8 @@ export function bidContract(S: GameState, bid: ContractBidInput): { ok: boolean;
   const scored = evaluateBid(S, tender, spec, evalRes, bid);
   if (scored.repBlocked) return { ok: false, reason: 'clientRep' };
   if (!scored.fits.ok) return { ok: false, reason: scored.fits.reasons[0] };
+  // T-28 (audit 058 #9): a contract the company could not make even on twice its lines is refused before the award.
+  if (tenderCapacity(S, tender.unitsTotal, tender.durationDays, evalRes).level === 'block') return { ok: false, reason: 'capacity' };
 
   if (!scored.wins) {
     tender.status = 'awarded_rival';
