@@ -7,7 +7,7 @@ import { clamp } from '../math';
 import { planDesign, startDesign } from '../projects/actions';
 import { news } from '../tick/news';
 import { fmtMoney, fmtNum } from '../format';
-import { eligibleProductsForTender, eligibleProjectsForTender, evaluateBid, isExclusiveContractKind, resolveBidTargetEval } from './eval';
+import { eligibleProductsForTender, eligibleProjectsForTender, evaluateBid, isExclusiveContractKind, resolveBidTargetEval, twinProject } from './eval';
 import { ensureClient, initContracts, nextContractId } from './init';
 import { attachProduct, swapContractChip } from './bind';
 import { costPlusPrice, snapBid } from './pricing';
@@ -124,6 +124,11 @@ export function bidContract(S: GameState, bid: ContractBidInput): { ok: boolean;
     return { ok: false, reason: 'badTarget' };
   }
 
+  // T-28 (audit 058 #8): a «draft» bid whose design is already a running project binds that project, no clone.
+  if (bid.targetType === 'new' && bid.spec) {
+    const twin = twinProject(S, tender, bid.spec);
+    if (twin) bid = { ...bid, targetType: 'project', targetId: twin.id, spec: undefined };
+  }
   let spec = resolveBidTargetEval(S, bid).spec;
   let evalRes = resolveBidTargetEval(S, bid).evalRes;
   if (bid.targetType === 'new' && bid.spec) {

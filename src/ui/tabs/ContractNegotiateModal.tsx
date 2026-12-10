@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { getLang } from '../../i18n/lang';
 import { t } from '../../i18n/t';
 import {
-  contractPriceNow, costPlusFee, costPlusPrice, draftName, eligibleProductsForTender, smartDraft, bidBand, snapBidPrice, eligibleProjectsForTender, evalDesign, evaluateBid, isExclusiveContractKind,
+  contractPriceNow, costPlusFee, costPlusPrice, draftName, eligibleProductsForTender, smartDraft, bidBand, snapBidPrice, eligibleProjectsForTender, twinProject, evalDesign, evaluateBid, isExclusiveContractKind,
   fmtMoney, fmtNum, fmtPerf, formerCustomClient, gameYf, isFormerCustomChip, pkgMatchesClass, planDesign, specFitsReq, waferSize,
 } from '../../sim';
 import type { ContractBidInput, Tender } from '../../types/contracts';
@@ -75,6 +75,7 @@ export function ContractNegotiateModal({
     nreShare: targetType === 'product' ? 0 : nreShare,
     strictSla,
   };
+  const twin = targetType === 'new' ? twinProject(liveS, tender, draft) : undefined;
   const res = activeSpec && specEval ? evaluateBid(liveS, tender, activeSpec, specEval, bid) : null;
   const title = lang === 'ru' ? tender.titleRu : tender.titleEn;
 
@@ -202,10 +203,19 @@ export function ContractNegotiateModal({
                 // Average price over the deal after the yearly price-down; cost-plus screening is a pass-through cost.
                 const avg = tender.kind === 'cost_plus' ? price : contractPriceNow({ kind: tender.kind, unitPrice: price, priceDown: tender.priceDown, devDeadlineDay: 0 } as never, specEval.unitCost, tender.durationDays / 2);
                 const m = avg - specEval.unitCost - (tender.kind === 'cost_plus' ? tender.qualCost || 0 : 0);
+                // T-28 (audit 058 #8): a draft bid starts a whole project; its R&D (minus the client's NRE) is in the profit.
+                const dev = targetType === 'new' && !twin ? Math.max(0, specEval.rdCost * (1 - Math.min(nreShare, tender.maxNreShare))) : 0;
                 return (
-                  <div className="num text-[11px] mt-1.5 text-ink2" data-testid="bid-economics">
-                    {t('ct_bidEcon', { cost: fmtMoney(specEval.unitCost), m: Math.round((m / Math.max(0.01, avg)) * 100), rev: fmtMoney(avg * tender.unitsTotal), pr: fmtMoney(m * tender.unitsTotal), u: fmtNum(tender.unitsTotal / Math.max(1, tender.durationDays)) })}
-                  </div>
+                  <>
+                    <div className="num text-[11px] mt-1.5 text-ink2" data-testid="bid-economics">
+                      {t('ct_bidEcon', { cost: fmtMoney(specEval.unitCost), m: Math.round((m / Math.max(0.01, avg)) * 100), rev: fmtMoney(avg * tender.unitsTotal), pr: fmtMoney(m * tender.unitsTotal - dev), u: fmtNum(tender.unitsTotal / Math.max(1, tender.durationDays)) })}
+                    </div>
+                    {targetType === 'new' ? (
+                      <div className={'num text-[11px] mt-0.5 ' + (twin ? 'text-muted' : 'text-warn')} data-testid="bid-new-project">
+                        {twin ? t('ct_twinProject', { name: twin.name }) : t('ct_newProject', { rd: fmtMoney(specEval.rdCost), d: specEval.rdDays, nre: fmtMoney(specEval.rdCost * Math.min(nreShare, tender.maxNreShare)) })}
+                      </div>
+                    ) : null}
+                  </>
                 );
               })() : null}
               <div className="text-[11px] text-muted mt-0.5" data-testid="bid-rival-list">

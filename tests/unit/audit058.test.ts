@@ -232,3 +232,25 @@ describe('audit 058 #7: a tender is won only by beating the best rival', () => {
     expect(atFloor.wins).toBe(atFloor.score >= top + 0.005);
   });
 });
+
+describe('audit 058 #8: a «draft» bid never clones a running project', () => {
+  it('binds the running project with the same design instead of starting a second one', () => {
+    const S = primed();
+    const spec = { ...defaultSpec(S), name: 'KZ-8', node: '3um', trans: 'HMOS', pkg: 'DIP', freq: 4, area: 28 };
+    expect(dispatch(S, { t: 'design', spec: { ...spec } }).ok).toBe(true);
+    const proj = S.projects[S.projects.length - 1];
+    const n0 = S.projects.length;
+    const tn = inject(S, {
+      id: 77008, clientId: 'automotors', kind: 'semi_custom', titleRu: 'T', titleEn: 'T',
+      req: { minPerf: 0.05, maxPower: 50, maxTemp: 120, maxPrice: 200, pkgClass: 'any' },
+      unitsTotal: 50_000, devDays: 2000, durationDays: 700,
+    });
+    ensureClient(S, 'automotors').rep = 90;
+    // the Design tab keeps the launched spec as the next draft, with the name cleared
+    const r = dispatch(S, { t: 'bidContract', bid: { tenderId: tn.id, targetType: 'new', spec: { ...spec, name: '' }, unitPrice: 150, nreShare: 0.2, strictSla: true } });
+    expect(r).toMatchObject({ ok: true, won: true });
+    expect(S.projects.length).toBe(n0);
+    const c = S.contracts!.active.find((x) => x.id === (r as { contractId: number }).contractId)!;
+    expect(c.projectId).toBe(proj.id);
+  });
+});

@@ -35,6 +35,19 @@ export function eligibleProjectsForTender(S: GameState, tender: Tender): Project
   });
 }
 
+const SPEC_KEYS = ['node', 'trans', 'pkg', 'area', 'cores', 'l1', 'l2', 'l3', 'smt', 'isa', 'pipe', 'fpu', 'igpu', 'hbm', 'npu', 'base'] as const;
+
+/** T-28 (audit 058 #8): same chip design (name and cosmetic fields aside). */
+export function sameDesign(a: DesignSpec, b: DesignSpec): boolean {
+  if (Math.abs(a.freq - b.freq) > 1e-6 * Math.max(1, a.freq)) return false;
+  return SPEC_KEYS.every((k) => (a[k] ?? null) === (b[k] ?? null) || (!a[k] && !b[k]));
+}
+
+/** A running project with the very design a «draft» bid would start again: the bid reuses it instead of cloning it. */
+export function twinProject(S: GameState, tender: Tender, spec: DesignSpec): Project | undefined {
+  return eligibleProjectsForTender(S, tender).find((pr) => sameDesign(pr.spec, spec));
+}
+
 export function pkgMatchesClass(pkgId: string, cls?: PkgClass): boolean {
   if (!cls || cls === 'any') return true;
   if (cls === 'compact') return pkgId === 'DIP' || pkgId === 'PLCC' || pkgId === 'BGA';

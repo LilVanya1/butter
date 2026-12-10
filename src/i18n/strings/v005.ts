@@ -25,6 +25,8 @@ export const V005_STRINGS = {
   "p_sold": ["Продано","Sold"],
   "p_segTip": ["Доля продаж по сегментам","Sales share by segment"],
   "p_linesAuto": ["факт {e}","actual {e}"],
+  "ct_newProject": ["Заявка запустит новый проект: разработка {rd}, {d} дн.; заказчик оплатит NRE {nre}. Прибыль выше — уже за вычетом разработки.","The bid starts a new project: R&D {rd}, {d} days; the client pays {nre} NRE. The profit above already subtracts the R&D."],
+  "ct_twinProject": ["Такой чип уже разрабатывается ({name}) — заявка привяжет этот проект, второй не запустится.","This chip is already in development ({name}) — the bid binds that project, no second one starts."],
   "d_smart": ["Подобрать под эпоху","Tune for the era"],
   "d_smartTip": ["Перебирает площадь, кэш, ядра и частоту на ваших технологиях и выбирает чип с лучшим соотношением скорости к выпуску (против передового чипа на дату выпуска) и себестоимости, в пределах бюджета компании. Если открыто ТЗ тендера — только подходящие под него.","Searches area, cache, cores and clock on your tech and picks the best speed at release (vs the leading chip on that date) per unit cost within the company's budget. With a tender spec open, only designs that meet it."],
   "d_reqCost": ["Себестоимость {c} ниже потолка цены {p}","Unit cost {c} under the price ceiling {p}"],

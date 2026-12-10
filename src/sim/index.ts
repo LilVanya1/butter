@@ -37,7 +37,7 @@ export { fmtMoney, fmtNum, fmtPerf, fmtFreq, fmtKB, fmtPct, toNominal } from './
 export { fmtDate, dateOf, gameYf, gameYear, yearFrac } from './calendar';
 export { clamp } from './math';
 export { priceBand, bidBand, snapBid, snapBidPrice, priceScoreOf, costPlusPrice, costPlusFee, contractPriceNow, tenderRef } from './contracts/pricing';
-export { eligibleProductsForTender, eligibleProjectsForTender, evaluateBid, isExclusiveContractKind, specFitsReq, pkgMatchesClass, rivalBenchmark } from './contracts/eval';
+export { sameDesign, twinProject, eligibleProductsForTender, eligibleProjectsForTender, evaluateBid, isExclusiveContractKind, specFitsReq, pkgMatchesClass, rivalBenchmark } from './contracts/eval';
 export { isFormerCustomChip, formerCustomClient, eligibleSwapProducts, canSwapContractChip, swapContractChip, sameOrBetterChip, swapPriceFactor } from './contracts/bind';
 export { lineEconomics, type LineEcon } from './production/auto';
 export { linePool, reservedLines, maxLinesFor, lineBudget, perLineGood, contractQuota, contractLineInfo } from './production/alloc';
