@@ -2,7 +2,7 @@ export { newGame } from './tick/new-game';
 export { step } from './tick/day';
 export { serialize, deserialize, SaveError } from './save/codec';
 export {
-  saveSlot, loadSlot, slotInfo, deleteSlot, exportSlot, importToSlot, clearAllSlots, loadSettings, saveSettings,
+  saveSlot, loadSlot, slotInfo, deleteSlot, exportSlot, importToSlot, clearAllSlots, loadSettings, saveSettings, autosave, isAutoSlot,
 } from './save/storage';
 export type { Settings, SlotInfo } from './save/storage';
 export { defaultSpec, bestTech, nodeAllowsCache } from './design/defaults';

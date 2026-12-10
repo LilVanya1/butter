@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { SAVE_FORMAT } from '../../src/data/meta';
 import { SaveError, deserialize, serialize } from '../../src/sim/save/codec';
 import {
-  clearAllSlots, deleteSlot, exportSlot, importToSlot, loadSettings, loadSlot, saveSettings, saveSlot, slotInfo,
+  autosave, clearAllSlots, deleteSlot, exportSlot, importToSlot, loadSettings, loadSlot, saveSettings, saveSlot, slotInfo,
 } from '../../src/sim/save/storage';
 import { step } from '../../src/sim/tick/day';
 import { newGame } from '../../src/sim/tick/new-game';
@@ -114,5 +114,31 @@ describe('save codec and localStorage storage', () => {
     expect(loadSettings()).toEqual({ lang: 'en', autosave: false, slot: 4, histRivals: false });
     ls.setItem('chipTycoon.settings', JSON.stringify({ lang: 'ru', autosave: true, slot: 1, histRivals: true, jokes: false }));
     expect(loadSettings()).toEqual({ lang: 'ru', autosave: true, slot: 1, histRivals: true });
+  });
+
+  it('T-28 audit 058 #1: autosave rotates through 101..103 and never touches manual slots', () => {
+    const ls = mockStorage();
+    (globalThis as { localStorage?: Storage }).localStorage = ls;
+    const S = newGame({ difficulty: 'normal', seed: 7, histRivals: false, name: 'Manual', founder: 'F' });
+    for (let i = 1; i <= 5; i++) saveSlot(S, i);
+    const manual = [1, 2, 3, 4, 5].map((i) => ls.getItem('chipTycoon.slot.' + i));
+    let clock = 1000;
+    const real = Date.now;
+    Date.now = () => clock;
+    try {
+      const used: number[] = [];
+      for (let k = 0; k < 7; k++) {
+        clock += 10;
+        S.day = 100 + k;
+        used.push(autosave(S));
+      }
+      expect(used).toEqual([101, 102, 103, 101, 102, 103, 101]);
+    } finally {
+      Date.now = real;
+    }
+    expect([1, 2, 3, 4, 5].map((i) => ls.getItem('chipTycoon.slot.' + i))).toEqual(manual);
+    expect(slotInfo(101)?.day).toBe(106);
+    clearAllSlots();
+    expect(slotInfo(101)).toBeNull();
   });
 });

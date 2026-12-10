@@ -1,4 +1,4 @@
-import { SAVE_SLOTS } from '../../data/meta';
+import { AUTO_SLOTS, SAVE_SLOTS } from '../../data/meta';
 import type { GameState } from '../../types/state';
 import type { Lang } from '../../types/ids';
 import { deserialize, serialize } from './codec';
@@ -79,6 +79,22 @@ export function importToSlot(slot: number, json: string): GameState {
 
 export function clearAllSlots(): void {
   for (let i = 1; i <= SAVE_SLOTS; i++) deleteSlot(i);
+  for (const a of AUTO_SLOTS) deleteSlot(a);
+}
+
+export const isAutoSlot = (slot: number): boolean => (AUTO_SLOTS as readonly number[]).includes(slot);
+
+/** T-28: autosave never writes a manual slot. It fills an empty autosave slot first, then overwrites the oldest one. */
+export function autosave(S: GameState): number {
+  let pick: number = AUTO_SLOTS[0];
+  let oldest = Infinity;
+  for (const a of AUTO_SLOTS) {
+    const s = slotInfo(a);
+    if (!s) { pick = a; break; }
+    const t = s.corrupt ? -1 : s.saved || 0;
+    if (t < oldest) { oldest = t; pick = a; }
+  }
+  return saveSlot(S, pick) ? pick : 0;
 }
 
 export function loadSettings(): Settings {

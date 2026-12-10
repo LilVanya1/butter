@@ -4,7 +4,7 @@ import { t } from '../../i18n/t';
 import { fmtDate, fmtMoney, slotInfo } from '../../sim';
 import { Icon } from '../chrome/Icons';
 import { Logo } from '../chrome/Logo';
-import { bootGame, latestSlot, safeLoad, useShell } from '../game/store';
+import { bootGame, latestSlot, safeLoad, slotLabel, useShell } from '../game/store';
 import { Dialogs } from './Dialogs';
 
 const ERAS: [number, string, string][] = [
@@ -35,7 +35,7 @@ export function MenuScreen() {
           <p className="text-ink2 text-[15px] m-0 mb-2">{t('menu_tagline')}</p>
           {latest && info && !('corrupt' in info && info.corrupt) ? (
             <div className="card mb-0 border-accent/60">
-              <div className="caps mb-1">{t('menu_lastSave')} · {latest}</div>
+              <div className="caps mb-1">{t('menu_lastSave')} · {slotLabel(latest)}</div>
               <div className="flex items-center gap-3">
                 <div className="min-w-0 flex-1">
                   <b className="text-[18px] block truncate">{info.name}</b>

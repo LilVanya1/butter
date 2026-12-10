@@ -1,9 +1,9 @@
-import { SAVE_SLOTS } from '../../data/meta';
+import { AUTO_SLOTS, SAVE_SLOTS } from '../../data/meta';
 import { t } from '../../i18n/t';
 import { clearAllSlots, deleteSlot, exportSlot, importToSlot, saveSlot, slotInfo } from '../../sim';
 import { fmtDate } from '../../sim/calendar';
 import { fmtMoney } from '../../sim/format';
-import { ask, bootGame, pushToast, safeLoad, type Shell } from '../game/store';
+import { ask, bootGame, pushToast, safeLoad, slotLabel, type Shell } from '../game/store';
 import { Box } from '../chrome/Modal';
 import { Icon } from '../chrome/Icons';
 
@@ -19,6 +19,8 @@ export function Saves({ sh, bump }: { sh: Shell; bump: () => void }) {
     >
       <h2 className="text-accent" data-testid="saves-dialog">{t('saveLoad')}</h2>
       {rows}
+      <div className="caps mt-3" data-testid="auto-slots">{t('autoSlotsHint')}</div>
+      {AUTO_SLOTS.map((a) => <Slot key={a} n={a} sh={sh} bump={bump} auto />)}
       <div className="flex gap-2 mt-3 items-center">
         <label className="btn">
           {t('import')}
@@ -58,7 +60,7 @@ export function Saves({ sh, bump }: { sh: Shell; bump: () => void }) {
   );
 }
 
-function Slot({ n, sh, bump }: { n: number; sh: Shell; bump: () => void }) {
+function Slot({ n, sh, bump, auto }: { n: number; sh: Shell; bump: () => void; auto?: boolean }) {
   const s = slotInfo(n);
   const info = !s ? (
     <span className="text-muted">{t('empty')}</span>
@@ -78,13 +80,13 @@ function Slot({ n, sh, bump }: { n: number; sh: Shell; bump: () => void }) {
     <div className="flex justify-between gap-2 py-2 border-b border-line flex-wrap">
       <div>
         <b>
-          {t('slot', { n })}
-          {sh.settings.slot === n ? ' ★' : ''}
+          {slotLabel(n)}
+          {!auto && sh.settings.slot === n ? ' ★' : ''}
         </b>
         <div>{info}</div>
       </div>
       <div className="flex gap-1 flex-wrap">
-        {sh.S ? (
+        {sh.S && !auto ? (
           <button
             className="btn primary"
             data-testid={'save-here-' + n}

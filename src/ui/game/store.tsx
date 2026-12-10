@@ -3,7 +3,8 @@ import { create } from 'zustand';
 import { setLang } from '../../i18n/lang';
 import { newsText, toastText } from '../../i18n/news';
 import { t } from '../../i18n/t';
-import { loadSettings, loadSlot, saveSettings, saveSlot, slotInfo, step, type Settings } from '../../sim';
+import { autosave, isAutoSlot, loadSettings, loadSlot, saveSettings, slotInfo, step, type Settings } from '../../sim';
+import { AUTO_SLOTS, SAVE_SLOTS } from '../../data/meta';
 import type { DifficultyId } from '../../types/ids';
 import type { DesignSpec } from '../../types/design';
 import type { GameState, Logo } from '../../types/state';
@@ -180,7 +181,8 @@ export function applyEvents(g: Shell, ev: SimEvent[], bump: () => void) {
       pushToast(g, t('toast_reg'), 'warn');
     }
     if (e.type === 'newYear' && g.settings.autosave && !S.gameOver) {
-      if (saveSlot(S, g.settings.slot)) pushToast(g, t('autosaved', { n: g.settings.slot }), 'muted');
+      const a = autosave(S);
+      if (a) pushToast(g, t('autosaved', { n: slotLabel(a) }), 'muted');
     }
     if (e.type === 'gameOver') {
       g.paused = true;
@@ -208,10 +210,13 @@ function pushLog(g: Shell, line: LogLine) {
 /** Text of a ticker line in the current language. */
 export const logText = (g: Shell, l: LogLine): string => (l.n && g.S ? newsText(g.S, l.n) : l.text);
 
+/** T-28: «Слот 2» for manual slots, «Автосейв 1» for the rotating autosave slots. */
+export const slotLabel = (n: number): string => (isAutoSlot(n) ? t('autoSlot', { n: n - AUTO_SLOTS[0] + 1 }) : t('slot', { n }));
+
 export function latestSlot(): number {
   let best = 0,
     bt = 0;
-  for (let i = 1; i <= 5; i++) {
+  for (const i of [...Array.from({ length: SAVE_SLOTS }, (_, k) => k + 1), ...AUTO_SLOTS]) {
     const s = slotInfo(i);
     if (s && !s.corrupt && !s.old && (s.saved || 0) > bt) {
       bt = s.saved || 0;

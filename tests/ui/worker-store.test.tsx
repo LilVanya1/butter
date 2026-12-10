@@ -127,8 +127,11 @@ describe('worker-engine bridge and Zustand store', () => {
 
     capturedShell.settings.autosave = true;
     capturedShell.settings.slot = 2;
+    localStorage.removeItem('chipTycoon.slot.2');
     store.applyEvents(capturedShell, [{ type: 'newYear', y: 1972 }], bumpFn);
-    expect(localStorage.getItem('chipTycoon.slot.2')).toBeTruthy();
+    // T-28 audit 058 #1: autosave goes to its own rotating slot, never the manual quick-save slot.
+    expect(localStorage.getItem('chipTycoon.slot.2')).toBeNull();
+    expect(localStorage.getItem('chipTycoon.slot.101')).toBeTruthy();
 
     store.applyEvents(capturedShell, [{ type: 'gameOver' }], bumpFn);
     expect(capturedShell.modal).toBe('over');
