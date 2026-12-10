@@ -604,7 +604,7 @@ describe('audit 058 #18: hints do not contradict the state', () => {
 });
 
 describe('audit 058 #19: badges and metrics', () => {
-  it('«Legendary» needs 10M sold or two years at ≥ 40 % of a segment with a million sold, not one good month', () => {
+  it('«Legendary» needs two years at ≥ 40 % of a segment with a million sold, not one good month or raw volume', () => {
     const S = primed(119);
     const p = release(S, 'LEG-1', 5);
     p.peakShare = 0.9;
@@ -615,8 +615,9 @@ describe('audit 058 #19: badges and metrics', () => {
     p.sold = 1.2e6;
     expect(badges(S, p)).toContain('legendary');
     p.domMonths = 3;
-    p.sold = 10e6;
-    expect(badges(S, p)).toContain('legendary');
+    p.sold = 50e6;
+    expect(badges(S, p)).not.toContain('legendary');
+    expect(badges(S, p)).toContain('classic');
   });
   it('no satisfaction before the consumer PC (1977); expectations grow smoothly, without a step at the 8080', () => {
     const S = newGame({ difficulty: 'easy', seed: 119, histRivals: true, name: 'A', founder: 'F' });

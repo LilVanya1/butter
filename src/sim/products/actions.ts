@@ -73,8 +73,9 @@ export function deleteProduct(S: GameState, id: number): void {
 
 /**
  * T-28 (audit 058 #19): «Legendary» used to need a 35 % peak share in any one segment for a single month — almost every
- * 1970s chip got it on day one, when a segment had two or three sellers. Now: 10 M sold, or two years at ≥ 40 % of its
- * best segment with at least a million sold (8080, 6502, Z80, 8088-class).
+ * 1970s chip got it on day one, when a segment had two or three sellers. Now: two years at ≥ 40 % of its best segment
+ * with at least a million sold (8080, 6502, Z80, 8088-class). Volume alone is not enough: after 2000 every mainstream
+ * chip sells 10 M+, so a sales threshold made nearly every chip of a market leader a «legend».
  */
 export const LEGEND_SHARE = 0.4;
 export const LEGEND_MONTHS = 24;
@@ -90,7 +91,7 @@ export function badges(S: GameState, p: Product): string[] {
   else if (p.stock < 1 && p.avgSales > 0.5) b.push('oos');
   else b.push('sale');
   const age = (S.day - p.launch) / 365;
-  if (p.sold >= 10e6 || ((p.domMonths || 0) >= LEGEND_MONTHS && p.sold >= 1e6)) b.push('legendary');
+  if ((p.domMonths || 0) >= LEGEND_MONTHS && p.sold >= 1e6) b.push('legendary');
   else if (p.sold >= 1e6 || (age >= 8 && p.sold >= 100000)) b.push('classic');
   if (p.status === 'sale' && p.heatLevel > 0) b.push('hot' + p.heatLevel);
   return b;
