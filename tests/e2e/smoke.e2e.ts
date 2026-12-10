@@ -115,7 +115,13 @@ test('worker mode, all 10 tabs (ru/en), research, design, charts, and responsive
   for (let i = 0; i < nOpen; i++) {
     await openBtns.nth(i).click();
     await expect(page.getByTestId('contract-modal')).toBeVisible();
-    await expect(page.getByTestId('bid-product-select')).toBeVisible();
+    // the shelf chip is offered only when it meets the tender (after audit 058 #12 the 1971 starter is too slow for
+    // the 1971 tenders, so the picker may hold only «new design»)
+    await expect(page.getByTestId('bid-target-type')).toBeVisible();
+    if (await page.locator('[data-testid="bid-target-type"] option[value="product"]').count()) {
+      await page.getByTestId('bid-target-type').selectOption('product');
+      await expect(page.getByTestId('bid-product-select')).toBeVisible();
+    }
     await expect(page.getByTestId('bid-rival-list')).toBeVisible();
     await page.getByTestId('bid-target-type').selectOption('new');
     const slider = page.getByTestId('bid-price-slider');
@@ -140,18 +146,20 @@ test('worker mode, all 10 tabs (ru/en), research, design, charts, and responsive
   expect(awarded, 'no open tender was winnable at the price floor').toBe(true);
   await expect(page.locator('[data-testid^="contract-"]').first()).toBeVisible();
 
-  // Factory tab: check Phase 3 foundry switch AND selling down to 0 lines auto-switches to Fabless
+  // Factory tab (audit 058 #13): in 1971 there is no fabless (1984) or foundry (1987) business yet — the buttons say
+  // from when, the spin-off is hidden and the last line cannot be sold. The fabless path itself is covered in
+  // tests/ui/components.test.tsx and the «fabless switch» scenario.
   await page.getByTestId('tab-factory').click();
   await expect(page.getByTestId('biz-idm')).toBeVisible();
-  await expect(page.getByTestId('btn-spinoff-fabs')).toBeVisible();
-  await page.getByTestId('biz-foundry').click();
-  await expect(page.getByTestId('btn-lease-lines')).toBeVisible();
-  await page.getByTestId('biz-idm').click();
+  await expect(page.getByTestId('biz-fabless')).toContainText('1984');
+  await expect(page.getByTestId('biz-foundry')).toContainText('1987');
+  await expect(page.getByTestId('biz-foundry')).toBeDisabled();
+  await expect(page.getByTestId('btn-spinoff-fabs')).toHaveCount(0);
+  await expect(page.getByTestId('biz-now')).toBeVisible();
   for (let i = 0; i < 4; i++) await page.getByTestId('btn-sell-lines').click();
-  await expect(page.getByTestId('foundry-partner')).toBeVisible();
   const fabSt = await page.evaluate(() => (window as unknown as { __ctTest: CtTestBridge }).__ctTest.state());
-  expect(fabSt?.fab.lines).toBe(0);
-  expect(fabSt?.foundry?.bizModel).toBe('fabless');
+  expect(fabSt?.fab.lines).toBe(1);
+  expect(fabSt?.foundry?.bizModel ?? 'idm').toBe('idm');
 
   // Visit all 10 tabs in Russian and verify zero horizontal overflow
   for (const tab of TABS) {
