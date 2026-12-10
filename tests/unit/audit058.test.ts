@@ -199,3 +199,36 @@ describe('audit 058 #6: the starting design draft is tuned to the era', () => {
     expect(draftName('  ', 1973)).toBe('OEM-1973');
   });
 });
+
+describe('audit 058 #7: a tender is won only by beating the best rival', () => {
+  it('a rival scoring above 0.99 is not ignored, and bidding at the ceiling loses to it', async () => {
+    const { rivalBenchmark, evaluateBid } = await import('../../src/sim/contracts/eval');
+    const { evalDesign } = await import('../../src/sim/design/eval');
+    const { bidBand } = await import('../../src/sim/contracts/pricing');
+    const { gameYf } = await import('../../src/sim/calendar');
+    const { waferSize } = await import('../../src/sim/economy/fab');
+    const S = primed();
+    const chip = release(S, 'BID-1', 5);
+    const tn = inject(S, {
+      id: 77007, clientId: 'compaq', kind: 'fixed', titleRu: 'T', titleEn: 'T',
+      req: { minPerf: chip.perf * 0.3, maxPower: 50, maxTemp: 120, maxPrice: 60, pkgClass: 'any' },
+      unitsTotal: 100_000, durationDays: 700, maxNreShare: 0, refPrice: 50,
+    });
+    tn.req.maxPrice = 53;
+    const rb = rivalBenchmark(S, tn);
+    expect(rb.rivalBids.length).toBeGreaterThan(0);
+    const top = rb.rivalBids[0].score;
+    expect(top).toBeGreaterThan(0.99);
+    expect(rb.threshold).toBeCloseTo(top + 0.005, 6);
+    ensureClient(S, 'compaq').rep = 40;
+    const e = evalDesign(chip.spec, gameYf(S), waferSize(S));
+    const band = bidBand(S, tn);
+    const atCeil = evaluateBid(S, tn, chip.spec, e, { tenderId: tn.id, targetType: 'product', targetId: chip.id, unitPrice: band.ceil, nreShare: 0, strictSla: false });
+    // The exact audit case: above the old 0.99 cap but below the rival — it used to win, now it loses.
+    expect(atCeil.score).toBeGreaterThan(0.99);
+    expect(atCeil.score).toBeLessThan(top);
+    expect(atCeil.wins).toBe(false);
+    const atFloor = evaluateBid(S, tn, chip.spec, e, { tenderId: tn.id, targetType: 'product', targetId: chip.id, unitPrice: band.floor, nreShare: 0, strictSla: true });
+    expect(atFloor.wins).toBe(atFloor.score >= top + 0.005);
+  });
+});

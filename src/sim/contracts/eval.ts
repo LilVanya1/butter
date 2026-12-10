@@ -75,6 +75,9 @@ export function resolveBidTargetEval(S: GameState, bid: ContractBidInput): { spe
   return {};
 }
 
+/** A bid must beat the best rival's score by this much (a tie goes to the incumbent supplier). */
+export const BEAT_MARGIN = 0.005;
+
 export interface RivalBidInfo {
   rivalId: string;
   rivalName: string;
@@ -167,8 +170,10 @@ export function rivalBenchmark(S: GameState, tender: Tender): RivalBenchmarkResu
   rivalBids.sort((a, b) => b.score - a.score);
   const top = rivalBids[0];
   const floor = allowCustom || tender.kind === 'exclusive' ? 0.85 : 0.86;
+  // T-28 (audit 058 #7): the bar is the best rival's real score (to beat, not tie), with no 0.99 cap — before, any bid
+  // ≥ 0.99 won even against a rival at 1.09, so contracts were nearly free money. Without a rival the buyer's floor holds.
   return {
-    threshold: clamp(top ? top.score : floor, 0.85, 0.99),
+    threshold: top ? Math.max(floor, top.score + BEAT_MARGIN) : floor,
     bestRival: top?.rivalName,
     bestRivalId: top?.rivalId,
     bestChipName: top?.chipName,
