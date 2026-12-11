@@ -164,7 +164,9 @@ describe('ContractsTab & Negotiation Modal UI integration', () => {
 
     await bridge.step(100);
     await user.click(screen.getByTestId('tab-contracts'));
-    const td = bridge.state()?.contracts?.tenders.find((t) => t.status === 'open');
+    // T-30 (B15): the Famicom tender now closes in mid-1983, so in 1984 the first open one can be the IBM PC/AT (x86 desktop),
+    // which a fabless start-up with a DIP package cannot meet; take a tender the 1984 tech can serve.
+    const td = bridge.state()?.contracts?.tenders.find((t) => t.status === 'open' && !t.req.isa && t.req.pkgClass !== 'desktop');
     expect(td).toBeDefined();
 
     await user.click(screen.getByTestId(`design-for-${td!.id}`));

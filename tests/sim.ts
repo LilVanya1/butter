@@ -218,10 +218,14 @@ console.log('Achievements (0.0.4b, humor removed)');
 //    8) C19: the valuation keeps chips in development (60 % of spend) and fresh nodes (up to 50 % of cost) as assets,
 //       so the end valuation and the loan limit along the way are a little higher: normal 6,095,905 (+1.1 %),
 //       easy 8,020,040 (+1.6 %), hard 5,768,715 (+1.3 %), naive 1315 (bankrupt as before).
+//    9) T-30: Intol 80286-12 / 386DX-20 speed grades and the Sep 1986 x86 lock-in step keep Intol at ~15–20 % of the late-1980s
+//       market (was 1–3 %); console tenders follow the launch calendar (Famicom, Mega Drive, PS1, PS2, Xbox 360, PS5 earlier);
+//       the smart draft (not used by the strong bot) is unchanged for it: normal 6,020,009 (−1.2 %), easy 7,869,902 (−1.9 %),
+//       hard 5,775,711 (+0.1 %), naive 1315.
 console.log('Full games to 2030 (expected 0.0.4b audit calibrated scores)');
 const games: [Diff, number, BotMode, string, number][] = quick
-  ? [['normal', 12345, 'bot', 'end', 6095905]]
-  : [['normal', 12345, 'bot', 'end', 6095905], ['easy', 7, 'bot', 'end', 8020040], ['hard', 2026, 'bot', 'end', 5768715], ['normal', 7, 'naive', 'bankrupt', 1315]];
+  ? [['normal', 12345, 'bot', 'end', 6020009]]
+  : [['normal', 12345, 'bot', 'end', 6020009], ['easy', 7, 'bot', 'end', 7869902], ['hard', 2026, 'bot', 'end', 5775711], ['normal', 7, 'naive', 'bankrupt', 1315]];
 let normalGame: GameState | null = null;
 for (const [d, seed, mode, reason, score] of games) {
   const r = play(d, seed, mode);
