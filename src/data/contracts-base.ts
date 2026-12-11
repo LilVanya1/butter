@@ -17,7 +17,7 @@ export const HIST_TENDERS_BASE: HistTenderDef[] = [
     descEn: 'Custom automotive ECU and digital trip computer silicon with up to 35% NRE (Motorola 6801 era).',
   },
   {
-    id: 'atarri_1977', clientId: 'atarri', kind: 'fixed', yearOpen: 1977.0, windowDays: 450, devDays: 450, durationDays: 1825, unitsTotal: 12_000_000,
+    id: 'atarri_1977', clientId: 'atarri', kind: 'fixed', yearOpen: 1976.5, windowDays: 450, devDays: 360, durationDays: 1825, unitsTotal: 12_000_000,
     req: { minPerf: 0.22, maxPower: 3.5, maxTemp: 76, pkgClass: 'compact' }, maxNreShare: 0,
     titleRu: 'Игровая приставка Atari 2600 (MOS 6507)', titleEn: 'Atari 2600 VCS CPU (MOS 6507)',
     descRu: 'Дешёвый серийный микропроцессор с полки (без NRE) в урезанном компактном DIP-корпусе.',
@@ -45,14 +45,14 @@ export const HIST_TENDERS_BASE: HistTenderDef[] = [
     descEn: 'Serial off-the-shelf 8 MHz 32-bit clean CISC processor supply for GUI desktop Macs (no NRE).',
   },
   {
-    id: 'nintendu_1983', clientId: 'nintendu', kind: 'fixed', yearOpen: 1983.5, windowDays: 540, devDays: 750, durationDays: 1825, unitsTotal: 30_000_000,
+    id: 'nintendu_1983', clientId: 'nintendu', kind: 'fixed', yearOpen: 1982.0, windowDays: 540, devDays: 500, durationDays: 1825, unitsTotal: 30_000_000,
     req: { minPerf: 0.45, maxPower: 4.5, maxTemp: 80, pkgClass: 'compact' }, maxNreShare: 0,
     titleRu: 'Nintendo Famicom / NES (Ricoh 2A03 / 6502)', titleEn: 'Nintendo Famicom / NES CPU (Ricoh 2A03)',
     descRu: 'Массовая OEM-серия дешёвых 8-битных чипов без NRE для консоли Nintendo.',
     descEn: 'High-volume low-cost 8-bit serial OEM console supply (no NRE; 6502/2A03 class).',
   },
   {
-    id: 'sega_genesis_1988', clientId: 'sega', kind: 'fixed', yearOpen: 1988.5, windowDays: 500, devDays: 720, durationDays: 1825, unitsTotal: 20_000_000,
+    id: 'sega_genesis_1988', clientId: 'sega', kind: 'fixed', yearOpen: 1987.3, windowDays: 500, devDays: 450, durationDays: 1825, unitsTotal: 20_000_000,
     req: { minPerf: 1.4, maxPower: 4.0, maxTemp: 78, pkgClass: 'compact' }, maxNreShare: 0,
     titleRu: 'Sega Mega Drive / Genesis (68000 @ 7,6 МГц)', titleEn: 'Sega Mega Drive / Genesis CPU (68000 OEM)',
     descRu: 'Дешёвый серийный контракт на проверенную 16/32-битную архитектуру для 16-битной консоли (без NRE).',
@@ -66,7 +66,7 @@ export const HIST_TENDERS_BASE: HistTenderDef[] = [
     descEn: 'Exclusive CPU production run for Power Mac transition; requires on-die FPU and cool thermals.',
   },
   {
-    id: 'sony_ps1_1994', clientId: 'sany', kind: 'fixed', yearOpen: 1994.3, windowDays: 540, devDays: 950, durationDays: 2190, unitsTotal: 75_000_000,
+    id: 'sony_ps1_1994', clientId: 'sany', kind: 'fixed', yearOpen: 1993.0, windowDays: 540, devDays: 620, durationDays: 2190, unitsTotal: 75_000_000,
     req: { minPerf: 28, maxPower: 12, maxTemp: 80, pkgClass: 'compact', needFpu: true }, maxNreShare: 0,
     titleRu: 'Sony PlayStation 1 (MIPS R3000A / LSI OEM)', titleEn: 'Sony PlayStation 1 CPU (R3000A OEM)',
     descRu: 'Серийный OEM-контракт на 33-МГц RISC-процессор для первой 3D-консоли Sony (без NRE).',
@@ -87,14 +87,14 @@ export const HIST_TENDERS_BASE: HistTenderDef[] = [
     descEn: 'Radiation-hardened space PowerPC/RISC silicon: a small lot paid cost + 12% (FAR 15.404) including per-chip rad-hard screening, plus NRE.',
   },
   {
-    id: 'sany_ps2_1999', clientId: 'sany', kind: 'semi_custom', yearOpen: 1999.2, windowDays: 540, devDays: 1350, durationDays: 2190, unitsTotal: 100_000_000,
+    id: 'sany_ps2_1999', clientId: 'sany', kind: 'semi_custom', yearOpen: 1997.3, windowDays: 540, devDays: 900, durationDays: 2190, unitsTotal: 100_000_000,
     req: { minPerf: 550, maxPower: 55, maxTemp: 82, pkgClass: 'desktop', needFpu: true }, maxNreShare: 0.5,
     titleRu: 'Sony PlayStation 2 (Emotion Engine R5900)', titleEn: 'Sony PlayStation 2 (Emotion Engine Semi-Custom)',
     descRu: 'Полузаказной векторный SoC (~295 МГц, 250 нм) с софинансированием до 50 % NRE.',
     descEn: '295 MHz custom vector console CPU co-funded with up to 50% upfront NRE.',
   },
   {
-    id: 'xboks_2004', clientId: 'xboks', kind: 'semi_custom', yearOpen: 2004.4, windowDays: 540, devDays: 1350, durationDays: 2190, unitsTotal: 65_000_000,
+    id: 'xboks_2004', clientId: 'xboks', kind: 'semi_custom', yearOpen: 2003.0, windowDays: 540, devDays: 900, durationDays: 2190, unitsTotal: 65_000_000,
     req: { minPerf: 5000, maxPower: 105, maxTemp: 85, pkgClass: 'desktop', minCores: 2, needFpu: true }, maxNreShare: 0.55,
     titleRu: 'Microsoft Xbox 360 (Xenon 3-Core SMT)', titleEn: 'Microsoft Xbox 360 (Xenon Multi-Core Semi-Custom)',
     descRu: 'Крупный заказ на многоядерный консольный PowerPC SoC с авансом NRE до 55 %.',
@@ -115,7 +115,7 @@ export const HIST_TENDERS_BASE: HistTenderDef[] = [
     descEn: 'Long-term serial OEM contract (no NRE) for an efficient quad-core SoC with iGPU.',
   },
   {
-    id: 'sany_ps5_2019', clientId: 'sany', kind: 'semi_custom', yearOpen: 2019.0, windowDays: 540, devDays: 1400, durationDays: 2190, unitsTotal: 80_000_000,
+    id: 'sany_ps5_2019', clientId: 'sany', kind: 'semi_custom', yearOpen: 2016.5, windowDays: 540, devDays: 1400, durationDays: 2190, unitsTotal: 80_000_000,
     req: { minPerf: 180_000, maxPower: 180, maxTemp: 85, pkgClass: 'desktop', minCores: 8, needFpu: true, needIgpu: true }, maxNreShare: 0.6,
     titleRu: 'Sony PlayStation 5 (AMD Oberon 8C/RDNA2)', titleEn: 'Sony PlayStation 5 (Oberon 8-Core Semi-Custom APU)',
     descRu: 'Крупнейший semi-custom APU эпохи (7 нм, 8 ядер + мощный GPU) с авансом NRE до 60 %.',
