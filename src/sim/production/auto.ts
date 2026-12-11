@@ -25,7 +25,7 @@ export function isLegacyAuto(): boolean { return legacy; }
 
 export type Why = 'priority' | 'profit' | 'saturated' | 'unprofitable' | 'pinned';
 /** prio: 2 = contract behind schedule, 1 = retail floor or contract within the slack, 0 = by margin (T-28). */
-export interface Slice { kind: 'retail' | 'contract'; id: number; units: number; margin: number; base: number; must: boolean; prio?: number; lines: number; why: Why }
+export interface Slice { kind: 'retail' | 'contract'; id: number; units: number; margin: number; base: number; must: boolean; prio?: number; lines: number; why: Why; ahead?: number }
 export interface ChipPlan { p: Product; perLine: number; slices: Slice[]; auto: number }
 
 const open = (p: Product) => p.status === 'sale' || p.status === 'contract';
@@ -38,7 +38,14 @@ const open = (p: Product) => p.status === 'sale' || p.status === 'contract';
  */
 function contractPrio(S: GameState, c: ActiveContract): number {
   const a = contractAheadDays(S, c);
-  return a < 0 ? 2 : a < AHEAD_SLACK_DAYS ? 1 : 0;
+  // T-30: allocation runs at the start of the day, so a contract less than a day ahead is behind by tonight unless it runs
+  // today (chaos fuzz s22: a fresh $8 contract at 0 days ahead lost all lines to a richer one 0.7 days ahead).
+  return a < 1 ? 2 : a < AHEAD_SLACK_DAYS ? 1 : 0;
+}
+
+/** T-30: among contracts that are (about to be) behind, the most overdue runs first, not the richest. */
+function urgency(S: GameState, c: ActiveContract): number {
+  return Math.max(-1e5, Math.min(1, contractAheadDays(S, c)));
 }
 
 type Raw = Slice & { backlog?: number; leftDays?: number; quota?: number };
@@ -93,14 +100,19 @@ export function chipSlices(S: GameState, p: Product): Slice[] {
     const price = c.kind === 'cost_plus' ? p.unitCost * (1 + (c.costPlusMargin || 0.25)) : c.unitPrice;
     // premium: avoided breach fee + reputation, and no sales-organisation overhead on direct deals
     const premium = price * (TUNE.penalty * (c.strictSla ? 1.5 : 1) + TUNE.rep + OVERHEAD_SHARE * DIRECT_OVERHEAD_EXEMPT);
-    out.push({ kind: 'contract', id: c.id, units: need, margin: price * (1 - rl) - p.unitCost + premium, base: price * (1 - rl) - p.unitCost, must: prio > 0, prio, lines: 0, why: 'profit', backlog: rem, leftDays: left, quota });
+    out.push({ kind: 'contract', id: c.id, units: need, margin: price * (1 - rl) - p.unitCost + premium, base: price * (1 - rl) - p.unitCost, must: prio > 0, prio, lines: 0, why: 'profit', backlog: rem, leftDays: left, quota, ahead: urgency(S, c) });
   }
   return applyStock(p, out);
 }
 
 /** Order: mandatory contracts first, then by margin per unit. */
+/** Within a priority level: overdue contracts by how far behind they are, everything else by margin per unit. */
+function rank(s: Slice): number {
+  return (s.prio || 0) >= 2 && s.ahead !== undefined ? 1e9 - s.ahead * 1e3 : s.margin;
+}
+
 function sorted<T extends Slice>(sl: T[]): T[] {
-  return sl.slice().sort((a, b) => ((a.prio || 0) === (b.prio || 0) ? b.margin - a.margin : (b.prio || 0) - (a.prio || 0)));
+  return sl.slice().sort((a, b) => ((a.prio || 0) === (b.prio || 0) ? rank(b) - rank(a) : (b.prio || 0) - (a.prio || 0)));
 }
 
 export function planAuto(S: GameState, free: number, pinnedLines: (p: Product) => number): ChipPlan[] {
@@ -119,7 +131,7 @@ export function planAuto(S: GameState, free: number, pinnedLines: (p: Product) =
     const cur = (cursor.get(pl.p.id) || 0);
     for (const s of pl.slices) {
       cum += s.units;
-      if (cur < cum - 1e-9) return (s.prio || 0) * 1e12 + s.margin;
+      if (cur < cum - 1e-9) return (s.prio || 0) * 1e12 + rank(s);
     }
     return 0;
   };

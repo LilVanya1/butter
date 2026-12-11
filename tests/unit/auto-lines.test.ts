@@ -24,6 +24,9 @@ function scene(contractUnitPrice: number, qPrice: number, must = false, qLines =
   c.unitPrice = contractUnitPrice; c.unitsTotal = 1e9; c.durationDays = 1e6; c.kind = 'fixed'; c.strictSla = false; c.unitsDelivered = 0;
   c.signedDay = S.day - (must ? 1000 : 0);
   if (must) { c.unitsTotal = 1000000; c.durationDays = 2000; c.unitsDelivered = 0; }
+  // T-30: a contract less than a day ahead counts as overdue (it is behind by tonight unless it runs), so the
+  // retail-vs-contract margin cases start 5 days ahead, inside the AHEAD_SLACK_DAYS window
+  else c.unitsDelivered = (c.unitsTotal / c.durationDays) * 5;
   return { S, c, P, Q };
 }
 
@@ -42,6 +45,18 @@ describe('profit line allocator', () => {
     const pa = plans.find((x) => x.p.id === P.id)!.auto, qa = plans.find((x) => x.p.id === Q.id)!.auto;
     expect(pa).toBeGreaterThan(qa * 2); // Q only keeps its shelf-presence floor
     expect(pa + qa).toBeCloseTo(4, 5);
+  });
+
+  it('two contracts short of lines: the one closest to falling behind runs first, not the richer one (T-30, chaos s22)', () => {
+    const { S, c, P, Q } = scene(300, 40);
+    // second contract on Q, on pace (0 days ahead) and cheap; c on P is 0.7 days ahead and pays far more
+    const quota = c.unitsTotal / c.durationDays;
+    c.unitsDelivered = quota * 0.7;
+    const d = { ...c, id: 9999, productId: Q.id, unitPrice: 11, unitsDelivered: 0, lines: 0 };
+    S.contracts.active.push(d);
+    Q.status = 'contract'; Q.avgSales = 0;
+    const plans = planAuto(S, 1, () => 0);
+    expect(plans.find((x) => x.p.id === Q.id)!.auto).toBeCloseTo(1, 5);
   });
 
   it('a contract behind schedule is mandatory up to its quota even when retail pays more', () => {

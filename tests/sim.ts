@@ -221,11 +221,12 @@ console.log('Achievements (0.0.4b, humor removed)');
 //    9) T-30: Intol 80286-12 / 386DX-20 speed grades and the Sep 1986 x86 lock-in step keep Intol at ~15–20 % of the late-1980s
 //       market (was 1–3 %); console tenders follow the launch calendar (Famicom, Mega Drive, PS1, PS2, Xbox 360, PS5 earlier);
 //       the smart draft (not used by the strong bot) is unchanged for it: normal 6,020,009 (−1.2 %), easy 7,869,902 (−1.9 %),
-//       hard 5,775,711 (+0.1 %), naive 1315.
+//       hard 5,775,711 (+0.1 %), naive 1315. Then the allocator runs contracts less than a day ahead as overdue and serves the
+//       most overdue first (chaos fuzz s22): easy 7,869,907 (+5), hard 5,775,703 (−8), normal and naive unchanged.
 console.log('Full games to 2030 (expected 0.0.4b audit calibrated scores)');
 const games: [Diff, number, BotMode, string, number][] = quick
   ? [['normal', 12345, 'bot', 'end', 6020009]]
-  : [['normal', 12345, 'bot', 'end', 6020009], ['easy', 7, 'bot', 'end', 7869902], ['hard', 2026, 'bot', 'end', 5775711], ['normal', 7, 'naive', 'bankrupt', 1315]];
+  : [['normal', 12345, 'bot', 'end', 6020009], ['easy', 7, 'bot', 'end', 7869907], ['hard', 2026, 'bot', 'end', 5775703], ['normal', 7, 'naive', 'bankrupt', 1315]];
 let normalGame: GameState | null = null;
 for (const [d, seed, mode, reason, score] of games) {
   const r = play(d, seed, mode);
