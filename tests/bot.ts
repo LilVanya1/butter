@@ -271,6 +271,11 @@ export function makeBot(S: GameState, mode: BotMode): () => void {
         if (ms.length) D({ t: 'campaign', id: ms[ms.length - 1].id });
       }
       tryBidContracts();
+      // T-30: the Market tab offers an x86 licence while a window is open (news tip «x86 window»). A newcomer skips the
+      // royalty-bearing second-source deal and takes a royalty-free route (clean-room clone 1988-95, start-up 1996-99)
+      // once the fee is a small part of the cash.
+      const xr = C.x86OpenRoute(S, yfN);
+      if (xr && !xr.royalty && !tight && c.cash > xr.fee * 4) D({ t: 'x86' });
       if (s.fab.lines > 0 && (s.fab.used || 0) / s.fab.lines > 0.9 && s.day - lastExpand > 365 && c.cash > C.lineCost(S) * 6 + 5e6) { const r1 = D({ t: 'expand', n: Math.max(1, Math.round(s.fab.lines * 0.15)) }); if (r1.ok) lastExpand = s.day; } // once a year, like a person who watches the utilisation figure
       const net = s.months[s.months.length - 1]?.net || 0;
       if (c.cash < Math.max(2e6, -net * 2)) { const room = C.loanLimit(S) - c.debt; if (room > 1e6) D({ t: 'loan', v: Math.min(room, Math.max(5e6, -net * 4)) }); }
