@@ -48,13 +48,21 @@ export function smartDraft(S: GameState, req?: TenderReq): SmartPick {
   const base = { ...defaultSpec(S), node: b.node.id };
   let best: SmartPick | null = null, bestSc = -1;
   let cheap: SmartPick | null = null;
-  for (const pk of pkgs.length ? pkgs : [PACKAGES.find((p) => p.id === base.pkg)!]) {
+  // T-30 (B6): besides a new core, try a derivative of the fastest chip on sale — the same core moved to the newest node with
+  // a higher clock and more cache (386 -> 386SX, 486 -> 486DX2, P6 -> Pentium II, Core -> Penryn). Real flagships reached the
+  // top of the market this way every 12-18 months while a new core took 3-5 years; a derivative takes 0.45x the days and half
+  // the cost (DERIV_DAYS / DERIV_COST), so ~90 % of the frontier on the release day is reachable again after 1990.
+  const parent = S.products
+    .filter((p) => (p.status === 'sale' || p.status === 'contract') && p.spec?.feat && (!req || !req.isa || p.spec.isa === req.isa))
+    .sort((a, b) => b.perf - a.perf)[0];
+  const bases: (number | undefined)[] = parent ? [undefined, parent.id] : [undefined];
+  for (const baseId of bases) for (const pk of pkgs.length ? pkgs : [PACKAGES.find((p) => p.id === base.pkg)!]) {
     const cores = [1, 2, 4, 8, 16, 32].filter((c) => c <= (mc ? pk.maxCores : 1) && (!req?.minCores || c >= req.minCores));
     for (const area of [6, 10, 15, 22, 30, 45, 60, 80, 110, 150, 200, 260, 350, 450, 600]) {
       if (area > pk.maxArea) continue;
       for (const fq of [0.6, 0.8, 0.95]) for (const c of cores) for (const l1 of l1s) for (const l2 of l2s) for (const l3 of l3s) {
         const spec: DesignSpec = {
-          ...base, pkg: pk.id, area, cores: c, l1, l2, l3, freq: +(fmax * fq).toPrecision(3), cooling,
+          ...base, ...(baseId !== undefined ? { base: baseId } : {}), pkg: pk.id, area, cores: c, l1, l2, l3, freq: +(fmax * fq).toPrecision(3), cooling,
           smt: !!S.researched.arch.smt, fpu: !!f.fpu && (yf >= 1989 || !!req?.needFpu), igpu: !!f.igpu && (yf >= 2011 || !!req?.needIgpu),
         };
         const e = planDesign(S, spec);
@@ -65,7 +73,11 @@ export function smartDraft(S: GameState, req?: TenderReq): SmartPick {
         if (e.rdCost > budget) continue;
         // The strong bot's flagship score (speed per unit cost^0.3), with speed measured against the frontier on the
         // release day and capped a little above the target, so a cheaper chip that still reaches it wins.
-        const sc = Math.min(pick.rel, SMART_TARGET + 0.1) / (Math.pow(e.unitCost, 0.3) * Math.pow(Math.max(1, e.rdCost), 0.1));
+        // T-30 (B6): a design that reaches the target always beats one that does not; below the target speed counts
+        // twice as much (rel^2), so the draft is the fastest affordable chip rather than the cheapest slow one.
+        const cost = Math.pow(e.unitCost, 0.3) * Math.pow(Math.max(1, e.rdCost), 0.1);
+        const reach = pick.rel >= SMART_TARGET;
+        const sc = (reach ? 1e6 : 0) + (reach ? Math.min(pick.rel, SMART_TARGET + 0.1) : Math.pow(pick.rel, 2)) / cost;
         if (sc > bestSc) { bestSc = sc; best = pick; }
       }
     }

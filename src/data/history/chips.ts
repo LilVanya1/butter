@@ -6,6 +6,7 @@ import { CHIPS_X86 } from './chips-x86';
 import { CHIPS_MOBILE } from './chips-mobile';
 import { CHIPS_EMB } from './chips-emb';
 import { CHIPS_APPLE } from './chips-apple';
+import { CHIPS_GRADES } from './chips-grades';
 
 const RAW = [
   ...CHIPS_INTOL,
@@ -14,7 +15,8 @@ const RAW = [
   ...CHIPS_X86,
   ...CHIPS_MOBILE,
   ...CHIPS_EMB,
-  ...CHIPS_APPLE
+  ...CHIPS_APPLE,
+  ...CHIPS_GRADES
 ];
 
 export const HIST_CHIPS: HistChip[] = RAW.map((c, idx) => ({

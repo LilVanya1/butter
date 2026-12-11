@@ -56,7 +56,7 @@ console.log('Data');
 check('VERSION 0.0.5b', VERSION.startsWith('0.0.5b'), VERSION);
 check('save format 6', SAVE_FORMAT === 6);
 check('21 historical companies', HIST_COMPANIES.length === 21, String(HIST_COMPANIES.length));
-check('206 historical chips', HIST_CHIPS.length === 206, String(HIST_CHIPS.length));
+check('208 historical chips', HIST_CHIPS.length === 208, String(HIST_CHIPS.length));
 check('every chip has a game name and a real ref', HIST_CHIPS.every((c: any) => !!c.name && !!c.ref));
 {
   // 0.0.1b sourced anchors (2026 $): MPR 8/1993 Pentium 294 mm² on 0.8 µm costs $483 nominal ≈ $1 130; 386 design $100M (1985) ≈ $313M.
@@ -310,7 +310,7 @@ if (!quick) {
     check(`route ${route}: licence bought in its window`, !!got && got.ok && (x.route === route || (x.failed || []).indexOf(route) >= 0), JSON.stringify(got) + ' licensed=' + x.licensed);
   }
   const late = play('easy', 5, 'bot', 2001).S as any;
-  check('all 4 x86 events fired by 2001', late.x86.fired.length === 4, late.x86.fired.join(','));
+  check('all 5 x86 events fired by 2001', late.x86.fired.length === 5, late.x86.fired.join(','));
   check('door closed after 2000', !CT.canLicenseX86(late));
 }
 
