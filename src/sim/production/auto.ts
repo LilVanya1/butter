@@ -136,6 +136,28 @@ export function planAuto(S: GameState, free: number, pinnedLines: (p: Product) =
     return 0;
   };
   let left = Math.max(0, free);
+  // Nightly chaos s138245: two contracts both < 1 day ahead (prio 2); the more overdue one took all 4 free auto lines,
+  // and the other (0.9 days ahead) slipped behind schedule with 0 lines. Give every chip whose next slice is a prio-2
+  // contract one step first (most overdue first), then water-fill as before.
+  const nextSlice = (pl: ChipPlan): Slice | undefined => {
+    let cum = 0;
+    const cur = (cursor.get(pl.p.id) || 0);
+    for (const s of pl.slices) {
+      cum += s.units;
+      if (cur < cum - 1e-9) return s;
+    }
+    return undefined;
+  };
+  const behind = plans.filter((pl) => eligible(pl) && (nextSlice(pl)?.prio || 0) >= 2)
+    .sort((a, b) => rank(nextSlice(b)!) - rank(nextSlice(a)!));
+  for (const pl of behind) {
+    if (left <= 1e-9) break;
+    if ((nextSlice(pl)?.prio || 0) < 2) continue;
+    const st = Math.min(STEP, left);
+    pl.auto += st;
+    cursor.set(pl.p.id, (cursor.get(pl.p.id) || 0) + st * pl.perLine);
+    left -= st;
+  }
   for (let guard = 0; left > 1e-9 && guard < 4000; guard++) {
     let best: ChipPlan | null = null;
     let bv = 0;

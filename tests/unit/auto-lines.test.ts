@@ -56,7 +56,24 @@ describe('profit line allocator', () => {
     S.contracts.active.push(d);
     Q.status = 'contract'; Q.avgSales = 0;
     const plans = planAuto(S, 1, () => 0);
-    expect(plans.find((x) => x.p.id === Q.id)!.auto).toBeCloseTo(1, 5);
+    const qa = plans.find((x) => x.p.id === Q.id)!.auto, pa = plans.find((x) => x.p.id === P.id)!.auto;
+    expect(qa).toBeGreaterThan(pa); // the closer to falling behind still gets most of the lines
+    expect(qa + pa).toBeCloseTo(1, 5);
+  });
+
+  it('two contracts both < 1 day ahead and short of lines: neither is left at 0 lines (chaos s138245)', () => {
+    const { S, c, P, Q } = scene(300, 40);
+    // c on P is 0.9 days ahead and pays far more; d on Q is 0.62 days ahead (more overdue, runs first)
+    const quota = c.unitsTotal / c.durationDays;
+    c.unitsDelivered = quota * 0.9;
+    const d = { ...c, id: 9999, productId: Q.id, unitPrice: 11, unitsDelivered: quota * 0.62, lines: 0 };
+    S.contracts.active.push(d);
+    Q.status = 'contract'; Q.avgSales = 0;
+    const plans = planAuto(S, 4, () => 0);
+    const pa = plans.find((x) => x.p.id === P.id)!.auto, qa = plans.find((x) => x.p.id === Q.id)!.auto;
+    expect(pa).toBeGreaterThan(0);
+    expect(qa).toBeGreaterThan(pa);
+    expect(pa + qa).toBeCloseTo(4, 5);
   });
 
   it('a contract behind schedule is mandatory up to its quota even when retail pays more', () => {
