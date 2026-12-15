@@ -39,7 +39,7 @@ export const V002_STRINGS = {
   "l2Ext": ["вне кристалла","off-die"],
   "l2ExtNote": ["L2 на плате: 60 % эффекта, +{c} к себестоимости","board-level L2: 60% effect, +{c} unit cost"],
   "memIface": ["Память: {m} (без потерь до {c} ядер)","Memory: {m} (lossless up to {c} cores)"],
-  "perfRelease": ["к выпуску (~{y}): {p} % от лидера ({name})","at release (~{y}): {p}% of the leader ({name})"],
+  "perfRelease": ["к выпуску (~{y}): {p} % от фронтира ({name})","at release (~{y}): {p}% of the frontier ({name})"],
   "yearsShort": ["г.","yr"],
   "whyShare": ["Почему такая доля: {you} против {them}","Why this share: {you} vs {them}"],
   "ws_factor": ["Фактор","Factor"],

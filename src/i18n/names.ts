@@ -31,6 +31,11 @@ export function mktName(id: string): string {
   return m ? (getLang() === 'en' ? m.name : m.nameRu) : id;
 }
 
+export function nodeNmText(nm: number): string {
+  const en = getLang() === 'en';
+  return nm >= 1000 ? nm / 1000 + (en ? ' µm' : ' мкм') : nm + (en ? ' nm' : ' нм');
+}
+
 export function companyName(S: GameState, id: string): string {
   if (id === 'you') return S.company.name;
   const r = S.rivals.filter((x) => x.id === id)[0];

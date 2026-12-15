@@ -86,6 +86,15 @@ test('worker mode, all 10 tabs (ru/en), research, design, charts, and responsive
   // Research tree + starting a tech + verifying ETA >= 1 day + chronology view (then cancel expensive ahead-of-time 6um)
   await page.getByTestId('tab-research').click();
   expect(await page.locator('svg g.cursor-pointer title').count()).toBeGreaterThan(30);
+  const todayCheck = async () => {
+    const r = await page.getByTestId('tech-today-rect').boundingBox();
+    const tx = await page.getByTestId('tech-today-text').boundingBox();
+    expect(r).not.toBeNull();
+    expect(tx).not.toBeNull();
+    expect(tx!.x).toBeGreaterThanOrEqual(r!.x + 2);
+    expect(tx!.x + tx!.width).toBeLessThanOrEqual(r!.x + r!.width - 2);
+  };
+  await todayCheck();
   await page.getByTestId('tech-node-6um').click();
   await page.getByTestId('tech-start').click();
   await expect(page.getByTestId('tech-cancel')).toBeVisible();
@@ -183,6 +192,8 @@ test('worker mode, all 10 tabs (ru/en), research, design, charts, and responsive
   await page.getByTestId('lang-en').click();
   await page.getByTestId('settings-close').click();
   await expect(page.getByTestId('tab-overview')).toContainText('Overview');
+  await page.getByTestId('tab-research').click();
+  await todayCheck();
   for (const tab of TABS) {
     await page.getByTestId(`tab-${tab}`).click();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

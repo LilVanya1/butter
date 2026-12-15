@@ -199,7 +199,7 @@ export const V004_STRINGS = {
   "ct_linesHint": ["0 = авто. Резерв добавляется к линиям чипа {p}; сейчас {e} лин.","0 = auto. Reserve adds to {p} lines; now {e} lines."],
   "ct_linesReserved": ["{v} = бронь линий до релиза","{v} reserved until release"],
   "ct_platformUnified": ["Сокеты, чипсет, SDK и Co-op OEM перенесены во вкладку «Проектирование».","Sockets, chipset, SDK & Co-op OEM moved to the CPU Design tab."],
-  "revBadge": ["быстрая ревизия (новый степпинг): ~¼ срока и цены","quick revision (new stepping): ~¼ of time and cost"],
+  "revBadge": ["быстрая ревизия (степпинг): ~¼ срока и цены","quick revision (stepping): ~¼ of time and cost"],
   "prodRevise": ["Ревизия →","Revise →"],
   "plt_cardTitle": ["Платформа, сокет и экосистема (SDK / OEM)","Platform, Socket & Ecosystem (SDK / OEM)"],
 } as const;

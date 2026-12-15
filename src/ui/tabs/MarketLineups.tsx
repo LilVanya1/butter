@@ -1,8 +1,7 @@
 import { HIST_CHIPS } from '../../data/history/chips';
-import { fmtKB } from '../../sim/format';
-import { getLang } from '../../i18n/lang';
+import { nodeNmText } from '../../i18n/names';
 import { t } from '../../i18n/t';
-import { fmtMoney, fmtNum, fmtPerf, histStats, rivalActive } from '../../sim';
+import { fmtFreq, fmtKB, fmtMoney, fmtNum, fmtPerf, histStats, rivalActive } from '../../sim';
 import type { GameState } from '../../types/state';
 import { Card } from '../chrome/Kit';
 
@@ -41,11 +40,9 @@ export function Lineups({ S }: { S: GameState }) {
             {rows.length ? (
               rows.map((x) => {
                 const c = x.c;
-                const en = getLang() === 'en';
                 const st = histStats(c);
-                const node = c.nm >= 1000 ? c.nm / 1000 + (en ? ' µm' : ' мкм') : c.nm + (en ? ' nm' : ' нм');
-                const clock =
-                  c.mhz >= 1000 ? (c.mhz / 1000).toFixed(2).replace(/\.?0+$/, '') + (en ? ' GHz' : ' ГГц') : c.mhz + (en ? ' MHz' : ' МГц');
+                const node = nodeNmText(c.nm);
+                const clock = fmtFreq(c.mhz);
                 const cache =
                   [c.l1 ? 'L1 ' + fmtKB(c.l1) : '', c.l2 ? 'L2 ' + fmtKB(c.l2) : '', c.l3 ? 'L3 ' + fmtKB(c.l3) : ''].filter(Boolean).join(' · ') ||
                   '—';

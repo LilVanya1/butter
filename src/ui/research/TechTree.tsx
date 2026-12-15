@@ -1,6 +1,6 @@
 // 0.0.3b research window: the tech tree as a graph — branches as lanes, history on the x axis, dependency curves,
 // a «today» line with the ahead-of-history zone (HoI4-style penalty) to its right.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { aheadCost, aheadTime } from '../../data/research';
 import { getLang } from '../../i18n/lang';
 import { techName } from '../../i18n/names';
@@ -142,10 +142,7 @@ export function TechTree({ S, L, sel, onSelect, onToggleLane, onAct }: {
         })}
         {/* today */}
         <line x1={todayX} x2={todayX} y1={24} y2={L.height} stroke="#22c3a6" strokeWidth={1.5} strokeDasharray="3 3" />
-        <g transform={`translate(${todayX},${TOP - 22})`}>
-          <rect x={-30} y={-2} width={60} height={15} rx={7} fill="#0f3b33" stroke="#22c3a6" />
-          <text x={0} y={9} fontSize={9.5} fill="#bff5ea" textAnchor="middle">{t('rw_today')} {Math.floor(yf)}</text>
-        </g>
+        <TodayBadge todayX={todayX} y={TOP - 22} label={`${t('rw_today')} ${Math.floor(yf)}`} />
         {/* sticky lane labels */}
         {L.lanes.map((ln) => (
           <g key={'l' + ln.cat} transform={`translate(${sx + 6},${ln.y + 4})`} className="cursor-pointer" onClick={() => onToggleLane(ln.cat)}>
@@ -156,5 +153,25 @@ export function TechTree({ S, L, sel, onSelect, onToggleLane, onAct }: {
         ))}
       </svg>
     </div>
+  );
+}
+
+function TodayBadge({ todayX, y, label }: { todayX: number; y: number; label: string }) {
+  const txtRef = useRef<SVGTextElement>(null);
+  const est = Math.max(60, Math.ceil(label.length * 6.5) + 16);
+  const [w, setW] = useState(est);
+
+  useLayoutEffect(() => {
+    const el = txtRef.current;
+    const measured = el && typeof el.getComputedTextLength === 'function' ? el.getComputedTextLength() : 0;
+    setW(Math.max(60, Math.ceil(measured > 0 ? measured + 16 : label.length * 6.5 + 16)));
+  }, [label]);
+
+  const rectX = Math.max(2 - todayX, -w / 2);
+  return (
+    <g transform={`translate(${todayX},${y})`} data-testid="tech-today-badge">
+      <rect data-testid="tech-today-rect" x={rectX} y={-2} width={w} height={15} rx={7} fill="#0f3b33" stroke="#22c3a6" />
+      <text ref={txtRef} data-testid="tech-today-text" x={rectX + w / 2} y={9} fontSize={9.5} fill="#bff5ea" textAnchor="middle">{label}</text>
+    </g>
   );
 }

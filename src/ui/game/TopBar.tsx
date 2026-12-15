@@ -1,6 +1,6 @@
 // HUD: company, key numbers, clock controls. Re-renders on every simulation snapshot (cheap).
 import { t } from '../../i18n/t';
-import { capacity, effectiveFoundryLines, fmtDate, fmtMoney, monthlyNet, saveSlot, valuation } from '../../sim';
+import { capacity, effectiveFoundryLines, fmtDate, fmtMoney, fmtNum, monthlyNet, saveSlot, valuation } from '../../sim';
 import { Icon } from '../chrome/Icons';
 import { Logo } from '../chrome/Logo';
 import { SPEEDS, pushToast, useShell } from './store';
@@ -30,7 +30,7 @@ export function TopBar() {
         <Stat
           k={t('hud_lines')}
           v={`${(S.fab.used || 0).toFixed(1)} / ${cap.toFixed(cap % 1 ? 1 : 0)}`}
-          tip={t('hud_linesTip', { w: capacity(S).toLocaleString() })}
+          tip={t('hud_linesTip', { w: fmtNum(capacity(S)) })}
           tone="plain"
         />
         <Stat k={t('hud_onSale')} v={String(onSale)} tone="plain" />
