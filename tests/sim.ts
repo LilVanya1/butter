@@ -53,8 +53,8 @@ const sc = (S: GameState) => Math.round((S as any).gameOver?.score || 0);
 const pct = (x: number) => (x * 100).toFixed(1) + '%';
 
 console.log('Data');
-check('VERSION 0.0.5b', VERSION.startsWith('0.0.5b'), VERSION);
-check('save format 6', SAVE_FORMAT === 6);
+check('VERSION 0.0.6-b', VERSION === '0.0.6-b', VERSION);
+check('save format 7', SAVE_FORMAT === 7);
 check('21 historical companies', HIST_COMPANIES.length === 21, String(HIST_COMPANIES.length));
 check('208 historical chips', HIST_CHIPS.length === 208, String(HIST_CHIPS.length));
 check('every chip has a game name and a real ref', HIST_CHIPS.every((c: any) => !!c.name && !!c.ref));
@@ -148,6 +148,8 @@ console.log('Research 0.0.3b: soft years, engineers, licences');
   CT.dispatch(P, { t: 'staff', v: 40 }); CT.dispatch(P, { t: 'rdBudget', v: 120000 });
   CT.dispatch(P, { t: 'rqueue', cat: 'node', id: '6um' }); CT.step(P, 200);
   CT.dispatch(P, { t: 'rmove', cat: 'node', id: '6um', d: 1 }); CT.dispatch(P, { t: 'staff', auto: true }); CT.step(P, 400);
+  check('series command',CT.dispatch(P,{t:'series.create',name:'Delta'}).ok);
+  CT.dispatch(P,{t:'tutorial',action:'next'});
   const RP = CT.replay((P as any).setup, (P as any).log, P.day);
   check('replay reproduces staff / queue / research', JSON.stringify(JSON.parse(CT.serialize(RP)).state) === JSON.stringify(JSON.parse(CT.serialize(P)).state), `${P.log!.length} commands, staff ${Math.round(P.rnd!.staff)}`);
   // pioneer yields

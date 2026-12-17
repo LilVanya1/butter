@@ -92,3 +92,39 @@ npm run balance — 420 партий, 1780 с. Сравнение с CSV из c1
 
 ## Дополнительная приёмка после 26b5055
 В Chromium на тестовой копии сохранения с игровой датой 2030 года и 510 моделями переход к первой сотне с двумя кадрами занял 142, 118, 131 мс. Проверены поиск по всем страницам, открытие карточки, название слота, сохранение масштаба и уменьшенного движения, загрузка прежней модели, вид снизу, создание градации, план цены и снятия, заголовок «Требует внимания». Три e2e прошли. lint и tsc прошли.
+
+## Фаза 15 — выпуск 0.0.6-b, 17.12.2026
+
+Эта запись заменяет промежуточные статусы выше. Работы по фазам 0–15 включены. В метаданных и npm используется единое написание 0.0.6-b, версия формата 7, минимум 2. Старые сохранения 0.0.5b проверены в Chromium. В журнале тестов replay воспроизведены 483 команды бит в бит. Расширены тесты симуляции, серии и сценарии интерфейса.
+
+- npm run verify:deep:quick — пройден за 19 минут. Вложенный npm run verify занял 276 с. Успешны lint, TypeScript, тесты симуляции, Vitest 38 файлов / 272 теста, сборка, e2e 20/20, deps:check. В madge 0 циклов, 2 предупреждения.
+- Покрытие V8 — 92,96 % инструкций, 84,69 % ветвей, 94,01 % функций и 95,45 % строк. Повторно 272/272 с покрытием.
+- 260 партий, 1 874 334 игровых дня, 188 303 команды. Во всех шести группах 0 нарушений. Медианы seeker 3749, dealer 5 622 901, strong 6 115 544.
+- Визуальные проверки Windows 8/8. Проверки вёрстки 1280×800 и 1600×1000 на двух языках, 30 полей сохранили значения, серьёзных нарушений axe нет. Linux-эталоны на этом компьютере не проверялись.
+- Ограничения детализации. Корпуса и кристаллы схематические. Количество выводов и физические размеры конкретного корпуса не измерены. График в продажах показывает количество проданных чипов, исторические доли по сегментам не записываются задним числом. Отметки прочтения живут в текущей сессии. Переходы к проектам до выпуска и из произвольного текста новостей не предусмотрены в текущем окне. Настройка ботов сохранена по результатам фазы 14.
+- ChipTycoon.html собирается локально и остаётся под действием .gitignore. Папка 0.0.5b-ui/ не включена.
+
+### Коммиты по фазам до финальной записи
+
+- 43f39dc phase 0: today badge width measurement, RU/EN glossary and formatter cleanup
+- ef4db59 series: integrate naming, design commands and format 7 migration
+- d253309 series: browse model families, filter products and manage archives
+- 321f3b6 products: add model dialog, comparison, text export and browser coverage
+- 9f07bc7 series: decay launch recognition and update reputation monthly
+- 4d92108 products: schedule prices and retirement and chart monthly sales
+- 26d8685 production: pool wafer output across speed grades
+- 975faf4 series: plan milestones and prefill designs from the roadmap
+- 5aeddd7 products: show transistor breakdown, contemporary chips and deliveries
+- 229df67 dashboard: surface deadlines and group notifications
+- 8dfed3f undo: restore pre-command state and log before the next tick
+- d306d96 catalog: index technologies, historical chips and player models
+- e73a69e interface: add onboarding, keyboard help, focus and display preferences
+- f5f7874 saves: label slots, confirm deletion and paginate product lists
+- 04e9d5f products: add package views, history, radar comparison and PNG export
+- 3a3755d interface: register catalog, share date formatting and reject newer saves
+- 23a9697 visual: establish Windows baselines for catalog navigation and package views
+- 5632a4b balance: verify all 420 games and trace oracle seed 111866 to prior allocator fix
+- 26b5055 tests: launch deep workers through Node on Windows and require all games
+- 316ead3 tests: exercise release flows and benchmark a 510-model portfolio
+
+Финальный test:fast — 272/272 за 83,45 с. Сборка 17.12.2026 18:19:20 МСК. SHA-256 ChipTycoon.html и dist/index.html совпадает с проверенной сборкой BDD098699AF0DEEC6D82202A090995ED0971802A5578F3A72CED0F11483F496F.

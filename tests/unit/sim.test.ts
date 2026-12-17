@@ -84,6 +84,10 @@ describe('simulation properties', () => {
   it('replay(setup, log) rebuilds the same state', () => {
     const S = playTo(31337, 1986);
     expect(S.log.length).toBeGreaterThan(20);
+    expect(CT.dispatch(S,{t:'series.create',name:'Delta'}).ok).toBe(true);
+    const id=S.series!.find(x=>x.name==='Delta')!.id;
+    expect(CT.dispatch(S,{t:'series.rename',id,name:'Gamma'}).ok).toBe(true);
+    expect(CT.dispatch(S,{t:'roadmap',seriesId:id,date:S.day+365,name:'Gamma 1'}).ok).toBe(true);
     const R = CT.replay(S.setup!, S.log, S.day);
     expect(stateOf(R)).toBe(stateOf(S));
   }, 60_000);

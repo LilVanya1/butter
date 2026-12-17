@@ -1,4 +1,4 @@
-export const VERSION = "0.0.5b";
+export const VERSION = "0.0.6-b";
 export const SAVE_FORMAT = 7;
 export const MIN_SAVE_FORMAT = 2;
 export const START_YEAR = 1971;

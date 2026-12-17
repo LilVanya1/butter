@@ -122,7 +122,7 @@ export function ProductsTab() {
           return <details key={key} className="rounded-[10px] border border-line bg-bg2 px-3 mb-2" open>
             <summary className="cursor-pointer py-3"><strong>{title}</strong> · {all.length} · <span className="num text-good">{fmtMoney(all.reduce((sum,p) => sum+p.revenue,0))}</span> {series?.archived && t('pv_archive')}</summary>
             {series && !series.system && <div className="flex items-center gap-2 text-muted mb-2">{t('familyRep')} <meter min={0} max={100} value={series.rep}/> {Math.round(series.rep)}</div>}
-            
+
             {models.filter(p => !models.some(parent => parent.id === p.spec.base)).map(p => row(p,0))}
             {models.map(p => row(p,0))}
             {series && !series.system && <div className="flex gap-2 py-2">
