@@ -68,6 +68,10 @@ export function NewGameScreen() {
             <input type="checkbox" className="accent-[#22c3a6]" id="n-hist" defaultChecked={sh.settings.histRivals !== false} /> {t('histRivals')}
             <Icon name="info" size={14} className="text-muted" />
           </label>
+          <label className="flex items-center gap-2 mt-2 cursor-pointer" data-tip={t('dynamicHint')}>
+            <input id="n-dynamic" type="checkbox" className="accent-[#22c3a6]" defaultChecked />
+            {t('dynamicMarket')} <Icon name="info" size={14} className="text-muted" />
+          </label>
           <button className="btn primary big mt-3 py-3 text-[15px]" data-testid="new-start" onClick={() => start(sh, bump)}>
             {t('startGame')} →
           </button>
@@ -84,7 +88,7 @@ function start(sh: Shell, bump: () => void) {
   const hist = (document.getElementById('n-hist') as HTMLInputElement).checked;
   sh.settings.histRivals = hist;
   persistSettings(sh);
-  bootGame(sh, newGame({ name, founder, difficulty: sh.difficulty, logo: { ...sh.logo }, trait: sh.trait, histRivals: hist && !!HIST_COMPANIES }), bump);
+  bootGame(sh, newGame({ dynamicMarket: (document.getElementById('n-dynamic') as HTMLInputElement).checked, name, founder, difficulty: sh.difficulty, logo: { ...sh.logo }, trait: sh.trait, histRivals: hist && !!HIST_COMPANIES }), bump);
 }
 
 function Label({ text }: { text: string }) {

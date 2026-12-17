@@ -47,6 +47,7 @@ function apply(S: GameState, c: Command): CmdResult {
       cancelProject(S, c.pid);
       return { ok: true };
     case 'tutorial': {
+      if (!['reset','next','skip'].includes(c.action)) return {ok:false};
       const step=c.action==='reset'?0:(S.tutorial?.step??0)+Number(c.action==='next');
       S.tutorial={step,done:step>=4,skipped:c.action==='skip'};
       return {ok:true};
@@ -139,7 +140,7 @@ export function canReplay(S: GameState): boolean {
 
 /** Rebuild a game from its setup and command log, stepping day by day up to `untilDay` (default: last command). */
 export function replay(setup: GameSetup, log: LogEntry[], untilDay?: number): GameState {
-  const S = newGame({ difficulty: setup.difficulty, seed: setup.seed, histRivals: setup.histRivals, name: setup.name, founder: setup.founder, logo: setup.logo, trait: setup.trait });
+  const S = newGame({ dynamicMarket: setup.dynamicMarket, difficulty: setup.difficulty, seed: setup.seed, histRivals: setup.histRivals, name: setup.name, founder: setup.founder, logo: setup.logo, trait: setup.trait });
   for (const e of log) {
     if (e.d > S.day) step(S, e.d - S.day);
     if (S.gameOver && !S.endless && e.c.t !== 'endless') break;

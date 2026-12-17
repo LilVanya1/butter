@@ -16,5 +16,8 @@ export const ACHIEVEMENTS: Record<string, readonly [string, string, string, stri
   x86: ['Лицензия на x86', 'x86 licence', 'Получить x86', 'Get an x86 licence', '🔑'],
   finale: ['Доиграть до финала', 'Made it to the end', 'Доиграть до 2026 года', 'Play to 2026', '🏁'],
   endless: ['Продолжить после финала', 'Keep playing', 'Продолжить игру после финала', 'Keep playing after the end', '➡️'],
+  portfolio: ['Семейство', 'Family business', 'Продать по 1000 чипов трёх градаций одной модели', 'Sell 1,000 units of each of three grades of one model', '🔬'],
+  supplier: ['Проверенный поставщик','Preferred supplier','Завершить три контракта','Complete three contracts','📦'],
+  independent: ['На своих средствах','Self-funded','12 прибыльных месяцев подряд и нулевой долг в конце периода','Finish 12 profitable months in a row with no outstanding debt','📈'],
   contract_done: ['Надёжный подрядчик', 'Reliable partner', 'Успешно выполнить контракт', 'Complete a supply contract', '🤝'],
 };

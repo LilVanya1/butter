@@ -1,3 +1,4 @@
+import { FRONTIER_CHIPS } from '../../data/frontier';
 import { WORLD_EVENTS } from '../../data/world';
 import { X86_EVENTS } from '../../data/x86/events';
 import type { GameState } from '../../types/state';
@@ -14,7 +15,14 @@ export function worldDay(S: GameState, dt: GameDate, yf: number): void {
     }
   });
   if (S.x86 && dt.d === 1) x86Monthly(S, yf);
-  WORLD_EVENTS.forEach((e, i) => {
+  if (dt.d === 1 && S.setup?.dynamicMarket) {
+    for (const chip of FRONTIER_CHIPS) {
+      if (chip.y !== dt.y || chip.m !== dt.m || chip.y > 2025) continue;
+      const best = S.products.reduce((n,p) => p.status === 'sale' ? Math.max(n,p.perf) : n, 0);
+      news(S, 'frontierRecord', {model:chip.name, perf:chip.mips, share:Math.round(best / chip.mips * 100)}, 'chronicle');
+    }
+  }
+  if (dt.d === 1) WORLD_EVENTS.forEach((e, i) => {
     if (S.x86 && e.x86Replaces) return;
     if (dt.y === e.y && dt.m === e.m && dt.d === 1) {
       S.events.push({ i, id: e.id, mult: e.mult, until: S.day + e.days });

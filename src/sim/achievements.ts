@@ -48,6 +48,14 @@ export function achMonthly(S: GameState): void {
   const F = fun(S);
   const c = S.company;
   const staff = S.rnd ? S.rnd.staff : 0;
+  if (S.months.length >= 12 && !c.debt && S.months.slice(-12).every(m => m.net > 0)) unlock(S, 'independent');
+  if ((S.contracts?.history.filter(x => x.status === 'completed').length ?? 0) >= 3) unlock(S, 'supplier');
+  const sold = new Map<number, number>();
+  for (const p of S.products) if (p.gradeOf !== undefined && p.sold >= 1000) {
+    const n = (sold.get(p.gradeOf) ?? 0) + 1;
+    sold.set(p.gradeOf, n);
+    if (n === 3) unlock(S, 'portfolio');
+  }
   if (S.stats.cpusDeveloped >= 1) unlock(S, 'first');
   if (S.stats.cpusDeveloped >= 10) unlock(S, 'ten');
   if (S.stats.totalRevenue >= 1e6) unlock(S, 'million');

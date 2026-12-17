@@ -11,7 +11,7 @@ const runs = files.map((f) => [f, JSON.parse(readFileSync(new URL(f, dir), 'utf8
 describe.skipIf(!runs.length)('regressions from the deep fuzzer', () => {
   for (const [f, j] of runs) {
     it(`${f}: ${j.rule} no longer happens`, () => {
-      const r = runGame({ seed: j.seed, policy: j.policy, difficulty: j.difficulty, warmYear: j.warmYear, untilYear: j.untilYear, saveEvery: j.saveEvery } as RunOpts);
+      const r = runGame({ dynamicMarket: j.dynamicMarket, seed: j.seed, policy: j.policy, difficulty: j.difficulty, warmYear: j.warmYear, untilYear: j.untilYear, saveEvery: j.saveEvery } as RunOpts);
       expect(r.violations).toEqual([]);
     }, 600_000);
   }

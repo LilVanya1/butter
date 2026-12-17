@@ -1,5 +1,5 @@
 import { daysRemaining, fmtNum } from '../display';
-import { dispatch } from '../game/engine';
+import { Guide, Review } from './Review';
 import { segShare, SEGMENTS } from '../../data/segments';
 import { worldEventOf } from '../../data/world';
 import { HEAT } from '../../data/economy';
@@ -51,12 +51,7 @@ export function OverviewTab() {
   const go = (tab: string) => { sh.tab = tab; bump(); };
   return (
     <div className="flex flex-col gap-3" data-testid="overview-tab">
-      {S.day<365*5 && !S.tutorial?.skipped && !S.tutorial?.done && <div className="card flex items-center flex-wrap gap-2 px-3 py-2">
-        <b className="text-accent">{t('guide')} · {(S.tutorial?.step??0)+1}/4</b>
-        <button className="flex-1 text-left" onClick={()=>go((S.tutorial?.step??0)%2?'products':'design')}>{t('guide'+(S.tutorial?.step??0))} →</button>
-        <button className="btn" onClick={()=>{dispatch(S,{t:'tutorial',action:'next'});bump();}}>{t('guideNext')}</button>
-        <button className="btn" onClick={()=>{dispatch(S,{t:'tutorial',action:'skip'});bump();}}>{t('guideSkip')}</button>
-      </div>}
+      <Guide />
       <section className="card mb-0 flex flex-wrap gap-4 items-center">
         <div className="flex gap-3 items-center min-w-[260px]">
           <Logo logo={c.logo} size={52} letter={c.name[0]} />
@@ -84,6 +79,7 @@ export function OverviewTab() {
         </div>
       </section>
 
+      {S.setup?.dynamicMarket && <Review />}
       {yf < ERA_GOALS[ERA_GOALS.length - 1].by + 1 ? <EraGoals S={S} yf={yf} /> : null}
 
       <div className="grid lg:grid-cols-3 gap-3">
@@ -148,6 +144,7 @@ export function OverviewTab() {
           )}
         </Card>
       </div>
+      {!S.setup?.dynamicMarket && <Review />}
       <Achievements S={S} />
     </div>
   );

@@ -5,7 +5,8 @@ import { fmtMoney } from '../format';
 import { news } from '../tick/news';
 
 export function takeLoan(S: GameState, a: number): { ok: boolean; reason?: string } {
-  a = Math.floor(+a || 0);
+  if (!Number.isFinite(a)) return { ok:false };
+  a = Math.floor(a);
   const room = loanLimit(S) - S.company.debt;
   if (a <= 0) return { ok: false };
   if (a > room) return { ok: false, reason: 'limit' };
@@ -16,7 +17,8 @@ export function takeLoan(S: GameState, a: number): { ok: boolean; reason?: strin
 }
 
 export function repayLoan(S: GameState, a: number): { ok: boolean; reason?: string } {
-  a = Math.min(Math.floor(+a || 0), S.company.debt, Math.max(0, S.company.cash));
+  if (!Number.isFinite(a)) return { ok:false };
+  a = Math.min(Math.floor(a), S.company.debt, Math.max(0, S.company.cash));
   if (a <= 0) return { ok: false };
   S.company.debt -= a;
   credit(S, 'repay', -a);

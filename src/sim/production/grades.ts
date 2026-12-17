@@ -47,8 +47,11 @@ export function gradeMix(S:GameState,family:Product[]){
 
 export function productionMix(S:GameState,active:Product[]){
   const result=new Map<number,number>();
-  for(const id of new Set(active.flatMap(p=>p.gradeOf===undefined?[]:[p.gradeOf]))){
-    const family=active.filter(p=>p.id===id||p.gradeOf===id);
+  const families = new Map<number, Product[]>();
+  for (const p of active) if (p.gradeOf !== undefined && !families.has(p.gradeOf)) families.set(p.gradeOf, []);
+  if (!families.size) return result;
+  for (const p of active) families.get(p.gradeOf ?? p.id)?.push(p);
+  for (const family of families.values()) {
     const mix=gradeMix(S,family);
     family.forEach((p,i)=>result.set(p.id,mix[i]));
   }

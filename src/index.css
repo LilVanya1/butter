@@ -66,6 +66,23 @@ body {
   .row { @apply flex items-center justify-between gap-2 rounded-md bg-bg2 border border-line/70 px-2.5 py-1.5; }
 }
 
+.guide-panel { background-image: linear-gradient(110deg, #22c3a615, transparent 66%); }
+.review-panel[open] > div, .guide-panel { animation: reveal-review .22s ease-out; }
+@keyframes reveal-review { from { opacity: 0; transform: translateY(4px); } }
+.profit-chart {
+  display:flex;
+  height:128px;
+  margin:12px 0;
+  gap:2px;
+  background:linear-gradient(transparent 49.5%,#8392ab70 49.5% 50.5%,transparent 50.5%);
+}
+.profit-chart button { flex:1; position:relative; cursor:pointer; padding:0; border-radius:4px; }
+.profit-chart button:hover, .profit-chart [aria-pressed=true] { background:#7abfff20; }
+.profit-chart i { position:absolute; width:72%; max-width:32px; left:50%; transform:translateX(-50%); border-radius:3px; transition:height .25s; }
+@media (prefers-reduced-motion:reduce) {
+  .guide-panel, .review-panel[open] > div, .profit-chart i { animation:none; transition:none; }
+}
+
 :focus-visible { outline: 2px solid #78caff; outline-offset: 3px; }
 .reduce-motion *, .reduce-motion *::before, .reduce-motion *::after {
   transition: none !important;

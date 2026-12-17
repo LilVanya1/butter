@@ -164,6 +164,8 @@ export interface RivalProduct {
 }
 
 export interface Rival {
+  response?: 'price' | 'research' | 'reserve';
+  responseUntil?: number;
   id: string;
   name: string;
   color: string;
@@ -319,6 +321,7 @@ export interface GameState {
 }
 
 export interface GameSetup {
+  dynamicMarket?: boolean;
   seed: number;
   difficulty: DifficultyId;
   histRivals: boolean;

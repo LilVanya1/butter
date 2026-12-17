@@ -137,6 +137,7 @@ function Rivals({ S }: { S: GameState }) {
                         <i className="inline-block w-2 h-2 rounded-full mr-1" style={{ background: r.color }} />
                       )}{' '}
                       {r.name}{' '}
+                      {r.response && <small className="block text-accent">{t('response_' + r.response)}</small>}
                       {r.hist ? (
                         <span className="text-[11px]">
                           {Math.floor(r.enter || 0)}–{r.exit && r.exit < 9000 ? Math.floor(r.exit) : ''}

@@ -8,6 +8,7 @@ import { brandGain } from '../marketing/brand';
 import { news } from '../tick/news';
 import { x86Share } from '../x86/bonus';
 import { rivalCapexPerUnit, rivalCreditMonthly, rivalDraw, rivalOpexForDie, rivalOpexPerUnit } from './cost';
+import { respond } from './strategy';
 import { histMonthly } from './hist-life';
 import { rivalActive } from './init';
 import { pickSegment, rivalLaunch } from './launch';
@@ -41,7 +42,7 @@ export function rivalsMonthly(S: GameState, yf: number): void {
     const focusShare = shares[r.focus] ? (shares[r.focus][r.id] || 0) : 0;
     const youShare = shares[r.focus] ? (shares[r.focus].you || 0) : 0;
     const hasFocus = r.products.some((q) => q.mainSeg === r.focus);
-    const react = youShare > 0.3 && youShare > focusShare * 1.5 && S.day - r.lastLaunch > 240;
+    const react = !S.setup?.dynamicMarket && youShare > 0.3 && youShare > focusShare * 1.5 && S.day - r.lastLaunch > 240;
     if (r.hist) {
       if (react && rand(S) < 0.5) r.products.forEach((q) => { q.price = Math.max((q.fullCost || q.unitCost) * 1.05, q.price * 0.92); });
     } else if (react) {
@@ -75,6 +76,7 @@ export function rivalsMonthly(S: GameState, yf: number): void {
 
     r.opexU = r.hist && r.dieRef ? rivalOpexForDie(yf, r.nodeIdx, r.dieRef) : rivalOpexPerUnit(yf, r.nodeIdx);
     const opexM = r.capacity * r.opexU * 30;
+    respond(S, r, youShare, focusShare, opexM);
     if (r.adLeft <= 0 && r.cash > opexM * 6 && rand(S) < 0.1 * d.rival) {
       const ad = Math.min(r.cash * 0.04, 150e6);
       r.cash -= ad;

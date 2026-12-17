@@ -20,7 +20,11 @@ export function labMult(S: GameState): number {
 }
 
 export function interestRate(S: GameState): number {
-  return diff(S).rate + fxAdd(S, 'rate');
+  const base = diff(S).rate + fxAdd(S, 'rate');
+  if (!S.setup?.dynamicMarket) return base;
+  const exposed = Math.max(0, S.company.debt - Math.max(0, S.company.cash));
+  const risk = Math.min(1, exposed / Math.max(1e6, revenue12(S)));
+  return base + risk * ({easy:0.01, normal:0.035, hard:0.06}[S.difficulty] / 365);
 }
 
 export function revenue12(S: GameState): number {

@@ -26,13 +26,14 @@ const cmds = rows.reduce((a, r) => a + r.commands, 0);
 const ends: Record<string, number> = {};
 for (const r of rows) ends[r.end] = (ends[r.end] || 0) + 1;
 const scores = rows.map((r) => r.score).sort((a, b) => a - b);
-const summary = { policy, warm: +warm, difficulty: diff, until: +until, games: rows.length, simDays: days, commands: cmds, failing: rows.filter((r) => r.violations.length).length, ends, medianScore: scores[Math.floor(scores.length / 2)] || 0, seconds: Math.round((Date.now() - t0) / 1000), byRule };
+const dynamicMarket = process.env.CT_DYNAMIC_MARKET !== '0';
+const summary = { dynamicMarket, policy, warm: +warm, difficulty: diff, until: +until, games: rows.length, simDays: days, commands: cmds, failing: rows.filter((r) => r.violations.length).length, ends, medianScore: scores[Math.floor(scores.length / 2)] || 0, seconds: Math.round((Date.now() - t0) / 1000), byRule };
 console.log(JSON.stringify(summary, null, 1));
 mkdirSync('tests/deep/out', { recursive: true });
 writeFileSync(`tests/deep/out/${policy}-${diff}-${until}-w${warm}.json`, JSON.stringify({ summary, rows: rows.map(({ violations, ...r }) => ({ ...r, v: violations.slice(0, 2) })) }));
 // every failing seed becomes a replayable fixture (tests/deep/regress.test.ts re-runs it until the bug is fixed)
 mkdirSync('tests/regress', { recursive: true });
 for (const r of rows.filter((x) => x.violations.length)) {
-  writeFileSync(`tests/regress/found-${policy}-${diff}-w${warm}-s${r.seed}.json`, JSON.stringify({ kind: 'runGame', seed: r.seed, policy, difficulty: diff, warmYear: +warm || undefined, untilYear: r.year + 1, saveEvery: 365, rule: r.violations[0].rule, msg: r.violations[0].msg, day: r.violations[0].day }, null, 1));
+  writeFileSync(`tests/regress/found-${policy}-${diff}-w${warm}-s${r.seed}.json`, JSON.stringify({ kind: 'runGame', dynamicMarket, seed: r.seed, policy, difficulty: diff, warmYear: +warm || undefined, untilYear: r.year + 1, saveEvery: 365, rule: r.violations[0].rule, msg: r.violations[0].msg, day: r.violations[0].day }, null, 1));
 }
 if (summary.failing) process.exitCode = 1;

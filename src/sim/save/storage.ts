@@ -10,6 +10,7 @@ export interface Settings {
   scale?: number;
   numbers?: 'full'|'short';
   dateStyle?: 'numeric'|'long';
+  sound?: boolean;
   reducedMotion?: boolean;
   lang: Lang;
   autosave: boolean;
@@ -100,14 +101,28 @@ export const isAutoSlot = (slot: number): boolean => (AUTO_SLOTS as readonly num
 
 /** T-28: autosave never writes a manual slot. It fills an empty autosave slot first, then overwrites the oldest one. */
 export function autosave(S: GameState): number {
-  let pick: number = AUTO_SLOTS[0];
+  try {
+    const saved = rotateAutosave(S);
+    if (saved) return saved;
+  } catch {
+    // A blocked or full localStorage must never interrupt the simulation.
+  }
+  globalThis.dispatchEvent?.(new Event('chiptycoon-autosave-failed'));
+  return 0;
+}
+
+function rotateAutosave(S: GameState): number {
+  let pick: number | undefined;
   let oldest = Infinity;
   for (const a of AUTO_SLOTS) {
     const s = slotInfo(a);
     if (!s) { pick = a; break; }
+    // Never overwrite saves from a newer release during automatic rotation.
+    if (s.future) continue;
     const t = s.corrupt ? -1 : s.saved || 0;
     if (t < oldest) { oldest = t; pick = a; }
   }
+  if (pick === undefined) return 0;
   return saveSlot(S, pick) ? pick : 0;
 }
 
@@ -121,6 +136,7 @@ export function loadSettings(): Settings {
       ...(o.scale && [90,100,110,125].includes(o.scale)?{scale:o.scale}:{}),
       ...(o.numbers==='full'||o.numbers==='short'?{numbers:o.numbers}:{}),
       ...(o.dateStyle==='numeric'||o.dateStyle==='long'?{dateStyle:o.dateStyle}:{}),
+      ...(typeof o.sound==='boolean'?{sound:o.sound}:{}),
       ...(typeof o.reducedMotion==='boolean'?{reducedMotion:o.reducedMotion}:{}),
       lang: o.lang === 'en' || o.lang === 'ru' ? o.lang : def.lang,
       autosave: typeof o.autosave === 'boolean' ? o.autosave : def.autosave,

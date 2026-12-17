@@ -8,11 +8,11 @@ import { checkState, checkStep, snap, type Violation } from './invariants.ts';
 import { makePolicy, type Policy } from './policies.ts';
 import { stateSchema } from './schema.ts';
 
-export interface RunOpts { seed: number; policy: Policy; warmYear?: number; difficulty?: DifficultyId; untilYear?: number; saveEvery?: number; trait?: string; keep?: boolean; state?: GameState }
+export interface RunOpts { dynamicMarket?: boolean; seed: number; policy: Policy; warmYear?: number; difficulty?: DifficultyId; untilYear?: number; saveEvery?: number; trait?: string; keep?: boolean; state?: GameState }
 export interface RunResult { seed: number; policy: Policy; difficulty: DifficultyId; days: number; year: number; score: number; cash: number; end: string; violations: (Violation & { day: number })[]; commands: number }
 
-export function newAudited(seed: number, difficulty: DifficultyId, trait = 'classic'): GameState {
-  const S = CT.newGame({ difficulty, seed, histRivals: true, name: 'Fuzz', founder: 'F', trait } as any);
+export function newAudited(seed: number, difficulty: DifficultyId, trait = 'classic', dynamicMarket = false): GameState {
+  const S = CT.newGame({ dynamicMarket, difficulty, seed, histRivals: true, name: 'Fuzz', founder: 'F', trait } as any);
   S._ledger = [];
   return S;
 }
@@ -58,7 +58,7 @@ export function saveChecks(S: GameState, k = 60): Violation[] {
 
 export function runGame(o: RunOpts): RunResult {
   const difficulty = o.difficulty || 'normal';
-  const S = newAudited(o.seed, difficulty, o.trait);
+  const S = newAudited(o.seed, difficulty, o.trait, o.dynamicMarket);
   // warm start: the strong bot builds a real company first, then the policy under test takes over (covers late eras)
   const strong = makePolicy(S, 'strong', o.seed);
   const chaos = makePolicy(S, o.policy, o.seed);

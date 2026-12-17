@@ -1,7 +1,7 @@
 {
   "name": "chip-tycoon",
   "private": true,
-  "version": "0.0.6-b",
+  "version": "0.0.7-b",
   "type": "module",
   "scripts": {
     "dev": "vite",

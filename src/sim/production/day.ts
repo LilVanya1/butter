@@ -19,8 +19,15 @@ export function productionDay(S: GameState): void {
   const perLineDay = WAFERS_PER_LINE_MONTH / 30;
   const active = S.products.filter((p) => p.status === 'sale' || p.status === 'contract');
   S.products.forEach((p) => { p.prodLines = 0; });
-  const reserved = (pid: number) => (S.contracts?.active || [])
-    .reduce((sum, c) => sum + (c.status === 'active' && c.productId === pid ? c.lines || 0 : 0), 0);
+  const reservedById = new Map<number, number>();
+  const remaining = new Map<number, number>();
+  for (const c of S.contracts?.active ?? []) {
+    if (c.status !== 'active' || c.productId === undefined) continue;
+    const id = c.productId;
+    reservedById.set(id, (reservedById.get(id) ?? 0) + (c.lines || 0));
+    remaining.set(id, (remaining.get(id) ?? 0) + Math.max(0, c.unitsTotal - c.unitsDelivered));
+  }
+  const reserved = (id: number) => reservedById.get(id) ?? 0;
   // Pins never exceed the pool when the pool is whole; if it shrank (leased out, foundry shortage) all pins scale down together.
   const pinned = active.reduce((a, p) => a + p.lines + reserved(p.id), 0);
   const k = pinned > availLines ? availLines / pinned : 1;
@@ -35,9 +42,7 @@ export function productionDay(S: GameState): void {
     plans.forEach((pl) => { pl.p.prodLines = (pl.p.prodLines || 0) + pl.auto; });
   }
   const need = (isLegacyAuto() ? autos : []).map((p) => {
-    const cRem = (S.contracts?.active || [])
-      .filter((x) => x.status === 'active' && x.productId === p.id)
-      .reduce((sum, ac) => sum + Math.max(0, ac.unitsTotal - ac.unitsDelivered), 0);
+    const cRem = remaining.get(p.id) ?? 0;
     const target = p.status === 'sale' ? Math.max(p.avgSales * 60, cRem, 5) : cRem;
     const deficit = Math.max(0, target - p.stock);
     return Math.max(0, deficit / Math.max(1e-9, p.dpw * p.yield) / perLineDay / 20 - (p.prodLines || 0));
@@ -50,7 +55,7 @@ export function productionDay(S: GameState): void {
   // A pin is a ceiling, not an order to fill the warehouse forever: with half a year of demand (plus everything
   // still owed on contracts) in stock, the chip's lines idle and cost no wafers.
   active.forEach((p) => {
-    const owed = (S.contracts?.active || []).reduce((a, c) => a + (c.status === 'active' && c.productId === p.id ? Math.max(0, c.unitsTotal - c.unitsDelivered) : 0), 0);
+    const owed = remaining.get(p.id) ?? 0;
     const cap = STOCK_CAP_DAYS * (p.status === 'sale' ? Math.max(p.avgSales, 1) : 0) + owed;
     if (p.stock >= cap) p.prodLines = 0;
   });

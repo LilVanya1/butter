@@ -89,7 +89,10 @@ export function spawnProcTender(S: GameState, yf: number): void {
         ? Math.round(logInterp([[1995, 40], [2005, 110], [2015, 150], [2022, 240], [2030, 280]], yf))
         // Mainstream desktop TDP by era: 386 ≈ 3 W, Pentium ≈ 15 W, P4 ≈ 90 W, then flat around 65–125 W.
         : Math.max(3, Math.round(logInterp([[1971, 3], [1990, 6], [1995, 16], [2000, 38], [2005, 90], [2030, 105]], yf)));
-  const durationDays = cid === 'aerospace' || cid === 'automotors' ? 1825 : 1460;
+  const special = S.setup?.dynamicMarket && kind === 'fixed' ? contractHash(S,S.day+33) : 0.5;
+  const pilot = special < 0.22;
+  const efficient = special > 0.78;
+  const durationDays = pilot ? 365 : cid === 'aerospace' || cid === 'automotors' ? 1825 : 1460;
   const worldDay = logInterp(DEMAND, yf);
   // Share of world CPU demand one customer takes over the contract: GM ≈ 2–5%, a PC OEM (Compaq/Dell) ≈ 3–7%,
   // a hyperscaler ≈ 1–3%, an industrial group ≈ 0.4–1.2%. Space buys thousands, not millions.
@@ -108,7 +111,7 @@ export function spawnProcTender(S: GameState, yf: number): void {
     : Math.max(5_000, Math.round((worldDay * durationDays * shareW) / 1000) * 1000);
   const req: TenderReq = {
     minPerf,
-    maxPower,
+    maxPower: efficient ? maxPower * 0.75 : maxPower,
     maxTemp: cid === 'aerospace' ? 68 : 82,
     maxPrice: 0,
     pkgClass: cid === 'cloud_dc' ? 'server' : cid === 'industrial' || cid === 'automotors' ? 'compact' : 'any',
@@ -127,6 +130,7 @@ export function spawnProcTender(S: GameState, yf: number): void {
   } else {
     refPrice = Math.round(comp * (PROC_DISCOUNT[cid] ?? 0.85) * (0.95 + 0.1 * h) * 100) / 100;
   }
+  if (efficient || pilot) refPrice = Math.round(refPrice * (efficient ? 115 : 108)) / 100;
   req.maxPrice = Math.round(refPrice * (1 + slack) * 100) / 100;
   const devDays = yf < 1978 ? 320 : yf < 1985 ? 450 : yf < 2000 ? 680 : 880;
 
@@ -135,19 +139,19 @@ export function spawnProcTender(S: GameState, yf: number): void {
     clientId: cid,
     clientName: cl.name,
     kind,
-    titleRu: `${PROC_TITLE[cid]?.[0] || 'Поставка процессоров'}, ${Math.floor(yf)} г.`,
-    titleEn: `${PROC_TITLE[cid]?.[1] || 'Processor supply'} ${Math.floor(yf)}`,
+    titleRu: (pilot ? 'Пробная партия · ' : efficient ? 'Энергоэффективность · ' : '') + `${PROC_TITLE[cid]?.[0] || 'Поставка процессоров'}, ${Math.floor(yf)} г.`,
+    titleEn: (pilot ? 'Pilot run · ' : efficient ? 'Low power · ' : '') + `${PROC_TITLE[cid]?.[1] || 'Processor supply'} ${Math.floor(yf)}`,
     descRu: PROC_DESC[cid]?.[0] || 'Многолетняя поставка процессоров.',
     descEn: PROC_DESC[cid]?.[1] || 'Multi-year processor supply.',
     yearOpen: yf,
     openDay: S.day,
     expiresDay: S.day + 420,
     devDays,
-    durationDays: cid === 'aerospace' || cid === 'automotors' ? 1825 : 1460,
-    unitsTotal,
+    durationDays,
+    unitsTotal: pilot ? Math.max(1000, Math.round(unitsTotal / 4)) : unitsTotal,
     req,
     refPrice,
-    priceDown: PROC_DOWN[cid] ?? 0.05,
+    priceDown: pilot ? 0 : PROC_DOWN[cid] ?? 0.05,
     qualCost,
     costPlusMargin: kind === 'cost_plus' ? 0.1 : undefined,
     maxNreShare: kind === 'semi_custom' ? 0.5 : kind === 'cost_plus' ? 0.35 : kind === 'exclusive' ? 0.25 : 0,
@@ -159,4 +163,3 @@ export function spawnProcTender(S: GameState, yf: number): void {
     if (closedIdx >= 0) cs.tenders.splice(closedIdx, 1);
   }
 }
-

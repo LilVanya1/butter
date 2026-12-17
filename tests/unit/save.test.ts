@@ -28,6 +28,22 @@ describe('save codec and localStorage storage', () => {
     else (globalThis as { localStorage?: Storage }).localStorage = origLs;
   });
 
+  it('preserves future autosaves and survives a full disk without losing a valid slot', () => {
+    const ls = mockStorage();
+    Object.defineProperty(globalThis,'localStorage',{value:ls,configurable:true,writable:true});
+    const S = newGame({seed:17});
+    for (const n of [101,102,103]) ls.setItem('chipTycoon.slot.'+n,'{"format":8}');
+    expect(autosave(S)).toBe(0);
+    expect(ls.getItem('chipTycoon.slot.101')).toBe('{"format":8}');
+    ls.removeItem('chipTycoon.slot.102');
+    expect(autosave(S)).toBe(102);
+    const before = exportSlot(102);
+    ls.setItem = () => { throw Error('quota'); };
+    step(S,2);
+    expect(autosave(S)).toBe(0);
+    expect(exportSlot(102)).toBe(before);
+  });
+
   it('serialize strips underscore keys and rejects invalid/old formats', () => {
     const S = newGame({ difficulty: 'normal', seed: 50, histRivals: true, name: 'SaveCo', founder: 'F' });
     S._events = [{ type: 'toast', k: 'x' }];

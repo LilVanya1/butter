@@ -35,8 +35,9 @@ export function marketDay(S: GameState, yf = gameYf(S)): void {
   });
   // T-28 (audit 058 #18): a discontinued or recalled chip that is no longer on the shelf sells nothing — its average
   // decays instead of freezing at the last value («sales/day 62» on a chip that is gone).
+  const listed = new Set(list.map(o => o.p));
   S.products.forEach((p) => {
-    if ((p.status === 'disc' || p.status === 'recalled') && !list.some((o) => o.p === p)) { p.avgSales *= 0.97; p.dayUnits = 0; }
+    if ((p.status === 'disc' || p.status === 'recalled') && !listed.has(p)) { p.avgSales *= 0.97; p.dayUnits = 0; }
   });
   list.forEach((o) => {
     if (o.owner === 'you' && o.p) {
@@ -61,8 +62,7 @@ export function marketDay(S: GameState, yf = gameYf(S)): void {
       p.seg = o.share || {};
       p.segWant = o.segWant;
       const ratio = (o.want || 0) > 0 ? units / (o.want || 1) : 0;
-      const activeSegs = activeSegments(yf);
-  activeSegs.forEach((seg) => { addSeg(S, seg.id, 'you', (o.segWant?.[seg.id] || 0) * ratio); });
+      activeSegs.forEach((seg) => { addSeg(S, seg.id, 'you', (o.segWant?.[seg.id] || 0) * ratio); });
     } else {
       rivalWant[o.owner] = (rivalWant[o.owner] || 0) + (o.want || 0);
     }
@@ -80,7 +80,6 @@ export function marketDay(S: GameState, yf = gameYf(S)): void {
     r.util = Math.min(1.5, tot / r.capacity);
     o.q.sold += units;
     o.q.seg = o.share || {};
-    const activeSegs = activeSegments(yf);
-  activeSegs.forEach((seg) => { addSeg(S, seg.id, r.id, ((o.segWant || {})[seg.id] || 0) * ratio); });
+    activeSegs.forEach((seg) => { addSeg(S, seg.id, r.id, ((o.segWant || {})[seg.id] || 0) * ratio); });
   });
 }

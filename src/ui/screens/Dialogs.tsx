@@ -1,3 +1,4 @@
+import { playCue } from '../cues';
 import { t } from '../../i18n/t';
 import { persistSettings, useShell, type Shell } from '../game/store';
 import { Box } from '../chrome/Modal';
@@ -64,6 +65,12 @@ function Settings({ sh, bump }: { sh: Shell; bump: () => void }) {
         <label>{t('numUI')} <select className="field" value={s.numbers??''} onChange={e=>{s.numbers=e.target.value==='full'?'full':e.target.value?'short':undefined;persistSettings(sh);bump();}}>
           <option value="">1.20M</option><option value="short">{t('shortNum')}</option><option value="full">1 200 000</option>
         </select></label>
+        <label><input data-testid="sound-toggle" type="checkbox" checked={!!s.sound} onChange={e=>{
+          s.sound=e.target.checked;
+          if (s.sound) playCue('launch');
+          persistSettings(sh);
+          bump();
+        }}/> {t('soundCues')}</label>
         <label><input type="checkbox" checked={!!s.reducedMotion} onChange={e=>{s.reducedMotion=e.target.checked;persistSettings(sh);bump();}}/> {t('noMotion')}</label>
       </div>
       <div className="flex gap-2 items-center my-2">

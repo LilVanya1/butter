@@ -1,6 +1,7 @@
 // Game screen shell. 0.0.3b: split into TopBar / TabNav / NewsLog / Toasts; the shell itself listens to UI actions
 // only, and each part subscribes to simulation snapshots on its own (see store.tsx).
 import { useEffect,useReducer } from 'react';
+import { GameCues } from '../cues';
 import { undoDeadline,undoLast } from '../game/engine';
 import { newsText } from '../../i18n/news';
 import { t } from '../../i18n/t';
@@ -60,6 +61,7 @@ export function GameScreen() {
   const Body = BODY[sh.tab] || OverviewTab;
   return (
     <div className="h-full flex flex-col">
+      <GameCues />
       <TopBar />
       <UndoToast />
       <div className="flex-1 flex min-h-0">

@@ -23,6 +23,7 @@ export interface NewGameOpt {
   founder?: string;
   logo?: Logo;
   trait?: string;
+  dynamicMarket?: boolean;
   histRivals?: boolean;
 }
 
@@ -81,7 +82,7 @@ export function newGame(opt: NewGameOpt = {}): GameState {
   initPlatform(S);
   initFoundry(S);
   initRegulators(S);
-  S.setup = { seed, difficulty: S.difficulty, histRivals: S.histRivals, name: S.company.name, founder: S.company.founder, trait: S.company.trait, logo: { ...S.company.logo }, version: VERSION };
+  S.setup = { ...(opt.dynamicMarket ? { dynamicMarket: true } : {}), seed, difficulty: S.difficulty, histRivals: S.histRivals, name: S.company.name, founder: S.company.founder, trait: S.company.trait, logo: { ...S.company.logo }, version: VERSION };
   S.log = [];
   if (S.histRivals) x86Init(S);
   if (S.histRivals) HIST_COMPANIES.forEach((c) => { S.rivals.push(initRival(S, Object.assign({ hist: true, lag: 0.3, prefix: '' }, c))); });
