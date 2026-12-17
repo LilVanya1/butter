@@ -46,6 +46,7 @@ export interface Shell {
   seriesModal: { mode: 'create' | 'edit'; seriesId?: number } | null;
   prodView: 'list' | 'series';
   prodSeriesFilter: string;
+  openProduct?:number;
   prodSearch: string;
   readNews?: Set<string>;
   logo: Logo;

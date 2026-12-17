@@ -28,7 +28,8 @@ export function ProductsTab() {
   const isActiveProd = (p: Product) => p.status === 'sale' || p.status === 'contract';
   const econ = lineEconomics(S);
   const nAct = S.products.filter(isActiveProd).length;
-  const [selected, select] = useState<number>();
+  const [selected, select] = useState<number|undefined>(sh.openProduct);
+  useEffect(()=>{if(sh.openProduct!==undefined){select(sh.openProduct);sh.openProduct=undefined;} });
   const [segment, setSegment] = useState('');
   const query = sh.prodSearch.trim().toLowerCase();
   const seriesKey = (p: Product) => String(seriesById(S, p.seriesId)?.id ?? 'none');

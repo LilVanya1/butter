@@ -8,6 +8,7 @@ export const NAV: { g: string; tabs: string[] }[] = [
   { g: 'nav_hq', tabs: ['overview', 'news'] },
   { g: 'nav_rnd', tabs: ['research', 'design', 'progress', 'products'] },
   { g: 'nav_deals', tabs: ['contracts', 'market', 'marketing'] },
+  { g:'nav_help', tabs:['catalog'] },
   { g: 'nav_ops', tabs: ['factory', 'finance'] },
 ];
 export const NAV_ORDER = NAV.flatMap((x) => x.tabs);
@@ -48,7 +49,7 @@ export function TabNav() {
                   onClick={() => { sh.tab = k; bump(); }}
                 >
                   <span className="relative">
-                    <Icon name={k} size={17} className={on ? 'text-accent' : 'text-muted'} />
+                    <Icon name={k==='catalog'?'news':k} size={17} className={on ? 'text-accent' : 'text-muted'} />
                     {n ? <i className="hidden max-[1180px]:block absolute -top-1 -right-1.5 w-2 h-2 rounded-full bg-violet" /> : null}
                   </span>
                   <span className="flex-1 truncate max-[1180px]:hidden">{t('tab_' + k)}</span>

@@ -14,6 +14,7 @@ import { NewsLog, Toasts } from '../game/NewsLog';
 import { TabNav } from '../game/TabNav';
 import { TopBar } from '../game/TopBar';
 import { useHotkeys } from '../game/useHotkeys';
+import { Catalog } from '../tabs/Catalog';
 import { OverviewTab } from '../tabs/OverviewTab';
 import { ResearchTab } from '../tabs/ResearchTab';
 import { DesignTab } from '../tabs/DesignTab';
@@ -27,7 +28,7 @@ import { FinanceTab } from '../tabs/FinanceTab';
 import { NewsTab } from '../tabs/NewsTab';
 
 const BODY: Record<string, () => React.JSX.Element | null> = {
-  research: ResearchTab, design: DesignTab, progress: ProgressTab, products: ProductsTab, contracts: ContractsTab, market: MarketTab,
+  catalog:Catalog, research: ResearchTab, design: DesignTab, progress: ProgressTab, products: ProductsTab, contracts: ContractsTab, market: MarketTab,
   marketing: MarketingTab, factory: FactoryTab, finance: FinanceTab, news: NewsTab, overview: OverviewTab,
 };
 

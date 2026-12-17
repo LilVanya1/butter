@@ -1,5 +1,11 @@
 // 0.0.6b strings: glossary, series, product sheet, catalog, dashboard, undo, tutorial, settings.
 export const V006_STRINGS = {
+  nav_help:['Справка','Reference'],tab_catalog:['Каталог','Catalog'],catalogSearch:['Поиск по каталогу','Search catalog'],
+  catalogGroup:['Все разделы','All sections'],catalogYear:['Год','Year'],catalogLater:['Появится позже','Available later'],
+  catalogEmpty:['Ничего не найдено','No results'],cg_terms:['Понятия','Concepts'],cg_nodes:['Техпроцессы','Process nodes'],
+  cg_trans:['Транзисторы','Transistors'],cg_packages:['Корпуса','Packages'],cg_arch:['Архитектура','Architecture'],
+  cg_memory:['Память','Memory'],cg_segments:['Сегменты','Segments'],cg_companies:['Компании','Companies'],
+  cg_chips:['Исторические чипы','Historical chips'],cg_own:['Мои продукты','My products'],
   undoLast:['Отменить действие','Undo action'],
   attention:['Требует внимания','Needs attention'],daysLeft:['Осталось дней — {n}','Days remaining — {n}'],
   lowStock:['Запас меньше суток','Less than one day in stock'],noCapacity:['Есть спрос, нет линий','Demand without production'],

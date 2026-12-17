@@ -9,6 +9,13 @@ export function useHotkeys(sh: Shell, bump: () => void) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if(document.querySelector('dialog[open]')) return;
+      if(sh.S && !sh.modal && !sh.seriesModal && (e.ctrlKey||e.metaKey) && e.code==='KeyK'){
+        e.preventDefault();
+        sh.tab='catalog';
+        bump();
+        requestAnimationFrame(()=>document.getElementById('catalog-search')?.focus());
+        return;
+      }
       const el = document.activeElement as HTMLInputElement | null;
       const typing = !!el && /INPUT|SELECT|TEXTAREA/.test(el.tagName) && el.type !== 'range' && el.type !== 'checkbox';
       if (e.key === 'Escape') {
