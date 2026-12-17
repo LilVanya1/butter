@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { expect, HTML_TEST, openSave, stepDays, test, type Bridge } from './guard';
 
 const SAVE = readFileSync(new URL('../fixtures/save-0.0.5b-lines-1985.json', import.meta.url), 'utf8');
-const TABS = ['overview', 'research', 'design', 'progress', 'products', 'contracts', 'market', 'marketing', 'factory', 'finance', 'news'] as const;
+const TABS = ['overview', 'research', 'design', 'progress', 'products', 'contracts', 'market', 'marketing', 'factory', 'finance', 'news', 'catalog'] as const;
 const CONTROLS = 'main input:not([type=file]):not([type=hidden]):not([disabled]):not([readonly]), main select:not([disabled])';
 
 test('every input/select on every tab: edit → value sticks after the engine ticks, no errors', async ({ page }) => {
@@ -160,3 +160,25 @@ test('axe: no critical/serious accessibility violations on menu, new game and ev
   console.log('AXE', JSON.stringify(report));
   expect(critical, JSON.stringify(report)).toBe(0);
 });
+
+for (const width of [1280,1600]) for (const lang of ['ru','en'] as const) {
+  test('@visual product packages '+width+' '+lang,async ({page})=>{
+    await page.setViewportSize({width,height:width===1280?800:1000});
+    const save=JSON.parse(SAVE);
+    // Keep the product identity fixed so each snapshot isolates package styling.
+    const models=save.state.products as {id:number;launch:number;spec:{pkg:string}}[];
+    for(const [index,pkg,year] of [[4,'DIP',1975],[5,'PGA',1989],[6,'BGA',2011],[7,'LGA',2015]] as const){
+      models[index].spec.pkg=pkg;
+      models[index].launch=(Date.UTC(year,0,1)-Date.UTC(1971,0,1))/86400000;
+    }
+    save.state.day=(Date.UTC(2016,0,1)-Date.UTC(1971,0,1))/86400000;
+    await openSave(page,JSON.stringify(save));
+    await page.evaluate(l=>(window as unknown as {__ctTest:Bridge}).__ctTest.setLang(l),lang);
+    await page.getByTestId('tab-products').click();
+    for(const model of models.slice(4,8)){
+      await page.getByTestId('product-'+model.id).locator('button.text-blue').click();
+      await expect(page.locator('dialog')).toHaveScreenshot('package-'+model.spec.pkg+'-'+width+'-'+lang+'.png',{animations:'disabled'});
+      await page.keyboard.press('Escape');
+    }
+  });
+}
