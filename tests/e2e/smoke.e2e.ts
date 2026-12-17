@@ -433,4 +433,12 @@ test('series overview and product sheet for parent and derivative', async ({page
   await page.getByTestId('series-name-input').fill('North');
   await click('series-save-btn');
   await expect(page.locator('summary').filter({hasText:'North'})).toBeVisible();
+  await page.getByText('Список',{exact:true}).click();
+  await page.getByTestId('stop-model').first().click();
+  await click('prod-filter-off');
+  await click('delete-model');
+  await click('confirm-yes');
+  await expect(page.getByTestId('delete-model')).toHaveCount(0);
+  await click('undo-action');
+  await expect(page.getByTestId('delete-model')).toBeVisible();
 });

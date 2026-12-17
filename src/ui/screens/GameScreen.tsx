@@ -1,5 +1,9 @@
 // Game screen shell. 0.0.3b: split into TopBar / TabNav / NewsLog / Toasts; the shell itself listens to UI actions
 // only, and each part subscribes to simulation snapshots on its own (see store.tsx).
+import { useEffect,useReducer } from 'react';
+import { undoDeadline,undoLast } from '../game/engine';
+import { newsText } from '../../i18n/news';
+import { t } from '../../i18n/t';
 import { Dialogs } from './Dialogs';
 import { GameOverDialog } from './GameOverDialog';
 import { RegulatorDialog } from './RegulatorDialog';
@@ -27,6 +31,26 @@ const BODY: Record<string, () => React.JSX.Element | null> = {
   marketing: MarketingTab, factory: FactoryTab, finance: FinanceTab, news: NewsTab, overview: OverviewTab,
 };
 
+function UndoToast(){
+  const {sh,bump}=useShell();
+  const [,refresh]=useReducer(x=>x+1,0);
+  const until=sh.S && undoDeadline(sh.S);
+  useEffect(()=>{
+    if(!until) return;
+    const timer=setTimeout(refresh,Math.max(1,until-performance.now()+5));
+    return ()=>clearTimeout(timer);
+  },[until]);
+  if(!until) return null;
+  return <button data-testid="undo-action" className="btn primary fixed bottom-14 right-5 z-30 shadow-lg" onClick={()=>{
+    const before=undoLast(sh.S!);
+    if(before){
+      sh.S=before;
+      sh.log=before.news.slice(0,40).map(n=>({day:n.day,text:newsText(before,n),t:n.t,n}));
+      bump();
+    }
+  }}>↶ {t('undoLast')}</button>;
+}
+
 export function GameScreen() {
   const { sh, bump } = useShell('ui');
   useHotkeys(sh, bump);
@@ -35,6 +59,7 @@ export function GameScreen() {
   return (
     <div className="h-full flex flex-col">
       <TopBar />
+      <UndoToast />
       <div className="flex-1 flex min-h-0">
         <TabNav />
         <div className="flex-1 flex flex-col min-w-0">

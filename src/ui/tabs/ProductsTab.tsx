@@ -218,14 +218,14 @@ function ProductCard({
             </button>
           ) : null}
           {p.status === 'sale' ? (
-            <button className="btn h-7 w-8 px-0" data-tip={t('discontinue')} aria-label={t('discontinue')} onClick={() => { dispatch(S, { t: 'disc', pid: p.id }); onChange(); }}>
+            <button className="btn h-7 w-8 px-0" data-testid="stop-model" data-tip={t('discontinue')} aria-label={t('discontinue')} onClick={() => { dispatch(S, { t: 'disc', pid: p.id }); onChange(); }}>
               <Icon name="stop" size={14} />
             </button>
           ) : p.status === 'disc' || p.retailHold || (p.status === 'contract' && !exclusiveBound(S, p.id)) ? (
             <button className="btn h-7" data-testid={'prod-resume-' + p.id} onClick={() => { dispatch(S, { t: 'resume', pid: p.id }); onChange(); }}>{p.status === 'contract' || p.retailHold ? t('resumeRetail') : t('resume')}</button>
           ) : null}
           {!active ? (
-            <button className="btn danger h-7 w-8 px-0" data-tip={t('confirmDelete', { name: p.name })} aria-label={t('confirmDelete', { name: p.name })} onClick={() => askFn(t('confirmDelete', { name: p.name }), () => { dispatch(S, { t: 'delete', pid: p.id }); onChange(); })}>
+            <button className="btn danger h-7 w-8 px-0" data-testid="delete-model" data-tip={t('confirmDelete', { name: p.name })} aria-label={t('confirmDelete', { name: p.name })} onClick={() => askFn(t('confirmDelete', { name: p.name }), () => { dispatch(S, { t: 'delete', pid: p.id }); onChange(); })}>
               <Icon name="trash" size={14} />
             </button>
           ) : null}

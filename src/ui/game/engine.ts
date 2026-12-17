@@ -12,6 +12,19 @@ type Snap = { type: 'snap'; S: GameState; events: SimEvent[]; seq: number };
 let worker: Worker | null = null;
 let failed = false;
 let current: GameState | null = null;
+let undo: {before:GameState; until:number}|null=null;
+
+export function undoDeadline(S:GameState){
+  if(undo && (undo.before.day!==S.day || performance.now()>=undo.until)) undo=null;
+  return undo?.until;
+}
+
+export function undoLast(S:GameState){
+  if(!undoDeadline(S)||!undo) return null;
+  const before=undo.before;
+  engineLoad(before);
+  return before;
+}
 let sentSeq = 0;
 let runKey = '';
 let onSnap: ((S: GameState | null, events: SimEvent[]) => void) | null = null;
@@ -65,6 +78,7 @@ export function engineListen(cb: (S: GameState | null, events: SimEvent[]) => vo
 
 /** Hand a game to the engine (new game, load, menu → game). */
 export function engineLoad(S: GameState | null) {
+  undo=null;
   current = S;
   runKey = '';
   const w = ensure();
@@ -91,16 +105,27 @@ export function engineStep(days: number): Promise<boolean> {
 
 /** Player command: applied to the on-screen mirror at once (instant feedback) and to the authoritative worker state. */
 export function dispatch(S: GameState, c: Command): CmdResult {
-  if (engineMode() !== 'worker' || !current) return simDispatch(S, c);
+  const target=engineMode()==='worker' && current ? current : S;
+  undo=null;
+  if(['disc','delete','cancel','incident','series.archive','rcancel'].includes(c.t)){
+    undo={before:structuredClone(target),until:performance.now()+10000};
+  }
+  if (engineMode() !== 'worker' || !current) {
+    const result=simDispatch(S,c);
+    if(!result.ok) undo=null;
+    return result;
+  }
   const copy = JSON.parse(JSON.stringify(c)) as Command;
   // always act on the newest mirror (a handler may hold an older snapshot from its render)
   const r = simDispatch(current, c);
+  if(!r.ok) undo=null;
   worker!.postMessage({ type: 'cmd', cmd: copy, seq: ++sentSeq });
   return r;
 }
 
 /** Reset module-level worker handles (for unit tests). */
 export function resetEngine() {
+  undo=null;
   worker?.terminate();
   worker = null;
   failed = false;

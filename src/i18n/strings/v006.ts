@@ -1,5 +1,6 @@
 // 0.0.6b strings: glossary, series, product sheet, catalog, dashboard, undo, tutorial, settings.
 export const V006_STRINGS = {
+  undoLast:['Отменить действие','Undo action'],
   attention:['Требует внимания','Needs attention'],daysLeft:['Осталось дней — {n}','Days remaining — {n}'],
   lowStock:['Запас меньше суток','Less than one day in stock'],noCapacity:['Есть спрос, нет линий','Demand without production'],
   noticeCenter:['Центр уведомлений','Notification center'],notice_important:['Важное','Important'],notice_deals:['Сделки','Deals'],
