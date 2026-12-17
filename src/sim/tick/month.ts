@@ -87,6 +87,7 @@ export function monthEnd(S: GameState, prev: { y: number; m: number }): void {
     if (p.status === 'sale') p.peakShare = Math.max(p.peakShare, best);
     if (p.status === 'sale' && best >= LEGEND_SHARE) p.domMonths = (p.domMonths || 0) + 1;
     p.pop = clamp(p.pop * 0.9 + (0.7 + best * 2) * 0.1, 0.5, 1.6);
+    if(p.status==='sale'||p.status==='contract') (p.monthlyUnits ??= []).push(p.monthSold);
     p.monthRev = p.monthSold * p.price;
   });
   heatMonthly(S);

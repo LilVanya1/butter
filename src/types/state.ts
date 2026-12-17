@@ -142,6 +142,8 @@ export interface Product {
   gradeOf?: number;
   pricePlan?: PricePlanPoint[];
   eolPlan?: number;
+  monthlyUnits?: number[];
+  eolWarned?: boolean;
 }
 
 export interface RivalProduct {

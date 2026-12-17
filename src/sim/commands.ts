@@ -1,5 +1,6 @@
 // 0.0.2b: command log (event sourcing). Every player action goes through dispatch(): the command is applied
 // with the existing action functions and appended to S.log. replay() rebuilds a game from S.setup + S.log.
+import { schedule } from './products/lifecycle';
 import type { Command } from '../types/commands';
 import type { GameState, GameSetup, LogEntry } from '../types/state';
 import { cancelResearch, licenseTech, moveResearch, queueResearch, setRdBudget, setStaff, startResearch, unqueueResearch } from './research/actions';
@@ -40,6 +41,7 @@ function apply(S: GameState, c: Command): CmdResult {
         .forEach((x) => breachContract(S, x.id, 'breached'));
       cancelProject(S, c.pid);
       return { ok: true };
+    case 'schedule': return schedule(S,c);
     case 'price': setPrice(S, c.pid, c.v); return { ok: true };
     case 'lines': setLines(S, c.pid, c.v); return { ok: true };
     case 'disc': discontinue(S, c.pid); return { ok: true };
@@ -118,6 +120,7 @@ export function replay(setup: GameSetup, log: LogEntry[], untilDay?: number): Ga
 
 const NAMES: Record<Command['t'], string> = {
   research: 'cmd_research', rdBudget: 'cmd_rdBudget', rqueue: 'cmd_rqueue', runqueue: 'cmd_runqueue', rmove: 'cmd_rmove', rcancel: 'cmd_rcancel', staff: 'cmd_staff', license: 'cmd_license', design: 'cmd_design', invest: 'cmd_invest', cancel: 'cmd_cancel',
+  schedule:'lifePlan',
   price: 'cmd_price', lines: 'cmd_lines', disc: 'cmd_disc', resume: 'cmd_resume', delete: 'cmd_delete', campaign: 'cmd_campaign',
   expand: 'cmd_expand', sell: 'cmd_sell', loan: 'cmd_loan', repay: 'cmd_repay', x86: 'cmd_x86', endless: 'cmd_endless', incident: 'cmd_incident',
   bidContract: 'cmd_bidContract', abandonContract: 'cmd_abandonContract', contractLines: 'cmd_contractLines', contractChip: 'cmd_contractChip',

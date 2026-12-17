@@ -2,6 +2,22 @@ import { expect, it } from 'vitest';
 import { defaultSpec, dispatch, newGame, step } from '../../src/sim';
 import { recognition, updateFamilies } from '../../src/sim/series/reputation';
 
+import { stage } from '../../src/sim/products/lifecycle';
+
+it('applies scheduled price once, warns and retires on time',()=>{
+  const {S,p}=fixture();
+  p.monthlyUnits=[100,40,49];
+  expect(stage(p)).toBe('decline');
+  dispatch(S,{t:'schedule',pid:p.id,day:S.day+2,price:123.45});
+  dispatch(S,{t:'schedule',pid:p.id,day:S.day+91});
+  step(S,1);
+  expect(S.news.some(n=>n.k==='eolPlan')).toBe(true);
+  step(S,1);
+  expect(p.price).toBe(123.45);
+  step(S,89);
+  expect(p.status).toBe('disc');
+});
+
 function fixture(){
   const S = newGame({difficulty:'easy',seed:11,histRivals:false,name:'Lab',founder:'Dev'});
   dispatch(S,{t:'series.create', name:'North'});

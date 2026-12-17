@@ -1,3 +1,5 @@
+import { stage } from '../../sim/products/lifecycle';
+import { Schedule } from './Schedule';
 import { launchInterest } from '../../sim/series/reputation';
 import { LineEconChip, LinePool, LineStepper } from '../chrome/Lines';
 import { useEffect, useState, useRef } from 'react';
@@ -179,7 +181,7 @@ function ProductCard({
             return label ? <span className="text-muted text-[12px]">{label}</span> : null;
           })()}
           <Badges S={S} p={p} />
-          <SatBadge p={p} />
+          <SatBadge p={p} /><span className="text-muted">{t('life_'+stage(p))}</span>
           {!!launchInterest(p,S.day) && <span className="text-good">{t('familyRep')} +{fmtPct(launchInterest(p,S.day))}</span>}
           {patched ? <span className="text-good text-[11px]">{t('patchedBadge')}</span> : null}
           <span className="num text-muted text-[11px]">{dateOf(p.launch).y} · {t('age', { y: y - dateOf(p.launch).y })}</span>
@@ -355,6 +357,7 @@ function ProductSheet({p,list,select}: {p:Product; list:Product[]; select:(id?: 
     {tab==='sheet' && <a className="btn inline-block mt-3" download={p.name+'.txt'} href={'data:text/plain;charset=utf-8,'+encodeURIComponent([p.name,...spec.map(row=>row.join('  '))].join('\n'))}>{t('pv_export')}</a>}
     {tab==='history' && <div className="border-l-2 border-accent pl-4">{dateOf(p.launch).y} · {p.name} <RevBadge rev={p.rev}/>
       {!!p.formerNames?.length && <p>{t('ser_former',{list:p.formerNames.join(', ')})}</p>}</div>}
+    {tab==='sales' && <Schedule key={p.id} p={p}/>}
     {tab==='sales' && <div className="grid grid-cols-2 gap-3">{[[t('p_sold'),fmtNum(p.sold)],[t('pv_revenue'),fmtMoney(p.revenue)],[t('profit'),fmtMoney(p.profit)],[t('pv_stock'),fmtNum(p.stock)]].map(([label,value])=>
       <div key={label} className="bg-bg2 rounded-lg p-4"><div className="text-muted">{label}</div><b className="text-xl num">{value}</b></div>)}</div>}
   </dialog>;

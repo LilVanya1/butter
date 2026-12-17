@@ -56,6 +56,7 @@ export type Command =
   | { t: 'lineup.rename'; id: number; name: string }
   | { t: 'brand.rename'; name: string }
   | { t: 'product.rename'; id: number; name: string }
+  | { t:'schedule'; pid:number; day:number; price?:number; remove?:boolean }
   | { t: 'product.moveSeries'; id: number; seriesId: number | null };
 
 export type CommandType = Command['t'];

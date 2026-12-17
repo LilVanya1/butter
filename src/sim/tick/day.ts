@@ -1,3 +1,4 @@
+import { executePlans } from '../products/lifecycle';
 import { boundToContract } from '../products/actions';
 import { FLAVOUR, FLAVOUR_YEARS } from '../../data/world';
 import type { GameState } from '../../types/state';
@@ -19,6 +20,7 @@ import { worldDay } from './world';
 function tick(S: GameState): void {
   const before = dateOf(S.day);
   S.day++;
+  executePlans(S);
   const dt = dateOf(S.day);
   const yf = gameYf(S);
   const c = S.company;

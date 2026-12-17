@@ -1,5 +1,14 @@
 // 0.0.6b strings: glossary, series, product sheet, catalog, dashboard, undo, tutorial, settings.
 export const V006_STRINGS = {
+  lifePlan:['План цены и снятия','Price and retirement schedule'],
+  life_launch:['Выпуск','Launch'],life_growth:['Рост','Growth'],life_stable:['Стабильные продажи','Steady sales'],
+  life_peak:['Пик','Peak'],life_decline:['Спад','Decline'],life_disc:['Снят','Discontinued'],
+  life_recalled:['Отозван','Recalled'],life_contract:['Только контракт','Contract only'],
+  lifePrice:['Назначить цену','Schedule price'],lifeEnd:['Запланировать снятие','Schedule retirement'],
+  lifeRemove:['Удалить точку','Remove entry'],lifeDay:['Дата','Date'],lifeCost:['Цена','Price'],
+  lifeWait:['Снятие отложено до завершения контрактов','Retirement deferred until contracts close'],
+  nw_pricePlan:['{name} · Цена по плану — {price} USD.','{name} · Scheduled price is {price} USD.'],
+  nw_eolPlan:['{name} · До снятия {days} дн. На складе {stock}, активных контрактов {count}.','{name} · Retirement in {days} days. Stock {stock}, active contracts {count}.'],
   familyRep:['Репутация серии','Series reputation'],
   pv_view:['Внешний вид','Package'], pv_die:['Кристалл','Die'], pv_sheet:['Даташит','Datasheet'],
   pv_history:['История','History'], pv_sales:['Продажи','Sales'], pv_compare:['Сравнение','Compare'],
