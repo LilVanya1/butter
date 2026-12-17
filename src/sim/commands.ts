@@ -42,6 +42,12 @@ function apply(S: GameState, c: Command): CmdResult {
         .forEach((x) => breachContract(S, x.id, 'breached'));
       cancelProject(S, c.pid);
       return { ok: true };
+    case 'roadmap': {
+      if(!S.series?.some(s=>s.id===c.seriesId&&!s.archived&&!s.system) || !c.name.trim() ||
+        !Number.isSafeInteger(c.date) || c.date<=S.day || (c.targetMhz!==undefined && (!Number.isFinite(c.targetMhz)||c.targetMhz<=0))) return {ok:false};
+      (S.seriesPlan??=[]).push({id:S.nextId++,seriesId:c.seriesId,date:c.date,name:c.name.trim(),node:c.node,targetMhz:c.targetMhz,note:c.note});
+      return {ok:true};
+    }
     case 'grade': return addGrade(S,c.pid,c.freq,c.price);
     case 'schedule': return schedule(S,c);
     case 'price': setPrice(S, c.pid, c.v); return { ok: true };
@@ -122,6 +128,7 @@ export function replay(setup: GameSetup, log: LogEntry[], untilDay?: number): Ga
 
 const NAMES: Record<Command['t'], string> = {
   research: 'cmd_research', rdBudget: 'cmd_rdBudget', rqueue: 'cmd_rqueue', runqueue: 'cmd_runqueue', rmove: 'cmd_rmove', rcancel: 'cmd_rcancel', staff: 'cmd_staff', license: 'cmd_license', design: 'cmd_design', invest: 'cmd_invest', cancel: 'cmd_cancel',
+  roadmap:'planSeries',
   grade:'gradeAdd',
   schedule:'lifePlan',
   price: 'cmd_price', lines: 'cmd_lines', disc: 'cmd_disc', resume: 'cmd_resume', delete: 'cmd_delete', campaign: 'cmd_campaign',

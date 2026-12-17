@@ -1,5 +1,7 @@
 // 0.0.6b strings: glossary, series, product sheet, catalog, dashboard, undo, tutorial, settings.
 export const V006_STRINGS = {
+  planSeries:['План серии','Series roadmap'],planModel:['Модель','Model'],planNote:['Заметка','Note'],planAdd:['Добавить в план','Add milestone'],
+  nw_milestone:['До выпуска {name} по плану {days} дн.','{name} is due in {days} days.'],
   gradeTitle:['Градации · выход годных','Speed grades · yield'],gradeAdd:['Добавить градацию','Add speed grade'],
   gradeErr:['Укажите положительную цену и уникальную частоту ниже номинала. До трёх градаций.','Enter a positive price and a unique lower clock. Up to three grades.'],
   lifePlan:['План цены и снятия','Price and retirement schedule'],

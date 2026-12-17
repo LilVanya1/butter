@@ -1,4 +1,5 @@
 import { stage } from '../../sim/products/lifecycle';
+import { SeriesPlan } from './SeriesPlan';
 import { Schedule } from './Schedule';
 import { launchInterest } from '../../sim/series/reputation';
 import { LineEconChip, LinePool, LineStepper } from '../chrome/Lines';
@@ -124,6 +125,7 @@ export function ProductsTab() {
                 bump();
               }}>{t(series.archived ? 'pv_restore' : 'pv_archive')}</button>
             </div>}
+            {series && !series.system && !series.archived && <SeriesPlan id={series.id}/>}
           </details>;
         }) : !list.length ? <Empty>{t('noProducts')}</Empty> : null}
         <div className="flex flex-col gap-2">

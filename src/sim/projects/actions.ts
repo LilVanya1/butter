@@ -158,6 +158,8 @@ export function startDesign(S: GameState, spec: DesignSpec): { ok: boolean; reas
     contractId: undefined, seriesId: ser?.id, modelNo, variantSuffix: suffix, rev,
   };
   S.projects.push(p);
+  const milestone=S.seriesPlan?.find(x=>!x.done && x.seriesId===p.seriesId && x.name===p.name);
+  if(milestone){milestone.done=true;milestone.projectId=p.id;}
   news(S, 'design_start', { name, days: e.rdDays, cost: fmtMoney(e.rdCost) });
   return { ok: true, project: p };
 }

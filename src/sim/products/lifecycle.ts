@@ -30,6 +30,10 @@ export function schedule(S:GameState,c:Extract<Command,{t:'schedule'}>){
 }
 
 export function executePlans(S:GameState){
+  for(const item of S.seriesPlan??[]){
+    const days=item.date-S.day;
+    if(!item.done && (days===180||days===90)) news(S,'milestone',{name:item.name,days},'warn');
+  }
   for(const p of S.products){
     if(p.status!=='sale') continue;
     while(p.pricePlan?.length && p.pricePlan[0].day<=S.day){

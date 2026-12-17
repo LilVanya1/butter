@@ -30,6 +30,15 @@ it('shares output and rejects duplicate grades',()=>{
   expect(S.products[1].name).toContain(String(c.freq));
 });
 
+it('reminds twice before a planned design',()=>{
+  const {S,series}=fixture();
+  dispatch(S,{t:'roadmap',seriesId:series.id,date:S.day+181,name:'North 2'});
+  step(S,91);
+  expect(S.news.filter(n=>n.k==='milestone').map(n=>n.p.days)).toEqual([90,180]);
+  dispatch(S,{t:'design',spec:{...defaultSpec(S),seriesId:series.id,name:'North 2'}});
+  expect(S.seriesPlan?.[0].done).toBe(true);
+});
+
 function fixture(){
   const S = newGame({difficulty:'easy',seed:11,histRivals:false,name:'Lab',founder:'Dev'});
   dispatch(S,{t:'series.create', name:'North'});
