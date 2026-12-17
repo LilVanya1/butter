@@ -22,7 +22,7 @@ export function designDays(T: number, nodeDensity: number, yf: number, cores: nu
   return Math.round(logInterp(DESIGN_DAYS, yf) * cx * (1 + 0.04 * Math.log2(Math.max(1, cores))) * (1 + extra));
 }
 
-export function evalDesign(spec: DesignSpec, yf: number, waferMM?: number): DesignEval {
+export function evalDesign(spec: DesignSpec, yf: number, waferMM?: number, blocks?: Record<string,number>): DesignEval {
   const node = nodeById(spec.node);
   const trans = transById(spec.trans);
   const pkg = pkgById(spec.pkg);
@@ -58,6 +58,7 @@ export function evalDesign(spec: DesignSpec, yf: number, waferMM?: number): Desi
   const fpuT = spec.fpu ? Math.max(40000, 0.1 * Math.max(0, T - effCacheT - gpuT - npuT)) : 0;
   const logicT = Math.max(1, T - effCacheT - gpuT - fpuT - npuT);
   const repT = logicT + cacheT + gpuT + fpuT + npuT;
+  if(blocks) Object.assign(blocks,{CPU:logicT,SRAM:cacheT,FPU:fpuT,GPU:gpuT,NPU:npuT});
   const perCore = logicT / cores;
   if (perCore < 1500) errors.push('coreTooSmall');
   if (cores > pkg.maxCores) errors.push('tooManyCores');

@@ -1,3 +1,5 @@
+import { HIST_CHIPS } from '../../data/history/chips';
+import { evalDesign } from '../../sim/design/eval';
 import { stage } from '../../sim/products/lifecycle';
 import { SeriesPlan } from './SeriesPlan';
 import { Schedule } from './Schedule';
@@ -299,7 +301,12 @@ function ProductSheet({p,list,select}: {p:Product; list:Product[]; select:(id?: 
   const second = other && fields(other);
   const dip = p.spec.pkg.startsWith('DIP');
   const die = tab === 'die';
-  const columns = Math.ceil(Math.sqrt(p.spec.cores));
+  const S=useShell().sh.S!;
+  const blocks:Record<string,number>={};
+  if(die) evalDesign(p.spec,dateOf(p.launch).y,undefined,blocks);
+  const parts=Object.entries(blocks).filter(([,n])=>n>0);
+  const total=parts.reduce((sum,[,n])=>sum+n,0);
+  const peers=tab==='history'?HIST_CHIPS.filter(c=>c.y===dateOf(p.launch).y && c.yf<=gameYf(S)):[];
   const move = (n:number) => select(list[(list.indexOf(p)+n+list.length)%list.length].id);
   return <dialog ref={ref} aria-label={p.name} onClose={() => select()}
     onKeyDown={e => {
@@ -331,13 +338,22 @@ function ProductSheet({p,list,select}: {p:Product; list:Product[]; select:(id?: 
         <rect width="480" height="260" fill="url(#gridSheet)"/>
         {die ? <g transform="translate(134 24)">
           <rect width="212" height="212" fill="#143849" stroke="#71e7d4" strokeWidth="3"/>
-          {Array.from({length:p.spec.cores},(_,i)=><g key={i} transform={'translate('+(i%columns)*212/columns+' '+Math.floor(i/columns)*212/columns+') scale('+1/columns+')'}>
-            <rect x="5" y="5" width="202" height="202" fill="#256875" stroke="#75c5be"/>
-            <text x="106" y="115" fontSize="30" textAnchor="middle" fill="white">CPU {i+1}</text>
-          </g>)}
+          {parts.map(([key,n],i)=>{
+            const height=212*n/total;
+            const y=parts.slice(0,i).reduce((sum,[,v])=>sum+212*v/total,0);
+            return <g key={key} transform={'translate(0 '+y+')'}>
+              <title>{key} · {fmtNum(n)}</title>
+              <rect width="212" height={height} fill={['#205977','#116958','#6744a2','#964b32','#375392'][i]} stroke="#92d7ed"/>
+              {key==='CPU' && Array.from({length:p.spec.cores-1},(_,j)=><path key={j} stroke="#ffffff30" d={'M'+212*(j+1)/p.spec.cores+' 0v'+height}/>)}
+              {height>14 && <text x="106" y={height/2+4} fontSize="11" textAnchor="middle" fill="white">{key} · {fmtPct(n/total)}</text>}
+            </g>;
+          })}
         </g> : <>
           {dip && Array.from({length:16},(_,i)=><rect key={i} x={99+i*18} y="50" width="11" height="160" fill="url(#metalSheet)"/>)}
           <rect x={dip?80:130} y={dip?73:20} width={dip?320:220} height={dip?114:220} rx="6" fill={dip?'#272930':'#165e52'} stroke={dip?'#626772':'#48a58c'} strokeWidth="3"/>
+          {!dip && ['PGA','PLCC','BGA'].includes(p.spec.pkg) && [0,90,180,270].map(angle=><g key={angle} transform={'rotate('+angle+' 240 130)'}>
+            {Array.from({length:20},(_,i)=><rect key={i} x={142+i*10} y={p.spec.pkg==='PLCC'?10:24} width="6" height={p.spec.pkg==='PLCC'?14:6} rx={p.spec.pkg==='BGA'?3:1} fill="#dfb85b"/>)}
+          </g>)}
           {!dip && <rect x="148" y="38" width="184" height="184" rx="8" fill="url(#metalSheet)"/>}
           <circle cx={dip?96:141} cy={dip?90:31} r="4" fill="#edbf60"/>
           <g fill={dip?'#e4d7b6':'#283944'} textAnchor="middle" fontFamily="monospace">
@@ -359,6 +375,8 @@ function ProductSheet({p,list,select}: {p:Product; list:Product[]; select:(id?: 
     {tab==='sheet' && <a className="btn inline-block mt-3" download={p.name+'.txt'} href={'data:text/plain;charset=utf-8,'+encodeURIComponent([p.name,...spec.map(row=>row.join('  '))].join('\n'))}>{t('pv_export')}</a>}
     {tab==='history' && <div className="border-l-2 border-accent pl-4">{dateOf(p.launch).y} · {p.name} <RevBadge rev={p.rev}/>
       {!!p.formerNames?.length && <p>{t('ser_former',{list:p.formerNames.join(', ')})}</p>}</div>}
+    {tab==='history' && peers.map(c=><div key={c.idx} className="num border-b border-line py-2">{c.ref} · {fmtFreq(c.mhz)} · {c.nm} nm · {c.cores}C</div>)}
+    {tab==='sales' && S.contracts?.active.filter(c=>c.productId===p.id).map(c=><p key={c.id}>{c.clientName} · {fmtNum(c.unitsDelivered)} / {fmtNum(c.unitsTotal)}</p>)}
     {tab==='sales' && <Schedule key={p.id} p={p}/>}
     {tab==='sales' && <div className="grid grid-cols-2 gap-3">{[[t('p_sold'),fmtNum(p.sold)],[t('pv_revenue'),fmtMoney(p.revenue)],[t('profit'),fmtMoney(p.profit)],[t('pv_stock'),fmtNum(p.stock)]].map(([label,value])=>
       <div key={label} className="bg-bg2 rounded-lg p-4"><div className="text-muted">{label}</div><b className="text-xl num">{value}</b></div>)}</div>}

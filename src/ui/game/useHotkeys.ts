@@ -8,6 +8,7 @@ import { pushToast, type Shell } from './store';
 export function useHotkeys(sh: Shell, bump: () => void) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if(document.querySelector('dialog[open]')) return;
       const el = document.activeElement as HTMLInputElement | null;
       const typing = !!el && /INPUT|SELECT|TEXTAREA/.test(el.tagName) && el.type !== 'range' && el.type !== 'checkbox';
       if (e.key === 'Escape') {
