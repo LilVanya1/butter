@@ -1,3 +1,4 @@
+import { productionMix } from './grades';
 import { crisisHoldingMult } from '../../data/crises';
 import { WAFERS_PER_LINE_MONTH } from '../../data/economy';
 import type { GameState } from '../../types/state';
@@ -53,6 +54,8 @@ export function productionDay(S: GameState): void {
     const cap = STOCK_CAP_DAYS * (p.status === 'sale' ? Math.max(p.avgSales, 1) : 0) + owed;
     if (p.stock >= cap) p.prodLines = 0;
   });
+  const fractions=productionMix(S,active);
+  const shared=new Map<number,number>();
   const isFabless = S.foundry?.bizModel === 'fabless';
   let used = 0;
   active.forEach((p) => {
@@ -62,11 +65,17 @@ export function productionDay(S: GameState): void {
     const wafers = (p.prodLines || 0) * perLineDay;
     used += p.prodLines || 0;
     const good = wafers * p.dpw * p.yield;
-    p.stock += good;
+    const source=p.gradeOf??p.id;
+    if(fractions.has(p.id)) shared.set(source,(shared.get(source)??0)+good);
+    else p.stock += good;
     const wfMult = isFabless ? fablessWaferMult(S, p, yf) : 1;
     spend(S, 'wafers', wafers * p.waferCost * wfMult + good * (p.atp || 0));
     p.invWarn = p.lines > 0 && p.stock > Math.max(p.avgSales, 1) * 120;
   });
+  for(const p of active) {
+    const share=fractions.get(p.id);
+    if(share!==undefined) p.stock+=(shared.get(p.gradeOf??p.id)??0)*share;
+  }
   S.fab.used = used;
   if (S.fab.lines > 0 && !isFabless) spend(S, 'fab', S.fab.lines * lineOpex(S));
   foundryDay(S, yf);

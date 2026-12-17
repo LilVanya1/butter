@@ -18,6 +18,18 @@ it('applies scheduled price once, warns and retires on time',()=>{
   expect(p.status).toBe('disc');
 });
 
+import { gradeMix } from '../../src/sim/production/grades';
+it('shares output and rejects duplicate grades',()=>{
+  const {S,p}=fixture();
+  const c={t:'grade',pid:p.id,freq:p.spec.freq/2,price:20} as const;
+  expect(dispatch(S,c).ok).toBe(true);
+  expect(dispatch(S,c).ok).toBe(false);
+  const mix=gradeMix(S,S.products);
+  expect(mix.reduce((a,b)=>a+b,0)).toBeCloseTo(1);
+  expect(S.products[1].gradeOf).toBe(p.id);
+  expect(S.products[1].name).toContain(String(c.freq));
+});
+
 function fixture(){
   const S = newGame({difficulty:'easy',seed:11,histRivals:false,name:'Lab',founder:'Dev'});
   dispatch(S,{t:'series.create', name:'North'});

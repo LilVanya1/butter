@@ -1,5 +1,7 @@
 // 0.0.6b strings: glossary, series, product sheet, catalog, dashboard, undo, tutorial, settings.
 export const V006_STRINGS = {
+  gradeTitle:['Градации · выход годных','Speed grades · yield'],gradeAdd:['Добавить градацию','Add speed grade'],
+  gradeErr:['Укажите положительную цену и уникальную частоту ниже номинала. До трёх градаций.','Enter a positive price and a unique lower clock. Up to three grades.'],
   lifePlan:['План цены и снятия','Price and retirement schedule'],
   life_launch:['Выпуск','Launch'],life_growth:['Рост','Growth'],life_stable:['Стабильные продажи','Steady sales'],
   life_peak:['Пик','Peak'],life_decline:['Спад','Decline'],life_disc:['Снят','Discontinued'],

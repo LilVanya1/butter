@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { t } from '../../i18n/t';
 import { fmtMoney } from '../../sim';
+import { gradeMix } from '../../sim/production/grades';
+import { fmtFreq, fmtPct } from '../../sim';
 import { stage } from '../../sim/products/lifecycle';
 import type { Product } from '../../types/state';
 import { dispatch } from '../game/engine';
@@ -13,6 +15,10 @@ export const dayFromDate=(date:string)=>(Date.parse(date)-epoch)/86400000;
 export function Schedule({p}:{p:Product}){
   const {sh,bump}=useShell();
   const S=sh.S!;
+  const [freq,setFreq]=useState('');
+  const [error,setError]=useState(false);
+  const family=S.products.filter(x=>(x.id===(p.gradeOf??p.id)||x.gradeOf===(p.gradeOf??p.id)) && (x.status==='sale'||x.status==='contract'));
+  const mix=family.length?gradeMix(S,family):[];
   const [date,setDate]=useState(isoDay(S.day+90));
   const [price,setPrice]=useState(String(p.price));
   const day=dayFromDate(date);
@@ -28,6 +34,21 @@ export function Schedule({p}:{p:Product}){
       {units.map((u,i)=><rect key={i} x={640*i/units.length} width={638/units.length} y={96-94*u/peak} height={94*u/peak} fill={u===peak?'#22c3a6':'#4ea1ff'}><title>{u}</title></rect>)}
     </svg>}
     {p.status==='sale' && <>
+      <details className="my-3">
+        <summary className="cursor-pointer">{t('gradeTitle')} · {fmtPct(p.yield)}</summary>
+        {family.map((x,i)=><div className="num py-1" key={x.id}>{x.name} · {fmtFreq(x.spec.freq)} · {fmtPct(mix[i])} · {fmtMoney(x.price)}</div>)}
+        {p.gradeOf===undefined && p.contractId===undefined && <div className="flex flex-wrap gap-2">
+          <input type="number" step="any" className="field" placeholder="MHz" aria-label="MHz" value={freq} onChange={e=>setFreq(e.target.value)}/>
+          <input type="number" step=".01" className="field" aria-label={t('lifeCost')} value={price} onChange={e=>setPrice(e.target.value)}/>
+          <button className="btn" onClick={()=>{
+            const r=dispatch(S,{t:'grade',pid:p.id,freq:+freq,price:+price});
+            setError(!r.ok);
+            if(r.ok) setFreq('');
+            bump();
+          }}>{t('gradeAdd')}</button>
+          {error && <span role="alert">{t('gradeErr')}</span>}
+        </div>}
+      </details>
       <h3 className="my-2">{t('lifePlan')}</h3>
       <div className="flex flex-wrap gap-2">
         <input aria-label={t('lifeDay')} type="date" className="field" min={isoDay(S.day+1)} value={date} onChange={e=>setDate(e.target.value)}/>
