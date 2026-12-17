@@ -180,6 +180,7 @@ export function releaseProduct(S: GameState, p: Project): Product {
   const prod: Product = {
     id: p.id, name: p.name, brand: p.brand, spec: p.spec, perf: e.perf, power: e.power, temp: e.temp, ipc: e.ipc,
     transistors: e.transistors, yield: e.yield, unitCost: e.unitCost, dpw: e.dpw, waferCost: e.waferCost, atp: e.atp,
+    launchRep: S.series?.find(s => !s.system && s.id === p.seriesId)?.rep,
     price: 0, lines: 0, status: 'sale', stock: 0, launch: S.day,
     sold: 0, revenue: 0, profit: 0, pop: 1, rep: 1, avgSales: 0, noSaleDays: 0, seg: {}, peakShare: 0,
     heatLevel: 0, incidents: 0, rdCost: p.spent, monthSold: 0, invWarn: false,

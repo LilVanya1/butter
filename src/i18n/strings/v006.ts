@@ -1,5 +1,6 @@
 // 0.0.6b strings: glossary, series, product sheet, catalog, dashboard, undo, tutorial, settings.
 export const V006_STRINGS = {
+  familyRep:['Репутация серии','Series reputation'],
   pv_view:['Внешний вид','Package'], pv_die:['Кристалл','Die'], pv_sheet:['Даташит','Datasheet'],
   pv_history:['История','History'], pv_sales:['Продажи','Sales'], pv_compare:['Сравнение','Compare'],
   pv_freq:['Частота','Frequency'], pv_node:['Техпроцесс','Process'], pv_package:['Корпус','Package type'],

@@ -138,6 +138,7 @@ export interface Product {
   variantSuffix?: string;
   rev?: string;
   formerNames?: string[];
+  launchRep?: number;
   gradeOf?: number;
   pricePlan?: PricePlanPoint[];
   eolPlan?: number;
