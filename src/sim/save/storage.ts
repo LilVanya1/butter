@@ -7,6 +7,10 @@ const KEY = 'chipTycoon.slot.';
 const SETTINGS = 'chipTycoon.settings';
 
 export interface Settings {
+  scale?: number;
+  numbers?: 'full'|'short';
+  dateStyle?: 'numeric'|'long';
+  reducedMotion?: boolean;
   lang: Lang;
   autosave: boolean;
   slot: number;
@@ -104,6 +108,10 @@ export function loadSettings(): Settings {
   try {
     const o = JSON.parse(ls.getItem(SETTINGS) || '{}') as Partial<Settings>;
     return {
+      ...(o.scale && [90,100,110,125].includes(o.scale)?{scale:o.scale}:{}),
+      ...(o.numbers==='full'||o.numbers==='short'?{numbers:o.numbers}:{}),
+      ...(o.dateStyle==='numeric'||o.dateStyle==='long'?{dateStyle:o.dateStyle}:{}),
+      ...(typeof o.reducedMotion==='boolean'?{reducedMotion:o.reducedMotion}:{}),
       lang: o.lang === 'en' || o.lang === 'ru' ? o.lang : def.lang,
       autosave: typeof o.autosave === 'boolean' ? o.autosave : def.autosave,
       slot: typeof o.slot === 'number' ? o.slot : def.slot,

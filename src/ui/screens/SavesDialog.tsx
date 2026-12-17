@@ -1,7 +1,8 @@
+import { fmtDate } from '../display';
 import { AUTO_SLOTS, SAVE_SLOTS } from '../../data/meta';
 import { t } from '../../i18n/t';
 import { clearAllSlots, deleteSlot, exportSlot, importToSlot, saveSlot, slotInfo } from '../../sim';
-import { fmtDate } from '../../sim/calendar';
+
 import { fmtMoney } from '../../sim/format';
 import { ask, bootGame, pushToast, safeLoad, slotLabel, type Shell } from '../game/store';
 import { Box } from '../chrome/Modal';

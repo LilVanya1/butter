@@ -56,6 +56,7 @@ export type Command =
   | { t: 'lineup.rename'; id: number; name: string }
   | { t: 'brand.rename'; name: string }
   | { t: 'product.rename'; id: number; name: string }
+  | { t:'tutorial'; action:'skip'|'next'|'reset' }
   | { t:'roadmap'; seriesId:number; date:number; name:string; node?:string; targetMhz?:number; note?:string }
   | { t:'grade';pid:number;freq:number;price:number }
   | { t:'schedule'; pid:number; day:number; price?:number; remove?:boolean }

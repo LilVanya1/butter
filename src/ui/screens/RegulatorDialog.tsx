@@ -1,6 +1,7 @@
+import { fmtDate } from '../display';
 import { t } from '../../i18n/t';
 import { dispatch } from '../game/engine';
-import { fmtDate, fmtMoney } from '../../sim';
+import { fmtMoney } from '../../sim';
 import { REGULATOR_CHOICES } from '../../sim/regulators/actions';
 import { fail, useShell } from '../game/store';
 

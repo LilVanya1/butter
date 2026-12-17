@@ -1,7 +1,8 @@
+import { fmtNum } from '../display';
 import { WAFER_COST_SHARE } from '../../data/economy';
 import { getLang } from '../../i18n/lang';
 import { t } from '../../i18n/t';
-import { fmtMoney, fmtNum, fmtPct, toNominal } from '../../sim';
+import { fmtMoney, fmtPct, toNominal } from '../../sim';
 import type { DesignEval } from '../../types/design';
 
 /** 0.0.1b: per-chip cost breakdown. Every amount is 2026 $; hover shows the same amount in dollars of the game year. */

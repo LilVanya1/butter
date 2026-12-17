@@ -1,3 +1,4 @@
+import { fmtNum } from '../display';
 import { HIST_CHIPS } from '../../data/history/chips';
 import { evalDesign } from '../../sim/design/eval';
 import { stage } from '../../sim/products/lifecycle';
@@ -11,7 +12,7 @@ import { activeSegments } from '../../data/segments';
 import { segName, techName } from '../../i18n/names';
 import { nodeById, transById } from '../../data/lookup';
 import { t } from '../../i18n/t';
-import { bestPrice, boundToContract, canSellRetail, dateOf, exclusiveBound, fmtFreq, fmtMoney, fmtNum, fmtPct, fmtPerf, gameYear, gameYf, lineEconomics, maxFreq, maxLinesFor, nextRev, seriesById, splitLegacyRev } from '../../sim';
+import { bestPrice, boundToContract, canSellRetail, dateOf, exclusiveBound, fmtFreq, fmtMoney, fmtPct, fmtPerf, gameYear, gameYf, lineEconomics, maxFreq, maxLinesFor, nextRev, seriesById, splitLegacyRev } from '../../sim';
 import { dispatch } from '../game/engine';
 import type { GameState, Product } from '../../types/state';
 import { Bar, Card, Empty, RevBadge, Seg, Stack, Tip } from '../chrome/Kit';

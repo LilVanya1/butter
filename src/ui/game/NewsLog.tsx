@@ -1,6 +1,7 @@
+import { fmtDate } from '../display';
 // Bottom event ticker (36 px collapsed / 168 px open) and toasts. Every line carries a symbol as well as a colour.
 import { t } from '../../i18n/t';
-import { fmtDate } from '../../sim';
+
 import { Icon } from '../chrome/Icons';
 import { logText, useShell } from './store';
 

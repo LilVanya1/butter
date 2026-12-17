@@ -1,7 +1,8 @@
+import { fmtNum } from '../display';
 import { HIST_CHIPS } from '../../data/history/chips';
 import { nodeNmText } from '../../i18n/names';
 import { t } from '../../i18n/t';
-import { fmtFreq, fmtKB, fmtMoney, fmtNum, fmtPerf, histStats, rivalActive } from '../../sim';
+import { fmtFreq, fmtKB, fmtMoney, fmtPerf, histStats, rivalActive } from '../../sim';
 import type { GameState } from '../../types/state';
 import { Card } from '../chrome/Kit';
 

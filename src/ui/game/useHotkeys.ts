@@ -18,12 +18,20 @@ export function useHotkeys(sh: Shell, bump: () => void) {
       }
       const el = document.activeElement as HTMLInputElement | null;
       const typing = !!el && /INPUT|SELECT|TEXTAREA/.test(el.tagName) && el.type !== 'range' && el.type !== 'checkbox';
+      if(sh.showHelp){if(e.key==='Escape'){sh.showHelp=false;bump();}return;}
       if (e.key === 'Escape') {
         if (sh.seriesModal) { sh.seriesModal = null; bump(); return; }
         if (sh.modal && sh.modal !== 'over') { sh.modal = null; sh.block = false; bump(); } else if (typing) el?.blur();
         return;
       }
       if (typing || !sh.S || sh.modal || sh.seriesModal) return;
+      if(e.key==='?'){sh.showHelp=true;bump();return;}
+      if(e.code==='KeyP' && sh.S.products.length){
+        sh.openProduct=sh.S.products[sh.S.products.length-1].id;
+        sh.prodFilter='all';sh.prodSeriesFilter='all';sh.prodSearch='';
+        sh.tab='products';bump();return;
+      }
+      if(e.code==='Space' && el?.tagName==='BUTTON') return;
       if (e.code === 'Space') { e.preventDefault(); sh.paused = !sh.paused; bump(); }
       else if (/^[1-5]$/.test(e.key)) { sh.speedIdx = +e.key - 1; sh.paused = false; bump(); }
       else if (e.key === '[' || e.key === ']' || e.key === 'х' || e.key === 'ъ') {

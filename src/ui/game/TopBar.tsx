@@ -1,6 +1,7 @@
+import { fmtDate, fmtNum } from '../display';
 // HUD: company, key numbers, clock controls. Re-renders on every simulation snapshot (cheap).
 import { t } from '../../i18n/t';
-import { capacity, effectiveFoundryLines, fmtDate, fmtMoney, fmtNum, monthlyNet, saveSlot, valuation } from '../../sim';
+import { capacity, effectiveFoundryLines, fmtMoney, monthlyNet, saveSlot, valuation } from '../../sim';
 import { Icon } from '../chrome/Icons';
 import { Logo } from '../chrome/Logo';
 import { SPEEDS, pushToast, useShell } from './store';

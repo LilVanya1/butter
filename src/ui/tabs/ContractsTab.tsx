@@ -1,8 +1,9 @@
+import { fmtNum } from '../display';
 import { useState } from 'react';
 import { getLang } from '../../i18n/lang';
 import { t } from '../../i18n/t';
 import { CONTRACT_CLIENTS } from '../../data/contracts';
-import { draftName, fmtMoney, fmtNum, fmtPerf, initContracts, rivalBenchmark, smartDraft, tenderRef } from '../../sim';
+import { draftName, fmtMoney, fmtPerf, initContracts, rivalBenchmark, smartDraft, tenderRef } from '../../sim';
 import type { Tender } from '../../types/contracts';
 import { Badge, Bar, Card, Empty } from '../chrome/Kit';
 import { LinePool } from '../chrome/Lines';

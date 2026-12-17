@@ -1,8 +1,9 @@
+import { fmtDate } from '../display';
 import { useState } from 'react';
 import type { NewsItem } from '../../types/events';
 import { t } from '../../i18n/t';
 import { newsText } from '../../i18n/news';
-import { commandKey, fmtDate, fmtMoney } from '../../sim';
+import { commandKey, fmtMoney } from '../../sim';
 import { techName } from '../../i18n/names';
 import type { Command } from '../../types/commands';
 import type { GameState } from '../../types/state';

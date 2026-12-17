@@ -1,7 +1,8 @@
+import { fmtNum } from '../display';
 import { useState } from 'react';
 import { t } from '../../i18n/t';
 import { companyName } from '../../i18n/names';
-import { fmtMoney, fmtNum, fmtPct, interestRate, loanLimit, rivalActive, score, valuation, yearFrac } from '../../sim';
+import { fmtMoney, fmtPct, interestRate, loanLimit, rivalActive, score, valuation, yearFrac } from '../../sim';
 import { dispatch } from '../game/engine';
 import type { GameState } from '../../types/state';
 import { DonutChart, LineChart } from '../charts/Charts';

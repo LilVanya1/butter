@@ -1,5 +1,10 @@
 // 0.0.6b strings: glossary, series, product sheet, catalog, dashboard, undo, tutorial, settings.
 export const V006_STRINGS = {
+  zoomUI:['Масштаб','Scale'],numUI:['Числа','Numbers'],longDate:['1 января 1971','1 January 1971'],shortNum:['1,2 млн','1.2M'],
+  noMotion:['Уменьшить движение','Reduce motion'],guide:['Первые шаги','First steps'],guideNext:['Дальше','Next'],guideSkip:['Пропустить','Skip'],
+  guide0:['Спроектируйте первый процессор','Design your first processor'],guide1:['Назначьте производственные линии','Allocate production lines'],
+  guide2:['Создайте серию в проектировании','Create a series in Design'],guide3:['Нажмите на название выпущенной модели','Select the name of a released model'],
+  keyGuide:['Горячие клавиши','Keyboard shortcuts'],
   nav_help:['Справка','Reference'],tab_catalog:['Каталог','Catalog'],catalogSearch:['Поиск по каталогу','Search catalog'],
   catalogGroup:['Все разделы','All sections'],catalogYear:['Год','Year'],catalogLater:['Появится позже','Available later'],
   catalogEmpty:['Ничего не найдено','No results'],cg_terms:['Понятия','Concepts'],cg_nodes:['Техпроцессы','Process nodes'],

@@ -54,6 +54,18 @@ function Settings({ sh, bump }: { sh: Shell; bump: () => void }) {
       }}
     >
       <h2 className="text-accent" data-testid="settings-dialog">{t('settings')}</h2>
+      <div className="flex flex-wrap gap-2">
+        <label>{t('zoomUI')} <select className="field" value={s.scale??100} onChange={e=>{s.scale=+e.target.value;persistSettings(sh);bump();}}>
+          {[90,100,110,125].map(n=><option key={n} value={n}>{n}%</option>)}
+        </select></label>
+        <label>{t('lifeDay')} <select className="field" value={s.dateStyle??''} onChange={e=>{s.dateStyle=e.target.value==='long'?'long':e.target.value?'numeric':undefined;persistSettings(sh);bump();}}>
+          <option value="">1971/1/1</option><option value="numeric">01.01.1971</option><option value="long">{t('longDate')}</option>
+        </select></label>
+        <label>{t('numUI')} <select className="field" value={s.numbers??''} onChange={e=>{s.numbers=e.target.value==='full'?'full':e.target.value?'short':undefined;persistSettings(sh);bump();}}>
+          <option value="">1.20M</option><option value="short">{t('shortNum')}</option><option value="full">1 200 000</option>
+        </select></label>
+        <label><input type="checkbox" checked={!!s.reducedMotion} onChange={e=>{s.reducedMotion=e.target.checked;persistSettings(sh);bump();}}/> {t('noMotion')}</label>
+      </div>
       <div className="flex gap-2 items-center my-2">
         <span className="text-muted">{t('language')}</span>
         <button

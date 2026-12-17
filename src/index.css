@@ -65,3 +65,10 @@ body {
   .tbl tbody tr:hover { @apply bg-panel2/60; }
   .row { @apply flex items-center justify-between gap-2 rounded-md bg-bg2 border border-line/70 px-2.5 py-1.5; }
 }
+
+:focus-visible { outline: 2px solid #78caff; outline-offset: 3px; }
+.reduce-motion *, .reduce-motion *::before, .reduce-motion *::after {
+  transition: none !important;
+  animation: none !important;
+  scroll-behavior: auto !important;
+}

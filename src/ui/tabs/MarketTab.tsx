@@ -1,7 +1,8 @@
+import { fmtNum } from '../display';
 import { activeSegments, SEGMENTS } from '../../data/segments';
 import { companyName, segName } from '../../i18n/names';
 import { t } from '../../i18n/t';
-import { attract, fmtMoney, fmtNum, fmtPct, fmtPerf, frontier, gameYf, offers, rivalActive, rivalValuation, rivalVisible, segAnchor, segDemand, valuation } from '../../sim';
+import { attract, fmtMoney, fmtPct, fmtPerf, frontier, gameYf, offers, rivalActive, rivalValuation, rivalVisible, segAnchor, segDemand, valuation } from '../../sim';
 import { dispatch } from '../game/engine';
 import type { GameState } from '../../types/state';
 import { LineChart } from '../charts/Charts';

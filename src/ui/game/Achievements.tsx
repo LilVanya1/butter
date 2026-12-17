@@ -1,9 +1,10 @@
+import { fmtDate } from '../display';
 // 0.0.3b: cosmetic achievements panel (overview tab). Opening it marks everything as seen.
 import { useEffect } from 'react';
 import { ACHIEVEMENTS } from '../../data/achievements';
 import { getLang } from '../../i18n/lang';
 import { t } from '../../i18n/t';
-import { fmtDate } from '../../sim';
+
 import type { GameState } from '../../types/state';
 import { Icon } from '../chrome/Icons';
 import { useShell } from './store';

@@ -42,6 +42,11 @@ function apply(S: GameState, c: Command): CmdResult {
         .forEach((x) => breachContract(S, x.id, 'breached'));
       cancelProject(S, c.pid);
       return { ok: true };
+    case 'tutorial': {
+      const step=c.action==='reset'?0:(S.tutorial?.step??0)+Number(c.action==='next');
+      S.tutorial={step,done:step>=4,skipped:c.action==='skip'};
+      return {ok:true};
+    }
     case 'roadmap': {
       if(!S.series?.some(s=>s.id===c.seriesId&&!s.archived&&!s.system) || !c.name.trim() ||
         !Number.isSafeInteger(c.date) || c.date<=S.day || (c.targetMhz!==undefined && (!Number.isFinite(c.targetMhz)||c.targetMhz<=0))) return {ok:false};
@@ -128,6 +133,7 @@ export function replay(setup: GameSetup, log: LogEntry[], untilDay?: number): Ga
 
 const NAMES: Record<Command['t'], string> = {
   research: 'cmd_research', rdBudget: 'cmd_rdBudget', rqueue: 'cmd_rqueue', runqueue: 'cmd_runqueue', rmove: 'cmd_rmove', rcancel: 'cmd_rcancel', staff: 'cmd_staff', license: 'cmd_license', design: 'cmd_design', invest: 'cmd_invest', cancel: 'cmd_cancel',
+  tutorial:'guide',
   roadmap:'planSeries',
   grade:'gradeAdd',
   schedule:'lifePlan',

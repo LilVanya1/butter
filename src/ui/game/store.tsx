@@ -12,6 +12,7 @@ import type { SimEvent } from '../../types/events';
 import { engineListen, engineLoad, engineRun, engineMirror } from './engine';
 import { attachTestBridge } from './testBridge';
 
+import { configureDisplay } from '../display';
 export const SPEEDS = [1, 3, 10, 40, 150];
 export const TABS = ['overview', 'research', 'design', 'progress', 'products', 'contracts', 'market', 'marketing', 'factory', 'finance', 'news'] as const;
 
@@ -46,6 +47,7 @@ export interface Shell {
   seriesModal: { mode: 'create' | 'edit'; seriesId?: number } | null;
   prodView: 'list' | 'series';
   prodSeriesFilter: string;
+  showHelp?:boolean;
   openProduct?:number;
   prodSearch: string;
   readNews?: Set<string>;
@@ -101,6 +103,7 @@ export function useShell(granularity: 'tick' | 'month' | 'ui' = 'tick') {
 
 function fresh(): Shell {
   const settings = loadSettings();
+  configureDisplay(settings);
   setLang(settings.lang);
   return {
     screen: 'menu',
@@ -301,6 +304,7 @@ export function fail(g: Shell, r: { ok: boolean; reason?: string } | void, bump:
 }
 
 export function persistSettings(g: Shell) {
+  configureDisplay(g.settings);
   setLang(g.settings.lang);
   saveSettings(g.settings);
   document.documentElement.lang = g.settings.lang;

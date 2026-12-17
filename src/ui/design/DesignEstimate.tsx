@@ -1,10 +1,11 @@
+import { fmtNum } from '../display';
 // Design tab, right column (sticky): launch button, key KPIs, issues, radar and a collapsible cost breakdown.
 import { HEAT } from '../../data/economy';
 import { segName } from '../../i18n/names';
 import { t } from '../../i18n/t';
 import { getLang } from '../../i18n/lang';
 import { frontierName } from '../../data/frontier';
-import { derivLimit, fmtFreq, fmtMoney, fmtNum, fmtPct, fmtPerf, gameYear, gameYf, smartDraft, specFitsReq, toNominal } from '../../sim';
+import { derivLimit, fmtFreq, fmtMoney, fmtPct, fmtPerf, gameYear, gameYf, smartDraft, specFitsReq, toNominal } from '../../sim';
 import { Badge, Card, Kpi } from '../chrome/Kit';
 import { Icon } from '../chrome/Icons';
 import { CostBreakdown } from '../tabs/CostBreakdown';

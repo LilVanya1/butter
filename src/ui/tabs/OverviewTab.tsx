@@ -1,9 +1,11 @@
+import { fmtNum } from '../display';
+import { dispatch } from '../game/engine';
 import { segShare, SEGMENTS } from '../../data/segments';
 import { worldEventOf } from '../../data/world';
 import { HEAT } from '../../data/economy';
 import { t } from '../../i18n/t';
 import { techName } from '../../i18n/names';
-import { ERA_GOALS, goalMet, goalState, badges, boundToContract, fmtMoney, fmtNum, fmtPct, fmtPerf, frontier, frontierChip, gameYf, jobFrac, monthlyNet, rivalActive, score, valuation } from '../../sim';
+import { ERA_GOALS, goalMet, goalState, badges, boundToContract, fmtMoney, fmtPct, fmtPerf, frontier, frontierChip, gameYf, jobFrac, monthlyNet, rivalActive, score, valuation } from '../../sim';
 import { getLang } from '../../i18n/lang';
 import { frontierName } from '../../data/frontier';
 import { Badge, Bar, Card, Empty, Kpi, RevBadge } from '../chrome/Kit';
@@ -49,6 +51,12 @@ export function OverviewTab() {
   const go = (tab: string) => { sh.tab = tab; bump(); };
   return (
     <div className="flex flex-col gap-3" data-testid="overview-tab">
+      {S.day<365*5 && !S.tutorial?.skipped && !S.tutorial?.done && <div className="card flex items-center flex-wrap gap-2 px-3 py-2">
+        <b className="text-accent">{t('guide')} · {(S.tutorial?.step??0)+1}/4</b>
+        <button className="flex-1 text-left" onClick={()=>go((S.tutorial?.step??0)%2?'products':'design')}>{t('guide'+(S.tutorial?.step??0))} →</button>
+        <button className="btn" onClick={()=>{dispatch(S,{t:'tutorial',action:'next'});bump();}}>{t('guideNext')}</button>
+        <button className="btn" onClick={()=>{dispatch(S,{t:'tutorial',action:'skip'});bump();}}>{t('guideSkip')}</button>
+      </div>}
       <section className="card mb-0 flex flex-wrap gap-4 items-center">
         <div className="flex gap-3 items-center min-w-[260px]">
           <Logo logo={c.logo} size={52} letter={c.name[0]} />

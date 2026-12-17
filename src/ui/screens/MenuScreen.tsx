@@ -1,7 +1,8 @@
+import { fmtDate } from '../display';
 // 0.0.5b main menu: two-column hub — quick continue card and actions on the left, era roadmap and hotkeys on the right.
 import { VERSION } from '../../data/meta';
 import { t } from '../../i18n/t';
-import { fmtDate, fmtMoney, slotInfo } from '../../sim';
+import { fmtMoney, slotInfo } from '../../sim';
 import { Icon } from '../chrome/Icons';
 import { Logo } from '../chrome/Logo';
 import { bootGame, latestSlot, safeLoad, slotLabel, useShell } from '../game/store';

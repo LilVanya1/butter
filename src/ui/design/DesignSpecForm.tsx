@@ -1,3 +1,4 @@
+import { fmtNum } from '../display';
 // Design tab, left column: the spec form grouped as identity · silicon · core & cache · cooling & options.
 import type { ReactNode } from 'react';
 import { L1_STEPS, L2_STEPS, L3_STEPS, DERIV_DAYS, L2_ONDIE_NODE } from '../../data/economy';
@@ -8,7 +9,7 @@ import { TRANSISTORS } from '../../data/transistors';
 import { getLang } from '../../i18n/lang';
 import { techName } from '../../i18n/names';
 import { t } from '../../i18n/t';
-import { derivLimit, fmtFreq, fmtKB, fmtMoney, fmtNum, gameYf, activeSeries, isModelNameTaken, nodeAvailable, clamp, seriesById, suggestAutoModelName, nextSeriesModelName, normalizeRev, fmtRev } from '../../sim';
+import { derivLimit, fmtFreq, fmtKB, fmtMoney, gameYf, activeSeries, isModelNameTaken, nodeAvailable, clamp, seriesById, suggestAutoModelName, nextSeriesModelName, normalizeRev, fmtRev } from '../../sim';
 import type { CoolingId } from '../../types/platform';
 import { Card } from '../chrome/Kit';
 import { Icon } from '../chrome/Icons';

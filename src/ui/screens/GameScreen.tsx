@@ -4,6 +4,7 @@ import { useEffect,useReducer } from 'react';
 import { undoDeadline,undoLast } from '../game/engine';
 import { newsText } from '../../i18n/news';
 import { t } from '../../i18n/t';
+import { Box } from '../chrome/Modal';
 import { Dialogs } from './Dialogs';
 import { GameOverDialog } from './GameOverDialog';
 import { RegulatorDialog } from './RegulatorDialog';
@@ -72,6 +73,9 @@ export function GameScreen() {
       </div>
       <Toasts />
       <Dialogs />
+      {sh.showHelp && <Box onClose={()=>{sh.showHelp=false;bump();}}><h2>{t('keyGuide')}</h2><p>{t('hotkeys')}</p>
+        <p>Ctrl+K · {t('tab_catalog')}　 P · {t('tab_products')}　 ? · {t('keyGuide')}</p>
+        <button className="btn" onClick={()=>{sh.showHelp=false;bump();}}>{t('pv_close')}</button></Box>}
       <SeriesModal />
       <RegulatorDialog />
       <CashAlertDialog />
