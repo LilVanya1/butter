@@ -396,3 +396,41 @@ test('audit 058 #17: the loan button always answers (over limit with the room le
   const debt = await page.evaluate(() => (window as unknown as { __ctTest: { state: () => { company: { debt: number } } } }).__ctTest.state().company.debt);
   expect(debt).toBe(v);
 });
+
+test('series overview and product sheet for parent and derivative', async ({page}) => {
+  await page.goto(HTML_TEST);
+  const click = (id:string) => page.getByTestId(id).click({timeout:5000});
+  await click('menu-new');
+  await click('new-diff-easy');
+  await click('new-start');
+  await click('tab-design');
+  await click('design-new-series');
+  await page.getByTestId('series-name-input').fill('Nord');
+  await click('series-save-btn');
+  for (const name of ['Nord 1','Nord 1S']) {
+    if(name === 'Nord 1S') {
+      await click('tab-design');
+      await page.getByTestId('design-base').selectOption({index:1});
+    }
+    await page.getByTestId('design-name').fill(name);
+    await click('design-start');
+    await page.evaluate(() => (window as unknown as {__ctTest:CtTestBridge}).__ctTest.step(400));
+    if (await page.getByTestId('cash-alert').isVisible()) await click('cash-alert-continue');
+  }
+  await click('tab-products');
+  await page.getByText('По сериям',{exact:true}).click({timeout:5000});
+  const group = page.locator('details').filter({hasText:'Nord 1S'});
+  await expect(group).toHaveCount(1);
+  await group.getByText('Nord 1',{exact:true}).click({timeout:5000});
+  const dialog = page.locator('dialog');
+  for(const tab of ['Внешний вид','Кристалл','Даташит','История','Продажи','Сравнение']) {
+    await dialog.getByText(tab,{exact:true}).click({timeout:5000});
+  }
+  await expect(dialog.locator('table')).toContainText('Nord 1S');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await group.getByText('Переименование серии').click({timeout:5000});
+  await page.getByTestId('series-name-input').fill('North');
+  await click('series-save-btn');
+  await expect(page.locator('summary').filter({hasText:'North'})).toBeVisible();
+});

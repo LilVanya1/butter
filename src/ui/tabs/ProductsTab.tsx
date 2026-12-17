@@ -1,5 +1,5 @@
 import { LineEconChip, LinePool, LineStepper } from '../chrome/Lines';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { HEAT } from '../../data/economy';
 import { activeSegments } from '../../data/segments';
 import { segName, techName } from '../../i18n/names';
@@ -22,6 +22,7 @@ export function ProductsTab() {
   const isActiveProd = (p: Product) => p.status === 'sale' || p.status === 'contract';
   const econ = lineEconomics(S);
   const nAct = S.products.filter(isActiveProd).length;
+  const [selected, select] = useState<number>();
   const [segment, setSegment] = useState('');
   const query = sh.prodSearch.trim().toLowerCase();
   const seriesKey = (p: Product) => String(seriesById(S, p.seriesId)?.id ?? 'none');
@@ -35,6 +36,7 @@ export function ProductsTab() {
     .slice()
     .reverse();
 
+  const current = list.find(p => p.id === selected);
   function startRevision(p: Product) {
     const sp = JSON.parse(JSON.stringify(p.spec));
     const fmax = maxFreq(nodeById(sp.node), transById(sp.trans));
@@ -54,6 +56,7 @@ export function ProductsTab() {
   return (
       <>
       <LinePool S={S} />
+      {current && <ProductSheet p={current} list={list} select={select} />}
       <Card
         title={t('tab_products')}
         tip={t('p_cannibalTip')}
@@ -94,7 +97,7 @@ export function ProductsTab() {
             seen.add(p.id);
             return <div key={p.id}>
               <div className="flex gap-3 flex-wrap items-center border-t border-line py-2 num" style={{paddingLeft: Math.min(depth, 5)*14}}>
-                <strong className="text-blue flex-1">{depth ? '↳ ' : ''}{p.name} <RevBadge rev={p.rev}/></strong>
+                <button className="text-blue flex-1 font-bold text-left" onClick={() => select(p.id)}>{depth ? '↳ ' : ''}{p.name} <RevBadge rev={p.rev}/></button>
                 <span>{fmtFreq(p.spec.freq)} · {techName('node', p.spec.node)} · {p.spec.pkg}</span>
                 <span>{isActiveProd(p) ? t('filterSale') : t('filterOff')}</span>
                 <span>{t('p_sold')} {fmtNum(p.sold)}</span>
@@ -121,6 +124,7 @@ export function ProductsTab() {
         <div className="flex flex-col gap-2">
           {sh.prodView === 'list' && list.map((p) => (
             <ProductCard
+              open={() => select(p.id)}
               econ={econ}
               key={p.id}
               S={S}
@@ -138,11 +142,12 @@ export function ProductsTab() {
 }
 
 function ProductCard({
-  S, p, econ, onChange, onRevise, ask: askFn, onFail,
+  S, p, econ, open, onChange, onRevise, ask: askFn, onFail,
 }: {
   S: GameState;
   econ: ReturnType<typeof lineEconomics>;
   p: Product;
+  open: () => void;
   onChange: () => void;
   onRevise: () => void;
   ask: (text: string, yes: () => void) => void;
@@ -163,7 +168,7 @@ function ProductCard({
     <section className={'rounded-[10px] border bg-bg2 px-3 py-2.5 ' + (active ? 'border-line' : 'border-line/60 opacity-75')} data-testid={'product-' + p.id}>
       <div className="flex justify-between gap-2 flex-wrap items-center">
         <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-          <b className="text-blue text-[15px]" data-tip={p.formerNames?.length ? t('ser_former', { list: p.formerNames.join(', ') }) : undefined}>{p.name}</b>
+          <button onClick={open} className="font-bold text-blue text-[15px] hover:underline" data-tip={p.formerNames?.length ? t('ser_former', { list: p.formerNames.join(', ') }) : undefined}>{p.name}</button>
           <RevBadge rev={p.rev} />
           {(() => {
             const ser = seriesById(S, p.seriesId);
@@ -267,4 +272,86 @@ function Cell({ k, v, sub, tone = 'text-ink', tip }: { k: string; v: React.React
       {sub ? <span className="block text-[11px] text-muted truncate">{sub}</span> : null}
     </div>
   );
+}
+
+function ProductSheet({p,list,select}: {p:Product; list:Product[]; select:(id?: number)=>void}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [tab, change] = useState('view');
+  const [compare, setCompare] = useState<number>();
+  useEffect(() => { ref.current?.showModal(); }, []);
+  const other = list.find(x => x.id !== p.id && x.id === compare) ?? list.find(x => x.id !== p.id);
+  const fields = (x: Product) => [
+    [t('pv_freq'), fmtFreq(x.spec.freq)], [t('pv_node'), techName('node',x.spec.node)],
+    [t('pv_package'), x.spec.pkg], [t('pv_cores'), String(x.spec.cores)],
+    ['L1 / L2 / L3', [x.spec.l1,x.spec.l2,x.spec.l3].join(' / ')+' KB'],
+    [t('perf'),fmtPerf(x.perf)], ['IPC',x.ipc.toFixed(2)], [t('pv_power'),x.power.toFixed(2)+' W'],
+    [t('pv_area'),x.spec.area+' mm²'], [t('pv_transistors'),fmtNum(x.transistors)],
+  ];
+  const spec = fields(p);
+  const second = other && fields(other);
+  const dip = p.spec.pkg.startsWith('DIP');
+  const die = tab === 'die';
+  const columns = Math.ceil(Math.sqrt(p.spec.cores));
+  const move = (n:number) => select(list[(list.indexOf(p)+n+list.length)%list.length].id);
+  return <dialog ref={ref} aria-label={p.name} onClose={() => select()}
+    onKeyDown={e => {
+      if(e.target instanceof HTMLSelectElement) return;
+      if(e.key === 'ArrowLeft') move(-1);
+      if(e.key === 'ArrowRight') move(1);
+    }}
+    className="card m-auto w-[min(94vw,900px)] max-h-[92vh] overflow-auto p-5 text-inherit backdrop:bg-black/75">
+    <div className="flex items-center gap-3 mb-4">
+      <div className="flex-1"><div className="text-muted text-xs">{p.brand} · {dateOf(p.launch).y}</div>
+        <h2 className="font-bold text-xl">{p.name} <RevBadge rev={p.rev}/></h2></div>
+      <button className="btn" aria-label={t('pv_prev')} onClick={() => move(-1)}>←</button>
+      <button className="btn" aria-label={t('pv_next')} onClick={() => move(1)}>→</button>
+      <button className="btn" aria-label={t('pv_close')} onClick={() => select()}>×</button>
+    </div>
+    <div className="flex flex-wrap gap-1 mb-4">
+      {['view','die','sheet','history','sales','compare'].map(k =>
+        <button key={k} className="btn" aria-pressed={tab===k} style={tab===k?{color:'#70cfff',borderColor:'#4ea1ff'}:undefined}
+          onClick={() => change(k)}>{t('pv_'+k)}</button>)}
+    </div>
+    {(tab==='view'||die) && <div className="rounded-xl bg-[#09121e] text-center p-4">
+      <svg viewBox="0 0 480 260" role="img" aria-label={t('pv_'+tab)} className="w-full max-h-[42vh]">
+        <defs>
+          <linearGradient id="metalSheet" x2="1" y2="1">
+            {['#89949e','#e7edf0','#8898a2','#c6d1d6'].map((color,i)=><stop key={color} offset={i/3} stopColor={color}/>)}
+          </linearGradient>
+          <pattern id="gridSheet" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0V16" stroke="#1b3043" fill="none"/></pattern>
+        </defs>
+        <rect width="480" height="260" fill="url(#gridSheet)"/>
+        {die ? <g transform="translate(134 24)">
+          <rect width="212" height="212" fill="#143849" stroke="#71e7d4" strokeWidth="3"/>
+          {Array.from({length:p.spec.cores},(_,i)=><g key={i} transform={'translate('+(i%columns)*212/columns+' '+Math.floor(i/columns)*212/columns+') scale('+1/columns+')'}>
+            <rect x="5" y="5" width="202" height="202" fill="#256875" stroke="#75c5be"/>
+            <text x="106" y="115" fontSize="30" textAnchor="middle" fill="white">CPU {i+1}</text>
+          </g>)}
+        </g> : <>
+          {dip && Array.from({length:16},(_,i)=><rect key={i} x={99+i*18} y="50" width="11" height="160" fill="url(#metalSheet)"/>)}
+          <rect x={dip?80:130} y={dip?73:20} width={dip?320:220} height={dip?114:220} rx="6" fill={dip?'#272930':'#165e52'} stroke={dip?'#626772':'#48a58c'} strokeWidth="3"/>
+          {!dip && <rect x="148" y="38" width="184" height="184" rx="8" fill="url(#metalSheet)"/>}
+          <circle cx={dip?96:141} cy={dip?90:31} r="4" fill="#edbf60"/>
+          <g fill={dip?'#e4d7b6':'#283944'} textAnchor="middle" fontFamily="monospace">
+            <text x="240" y="128" fontWeight="bold" fontSize={Math.min(19,260/p.name.length)}>{p.name}</text>
+            <text x="240" y="151" fontSize="12">{p.spec.pkg} · {dateOf(p.launch).y}</text>
+          </g>
+        </>}
+      </svg>
+      <div className="text-muted">{die ? t('pv_schematic') : p.spec.pkg} · {techName('node',p.spec.node)} · {fmtFreq(p.spec.freq)}</div>
+    </div>}
+    {tab==='compare' && (other ? <select aria-label={t('pv_compare')} value={other.id} onChange={e=>setCompare(+e.target.value)}>
+      {list.filter(x=>x.id!==p.id).map(x=><option key={x.id} value={x.id}>{x.name} {x.rev}</option>)}
+    </select> : <Empty>{t('pv_missing')}</Empty>)}
+    {(tab==='sheet'||(tab==='compare' && other)) && <table className="w-full text-right num">
+      <thead><tr><th/><th>{p.name}</th>{tab==='compare' && <th>{other?.name}</th>}</tr></thead>
+      <tbody>{spec.map(([key,value],i)=><tr className="border-t border-line" key={key}>
+        <th className="text-muted text-left py-2">{key}</th><td>{value}</td>{tab==='compare' && <td>{second?.[i][1]}</td>}</tr>)}</tbody>
+    </table>}
+    {tab==='sheet' && <a className="btn inline-block mt-3" download={p.name+'.txt'} href={'data:text/plain;charset=utf-8,'+encodeURIComponent([p.name,...spec.map(row=>row.join('  '))].join('\n'))}>{t('pv_export')}</a>}
+    {tab==='history' && <div className="border-l-2 border-accent pl-4">{dateOf(p.launch).y} · {p.name} <RevBadge rev={p.rev}/>
+      {!!p.formerNames?.length && <p>{t('ser_former',{list:p.formerNames.join(', ')})}</p>}</div>}
+    {tab==='sales' && <div className="grid grid-cols-2 gap-3">{[[t('p_sold'),fmtNum(p.sold)],[t('pv_revenue'),fmtMoney(p.revenue)],[t('profit'),fmtMoney(p.profit)],[t('pv_stock'),fmtNum(p.stock)]].map(([label,value])=>
+      <div key={label} className="bg-bg2 rounded-lg p-4"><div className="text-muted">{label}</div><b className="text-xl num">{value}</b></div>)}</div>}
+  </dialog>;
 }

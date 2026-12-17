@@ -52,7 +52,7 @@ describe('UI integration (App, tabs, research, design, saves, regulators, i18n)'
 
   });
 
-  it('creates a new game, verifies cooling prices/chipset/last-line Fabless, researches and designs a CPU', { timeout: 15000 }, async () => {
+  it('creates a new game, verifies cooling prices/chipset, researches and designs a CPU', { timeout: 15000 }, async () => {
     const user = userEvent.setup();
     render(<App />);
 
@@ -142,6 +142,16 @@ describe('UI integration (App, tabs, research, design, saves, regulators, i18n)'
     expect(screen.getByTestId('load-slot-1')).toBeInTheDocument();
     await user.click(screen.getByTestId('saves-close'));
 
+  });
+
+  it('switches to English, sells the last line and checks every Fabless tab', { timeout: 15000 }, async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByTestId('menu-new'));
+    await user.click(screen.getByTestId('new-diff-easy'));
+    await user.click(screen.getByTestId('new-start'));
+    const bridge = (globalThis as unknown as { __ctTest: CtBridge }).__ctTest;
+    const S = bridge.state()!;
     // Switch language to English via Settings
     await user.click(screen.getByTestId('btn-settings'));
     expect(screen.getByTestId('settings-dialog')).toBeInTheDocument();

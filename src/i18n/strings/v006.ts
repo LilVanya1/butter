@@ -1,5 +1,14 @@
 // 0.0.6b strings: glossary, series, product sheet, catalog, dashboard, undo, tutorial, settings.
 export const V006_STRINGS = {
+  pv_view:['Внешний вид','Package'], pv_die:['Кристалл','Die'], pv_sheet:['Даташит','Datasheet'],
+  pv_history:['История','History'], pv_sales:['Продажи','Sales'], pv_compare:['Сравнение','Compare'],
+  pv_freq:['Частота','Frequency'], pv_node:['Техпроцесс','Process'], pv_package:['Корпус','Package type'],
+  pv_cores:['Ядра','Cores'], pv_power:['Мощность','Power'], pv_area:['Площадь','Area'],
+  pv_transistors:['Транзисторы','Transistors'], pv_prev:['Предыдущая модель','Previous model'],
+  pv_next:['Следующая модель','Next model'], pv_close:['Закрыть','Close'],
+  pv_schematic:['Схема ядер без масштаба','Core layout, not to scale'],
+  pv_missing:['В списке нет других моделей','No other models in this list'],
+  pv_export:['Скачать TXT','Download TXT'], pv_revenue:['Выручка','Revenue'], pv_stock:['На складе','Stock'],
   pv_list: ['Список','List'],
   pv_groups: ['По сериям','By series'],
   pv_all: ['Все серии','All series'],
