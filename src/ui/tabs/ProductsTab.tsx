@@ -22,7 +22,15 @@ export function ProductsTab() {
   const isActiveProd = (p: Product) => p.status === 'sale' || p.status === 'contract';
   const econ = lineEconomics(S);
   const nAct = S.products.filter(isActiveProd).length;
+  const [segment, setSegment] = useState('');
+  const query = sh.prodSearch.trim().toLowerCase();
+  const seriesKey = (p: Product) => String(seriesById(S, p.seriesId)?.id ?? 'none');
+  const groups = (S.series ?? []).map(s => ({ key: String(s.id), title: s.system ? t('ser_none') : s.name, series: s as typeof s | undefined }));
+  if (S.products.some(p => seriesKey(p) === 'none')) groups.push({ key: 'none', title: t('ser_none'), series: undefined });
   const list = S.products
+    .filter(p => !segment || p.seg[segment] > 0)
+    .filter(p => sh.prodSeriesFilter === 'all' || seriesKey(p) === sh.prodSeriesFilter)
+    .filter(p => [p.name, p.brand, ...p.formerNames ?? []].some(name => name?.toLowerCase().includes(query)))
     .filter((p) => sh.prodFilter === 'all' || (sh.prodFilter === 'sale' ? isActiveProd(p) : !isActiveProd(p)))
     .slice()
     .reverse();
@@ -62,9 +70,56 @@ export function ProductsTab() {
           />
         }
       >
-        {!S.products.length ? <Empty>{t('noProducts')}</Empty> : null}
+        <div className="flex flex-wrap gap-2 mb-3">
+          <Seg value={sh.prodView} options={ [['list', t('pv_list')], ['series', t('pv_groups')]] }
+            onChange={k => { sh.prodView = k; bump(); }} />
+          <select aria-label={t('pv_groups')} value={sh.prodSeriesFilter} onChange={e => { sh.prodSeriesFilter = e.target.value; bump(); }}>
+            <option value="all">{t('pv_all')}</option>
+            {groups.map(g => <option key={g.key} value={g.key}>{g.title}</option>)}
+          </select>
+          <select aria-label={t('pv_segments')} value={segment} onChange={e => setSegment(e.target.value)}>
+            <option value="">{t('pv_segments')}</option>
+            {[...new Set(S.products.flatMap(p => Object.keys(p.seg).filter(id => p.seg[id] > 0)))].map(id => <option key={id} value={id}>{segName(id)}</option>)}
+          </select>
+          <input type="search" className="flex-1 min-w-32" aria-label={t('pv_find')} placeholder={t('pv_find')}
+            value={sh.prodSearch} onChange={e => { sh.prodSearch = e.target.value; bump(); }} />
+        </div>
+        {sh.prodView === 'series' ? groups.map(({ key, title, series }) => {
+          const models = list.filter(p => seriesKey(p) === key);
+          if (!models.length && (query || segment || sh.prodFilter !== 'all' || (sh.prodSeriesFilter !== 'all' && sh.prodSeriesFilter !== key))) return null;
+          const all = S.products.filter(p => seriesKey(p) === key);
+          const seen = new Set<number>();
+          function row(p: Product, depth: number): React.ReactNode {
+            if (seen.has(p.id)) return null;
+            seen.add(p.id);
+            return <div key={p.id}>
+              <div className="flex gap-3 flex-wrap items-center border-t border-line py-2 num" style={{paddingLeft: Math.min(depth, 5)*14}}>
+                <strong className="text-blue flex-1">{depth ? '↳ ' : ''}{p.name} <RevBadge rev={p.rev}/></strong>
+                <span>{fmtFreq(p.spec.freq)} · {techName('node', p.spec.node)} · {p.spec.pkg}</span>
+                <span>{isActiveProd(p) ? t('filterSale') : t('filterOff')}</span>
+                <span>{t('p_sold')} {fmtNum(p.sold)}</span>
+                <span>{t('pv_margin')} {p.price ? fmtPct(1-p.unitCost/p.price) : '—'}</span>
+                <button className="btn" onClick={() => startRevision(p)}>{t('pv_revision')}</button>
+              </div>
+              {models.filter(child => child.spec.base === p.id).map(child => row(child, depth+1))}
+            </div>;
+          }
+          return <details key={key} className="rounded-[10px] border border-line bg-bg2 px-3 mb-2" open>
+            <summary className="cursor-pointer py-3"><strong>{title}</strong> · {all.length} · <span className="num text-good">{fmtMoney(all.reduce((sum,p) => sum+p.revenue,0))}</span> {series?.archived && t('pv_archive')}</summary>
+            {models.filter(p => !models.some(parent => parent.id === p.spec.base)).map(p => row(p,0))}
+            {models.map(p => row(p,0))}
+            {series && !series.system && <div className="flex gap-2 py-2">
+              <button className="btn" onClick={() => { sh.seriesModal = {mode:'edit',seriesId:series.id}; bump(); }}>{t('cmd_seriesRename')}</button>
+              <button className="btn" onClick={() => {
+                const result = dispatch(S, {t:'series.archive',id:series.id,archived:!series.archived});
+                if (!result.ok) fail(sh,result,bump);
+                bump();
+              }}>{t(series.archived ? 'pv_restore' : 'pv_archive')}</button>
+            </div>}
+          </details>;
+        }) : !list.length ? <Empty>{t('noProducts')}</Empty> : null}
         <div className="flex flex-col gap-2">
-          {list.map((p) => (
+          {sh.prodView === 'list' && list.map((p) => (
             <ProductCard
               econ={econ}
               key={p.id}

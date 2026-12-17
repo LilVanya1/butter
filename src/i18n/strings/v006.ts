@@ -1,5 +1,14 @@
 // 0.0.6b strings: glossary, series, product sheet, catalog, dashboard, undo, tutorial, settings.
 export const V006_STRINGS = {
+  pv_list: ['Список','List'],
+  pv_groups: ['По сериям','By series'],
+  pv_all: ['Все серии','All series'],
+  pv_segments: ['Все сегменты','All segments'],
+  pv_find: ['Поиск по названию','Search by name'],
+  pv_margin: ['Маржа','Margin'],
+  pv_revision: ['Новая ревизия','New revision'],
+  pv_archive: ['В архив','Archive'],
+  pv_restore: ['Восстановить','Restore'],
   "cat_frontier": ["Фронтир","Frontier"],
   // Commands (src/sim/commands.ts)
   "cmd_seriesCreate": ["Новая серия","Create series"],
