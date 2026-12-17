@@ -1,5 +1,10 @@
 // 0.0.6b strings: glossary, series, product sheet, catalog, dashboard, undo, tutorial, settings.
 export const V006_STRINGS = {
+  attention:['Требует внимания','Needs attention'],daysLeft:['Осталось дней — {n}','Days remaining — {n}'],
+  lowStock:['Запас меньше суток','Less than one day in stock'],noCapacity:['Есть спрос, нет линий','Demand without production'],
+  noticeCenter:['Центр уведомлений','Notification center'],notice_important:['Важное','Important'],notice_deals:['Сделки','Deals'],
+  notice_development:['Разработка','Development'],notice_markets:['Рынок','Market'],notice_other:['Прочее','Other'],
+  markRead:['Отметить прочитанными','Mark as read'],moreRows:['Ещё 100','Show 100 more'],
   planSeries:['План серии','Series roadmap'],planModel:['Модель','Model'],planNote:['Заметка','Note'],planAdd:['Добавить в план','Add milestone'],
   nw_milestone:['До выпуска {name} по плану {days} дн.','{name} is due in {days} days.'],
   gradeTitle:['Градации · выход годных','Speed grades · yield'],gradeAdd:['Добавить градацию','Add speed grade'],

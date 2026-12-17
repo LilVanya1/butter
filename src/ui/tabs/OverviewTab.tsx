@@ -24,6 +24,13 @@ export function OverviewTab() {
   const yf = gameYf(S);
   const sale = S.products.filter((p) => p.status === 'sale');
   const alerts = alertList(S);
+  const attention:[string,string][]=[];
+  for(const x of S.seriesPlan??[]) if(!x.done && x.date-S.day<=180) attention.push(['products',t('planSeries')+' · '+x.name+' · '+t('daysLeft',{n:x.date-S.day})]);
+  for(const p of sale){
+    if(p.eolPlan!==undefined && p.eolPlan-S.day<=90) attention.push(['products',p.name+' · '+t(p.eolPlan<=S.day?'lifeWait':'lifeEnd')]);
+    if(p.avgSales>0 && p.stock<p.avgSales) attention.push(['products',p.name+' · '+t(p.prodLines?'lowStock':'noCapacity')]);
+  }
+  for(const c of S.contracts?.active??[]) if(c.status==='active'&&c.unitsDelivered<c.unitsTotal && c.endDay-S.day<=90) attention.push(['contracts',c.clientName+' · '+t('daysLeft',{n:c.endDay-S.day})]);
   const best = sale.slice().sort((a, b) => b.avgSales * b.price - a.avgSales * a.price)[0];
   const tot: Record<string, number> = {};
   SEGMENTS.forEach((seg) => {
@@ -72,13 +79,14 @@ export function OverviewTab() {
       {yf < ERA_GOALS[ERA_GOALS.length - 1].by + 1 ? <EraGoals S={S} yf={yf} /> : null}
 
       <div className="grid lg:grid-cols-3 gap-3">
-        <Card title={t('ov_alerts')} className="mb-0">
-          {alerts.length ? (
+        <Card title={t('attention')} className="mb-0">
+          {attention.map(([tab,text],i)=><button key={i} className="block text-left text-warn py-1" onClick={()=>{if(tab==='products'){sh.prodView='series';sh.prodFilter='all';sh.prodSearch='';sh.prodSeriesFilter='all';} go(tab);}}>{text} →</button>)}
+          {alerts.length || attention.length ? (
             <ul className="list-none p-0 m-0 flex flex-col gap-1">
               {alerts.map((a, i) => (
                 <li key={i} className={'flex gap-2 items-start px-2.5 py-1.5 rounded-md border-l-[3px] text-[12px] ' + (a[0] === 'bad' ? 'border-bad bg-bad-tint/70' : 'border-warn bg-warn-tint/60')}>
                   <Icon name="alert" size={14} className={a[0] === 'bad' ? 'text-bad mt-0.5' : 'text-warn mt-0.5'} />
-                  <span>{a[1]}</span>
+                  <button className="text-left" onClick={()=>go(a[1]===t('al_noproduct')?'design':S.company.cash<0?'finance':'products')}>{a[1]} →</button>
                 </li>
               ))}
             </ul>

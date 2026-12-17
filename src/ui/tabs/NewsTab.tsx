@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import type { NewsItem } from '../../types/events';
 import { t } from '../../i18n/t';
 import { newsText } from '../../i18n/news';
 import { commandKey, fmtDate, fmtMoney } from '../../sim';
@@ -16,27 +18,46 @@ const NEWS_CAT: Record<string, string[]> = {
   reports: ['report'],
 };
 
+function group(n:NewsItem){
+  if(['warn','bad'].includes(n.t)) return 'important';
+  if(/contract|deal|tender|bid/i.test(n.k)) return 'deals';
+  if(/launch|research|design|milestone|tech/i.test(n.k)) return 'development';
+  return ['rival','world','report'].includes(n.t)?'markets':'other';
+}
 export function NewsTab() {
   const { sh, bump } = useShell();
   const S = sh.S!;
   const keys = ['all', 'company', 'rivals', ...(S.histRivals ? ['chronicle'] : []), 'world', 'reports', 'log'];
-  const list = S.news.filter((n) => sh.newsFilter === 'all' || (NEWS_CAT[sh.newsFilter] || []).includes(n.t)).slice(0, 250);
+  const [filter,setFilter]=useState('');
+  const [limit,more]=useState(100);
+  const read=sh.readNews??=new Set();
+  const unread=S.news.filter(n=>group(n)==='important'&&!read.has(JSON.stringify(n))).length;
+  const list = S.news.filter(n=>!filter||group(n)===filter).filter((n) => sh.newsFilter === 'all' || (NEWS_CAT[sh.newsFilter] || []).includes(n.t));
   return (
     <Card
       title={t('tab_news')}
       right={<Seg value={sh.newsFilter} onChange={(k) => { sh.newsFilter = k; bump(); }} options={keys.map((k) => [k, t('n_' + k)] as [string, string])} />}
     >
+      {sh.newsFilter!=='log' && <div className="flex flex-wrap gap-2 mb-3">
+        <select className="field" aria-label={t('noticeCenter')} value={filter} onChange={e=>{setFilter(e.target.value);more(100);}}>
+          <option value="">{t('noticeCenter')}</option>
+          {['important','deals','development','markets','other'].map(g=><option key={g} value={g}>{t('notice_'+g)}</option>)}
+        </select>
+        <button className="btn" onClick={()=>{for(const n of list) read.add(JSON.stringify(n));bump();}}>{t('markRead')}</button>
+        <span className="text-warn">{t('notice_important')} · {unread}</span>
+      </div>}
       {sh.newsFilter === 'log' ? (
         <ActionLog S={S} />
       ) : (
       <ul className="list-none p-0 m-0 text-[12px]">
-        {list.map((n, i) => (
+        {list.slice(0,limit).map((n, i) => (
           <li key={i} className={'grid grid-cols-[86px_14px_1fr] gap-1.5 items-baseline border-b border-line/40 px-1 py-1.5 hover:bg-panel2/50 ' + toneOf(n.t)}>
             <span className="num text-muted text-[11px]">{fmtDate(n.day)}</span>
             <span>{SYM[n.t] || '·'}</span>
-            <span>{newsText(S, n)}</span>
+            <button className="text-left" onClick={()=>{read.add(JSON.stringify(n));bump();}}>{!read.has(JSON.stringify(n))?'● ':''}{newsText(S, n)}</button>
           </li>
         ))}
+      {limit<list.length && <li><button className="btn" onClick={()=>more(limit+100)}>{t('moreRows')}</button></li>}
       </ul>
       )}
     </Card>

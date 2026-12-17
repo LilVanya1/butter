@@ -47,6 +47,7 @@ export interface Shell {
   prodView: 'list' | 'series';
   prodSeriesFilter: string;
   prodSearch: string;
+  readNews?: Set<string>;
   logo: Logo;
   difficulty: DifficultyId;
   trait: string;
@@ -255,6 +256,10 @@ export function bootGame(g: Shell, S: GameState, bump: () => void) {
   g.S = S;
   g.draft = null;
   g.tenderReq = null;
+  g.readNews=new Set();
+  g.prodSearch='';
+  g.prodSeriesFilter='all';
+  g.prodFilter='all';
   g.tab = 'overview';
   // T-28 (audit 058 #16): a new or loaded game starts paused at 1× — the player looks around first
   g.paused = true;
