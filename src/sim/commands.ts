@@ -16,6 +16,9 @@ import { abandonContract, bidContract, breachContract, rebindContractChip, setCo
 import { leaseLines, orderFoundry, sellAllFabs, setBizModel, setFoundryPartner, toggleIpLicensing } from './foundry/actions';
 import { buildChipset, createSocket, patchMicrocode, setCoopMdf, setSdkBudget } from './platform/actions';
 import { resolveRegulator } from './regulators/actions';
+import {
+  archiveSeries, createLineup, createSeries, moveProductSeries, renameBrand, renameLineup, renameProduct, renameSeries, updateSeriesTemplate,
+} from './series/actions';
 
 export type CmdResult = { ok: boolean; reason?: string; [k: string]: unknown };
 
@@ -66,6 +69,15 @@ function apply(S: GameState, c: Command): CmdResult {
     case 'leaseLines': return leaseLines(S, c.n);
     case 'publishIp': return toggleIpLicensing(S, c.on);
     case 'regulator': return resolveRegulator(S, c.c);
+    case 'series.create': return createSeries(S, c);
+    case 'series.rename': return renameSeries(S, c.id, c.name, c.retitleModels);
+    case 'series.template': return updateSeriesTemplate(S, c.id, c);
+    case 'series.archive': return archiveSeries(S, c.id, c.archived);
+    case 'lineup.create': return createLineup(S, c.name);
+    case 'lineup.rename': return renameLineup(S, c.id, c.name);
+    case 'brand.rename': return renameBrand(S, c.name);
+    case 'product.rename': return renameProduct(S, c.id, c.name);
+    case 'product.moveSeries': return moveProductSeries(S, c.id, c.seriesId);
   }
 }
 
@@ -112,6 +124,9 @@ const NAMES: Record<Command['t'], string> = {
   sdkBudget: 'cmd_sdkBudget', coopMdf: 'cmd_coopMdf', newSocket: 'cmd_newSocket', buildChipset: 'cmd_buildChipset', patchMicrocode: 'cmd_patchMicrocode',
   bizModel: 'cmd_bizModel', sellAllFabs: 'cmd_sellAllFabs', foundryPartner: 'cmd_foundryPartner',
   orderFoundry: 'cmd_orderFoundry', leaseLines: 'cmd_leaseLines', publishIp: 'cmd_publishIp', regulator: 'cmd_regulator',
+  'series.create': 'cmd_seriesCreate', 'series.rename': 'cmd_seriesRename', 'series.template': 'cmd_seriesTemplate', 'series.archive': 'cmd_seriesArchive',
+  'lineup.create': 'cmd_lineupCreate', 'lineup.rename': 'cmd_lineupRename', 'brand.rename': 'cmd_brandRename',
+  'product.rename': 'cmd_productRename', 'product.moveSeries': 'cmd_productMoveSeries',
 };
 export function commandKey(c: Command): string {
   return NAMES[c.t];

@@ -9,7 +9,7 @@ import { Badge, Card, Kpi } from '../chrome/Kit';
 import { Icon } from '../chrome/Icons';
 import { CostBreakdown } from '../tabs/CostBreakdown';
 import { DesignRadarSvg } from './DesignRadarSvg';
-import { launch } from './draft';
+import { launch, syncDraftName } from './draft';
 import type { DesignCtx } from './context';
 
 export function DesignEstimate({ c }: { c: DesignCtx }) {
@@ -40,7 +40,16 @@ export function DesignEstimate({ c }: { c: DesignCtx }) {
         className="btn w-full mb-2.5"
         data-testid="design-smart"
         data-tip={t('d_smartTip')}
-        onClick={() => { const name = d.name; const req = sh.tenderReq?.req; sh.draft = { ...smartDraft(S, req).spec, name }; bump(); }}
+        onClick={() => {
+          const req = sh.tenderReq?.req;
+          const next = smartDraft(S, req).spec;
+          next.seriesId = d.seriesId;
+          next.brand = d.brand;
+          if (!sh.draftAutoName && d.name) next.name = d.name;
+          else syncDraftName(sh, S, next, true);
+          sh.draft = next;
+          bump();
+        }}
       >
         {t('d_smart')}
       </button>

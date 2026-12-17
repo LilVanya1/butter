@@ -129,3 +129,10 @@ export function Stack({ parts }: { parts: { v: number; color: string; label: str
 export function Empty({ children }: { children: ReactNode }) {
   return <p className="text-muted text-xs m-0 py-1">{children}</p>;
 }
+
+/** Formats revision pill ('B' -> 'Rev.B') cleanly outside the model name. */
+export function RevBadge({ rev }: { rev?: string }) {
+  const clean = (rev || '').trim().replace(/^rev\.?\s*/i, '');
+  if (!clean) return null;
+  return <Badge tone="accent">{'Rev.' + clean}</Badge>;
+}

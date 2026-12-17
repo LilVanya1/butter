@@ -1,15 +1,25 @@
 
 import { nodeById, pkgById, transById } from '../../data/lookup';
-import { nodeAvailable, maxFreq, nodeAllowsCache, smartDraft } from '../../sim';
+import {
+  maxFreq, nextSeriesModelName, nodeAllowsCache, nodeAvailable, seriesById, smartDraft, suggestAutoModelName,
+} from '../../sim';
 import { dispatch } from '../game/engine';
 import type { DesignSpec } from '../../types/design';
 import type { GameState } from '../../types/state';
 import { fail, pushToast, type Shell } from '../game/store';
 
+export function syncDraftName(sh: Shell, S: GameState, d: DesignSpec, force = false): void {
+  if (!force && !sh.draftAutoName) return;
+  const ser = seriesById(S, d.seriesId);
+  if (ser && !ser.system) d.name = nextSeriesModelName(S, ser, d).name;
+  else d.name = suggestAutoModelName(S, d);
+}
+
 export function launch(sh: Shell, S: GameState, d: DesignSpec, bump: () => void) {
   const r = dispatch(S, { t: 'design', spec: { ...d } });
   if (r.ok) {
-    sh.draft = { ...d, name: '' };
+    sh.draft = { ...d, name: '', rev: undefined, variantSuffix: undefined };
+    sh.draftAutoName = true;
     sh.tab = 'progress';
     pushToast(sh, '✓ ' + ((r.project as { name?: string } | undefined)?.name || ''), 'good');
   }
@@ -20,11 +30,27 @@ export function ensure(sh: Shell, S: GameState) {
   let d = sh.draft;
   if (!d || !nodeAvailable(S, d.node) || !S.researched.trans[d.trans] || !S.researched.pkg[d.pkg]) {
     // T-28 (audit 058 #6): the starting draft is tuned to the era (area, cache, cores, release-day frontier).
+    const keepSeries = d?.seriesId;
     d = smartDraft(S).spec;
+    if (keepSeries !== undefined) {
+      const ser = seriesById(S, keepSeries);
+      if (ser && !ser.archived && !ser.system) {
+        d.seriesId = ser.id;
+        d.brand = ser.name;
+      }
+    }
     sh.draft = d;
+    sh.draftAutoName = true;
   }
   if (d.base !== undefined && !S.products.some((p) => p.id === d.base)) d.base = undefined;
-  if (!d.name) d.name = 'NOVA-' + (S.stats.cpusDeveloped + S.projects.length + 1);
+  if (d.seriesId !== undefined) {
+    const ser = seriesById(S, d.seriesId);
+    if (!ser || ser.system) d.seriesId = undefined;
+  }
+  if (!d.name) {
+    sh.draftAutoName = true;
+    syncDraftName(sh, S, d, true);
+  }
   return d;
 }
 

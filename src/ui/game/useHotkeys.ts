@@ -11,10 +11,11 @@ export function useHotkeys(sh: Shell, bump: () => void) {
       const el = document.activeElement as HTMLInputElement | null;
       const typing = !!el && /INPUT|SELECT|TEXTAREA/.test(el.tagName) && el.type !== 'range' && el.type !== 'checkbox';
       if (e.key === 'Escape') {
+        if (sh.seriesModal) { sh.seriesModal = null; bump(); return; }
         if (sh.modal && sh.modal !== 'over') { sh.modal = null; sh.block = false; bump(); } else if (typing) el?.blur();
         return;
       }
-      if (typing || !sh.S || sh.modal) return;
+      if (typing || !sh.S || sh.modal || sh.seriesModal) return;
       if (e.code === 'Space') { e.preventDefault(); sh.paused = !sh.paused; bump(); }
       else if (/^[1-5]$/.test(e.key)) { sh.speedIdx = +e.key - 1; sh.paused = false; bump(); }
       else if (e.key === '[' || e.key === ']' || e.key === 'х' || e.key === 'ъ') {

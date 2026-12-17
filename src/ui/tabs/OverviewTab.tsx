@@ -6,7 +6,7 @@ import { techName } from '../../i18n/names';
 import { ERA_GOALS, goalMet, goalState, badges, boundToContract, fmtMoney, fmtNum, fmtPct, fmtPerf, frontier, frontierChip, gameYf, jobFrac, monthlyNet, rivalActive, score, valuation } from '../../sim';
 import { getLang } from '../../i18n/lang';
 import { frontierName } from '../../data/frontier';
-import { Badge, Bar, Card, Empty, Kpi } from '../chrome/Kit';
+import { Badge, Bar, Card, Empty, Kpi, RevBadge } from '../chrome/Kit';
 import { Icon } from '../chrome/Icons';
 import { Logo } from '../chrome/Logo';
 import { DonutChart } from '../charts/Charts';
@@ -99,7 +99,7 @@ export function OverviewTab() {
           {best ? (
             <div>
               <div className="flex items-center gap-1.5 flex-wrap">
-                <b className="text-blue text-[15px]">{best.name}</b> <Badges S={S} p={best} />
+                <b className="text-blue text-[15px]">{best.name}</b> <RevBadge rev={best.rev} /> <Badges S={S} p={best} />
               </div>
               <div className="grid grid-cols-3 gap-2 mt-2">
                 <Kpi sm label={t('perf')} value={fmtPerf(best.perf)} />

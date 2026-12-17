@@ -141,4 +141,33 @@ describe('save codec and localStorage storage', () => {
     clearAllSlots();
     expect(slotInfo(101)).toBeNull();
   });
+
+  it('0.0.6b format 6 → 7 migration converts brand strings, empty-brand chips, and trailing Rev.N safely', () => {
+    const raw6 = JSON.parse(readFileSync(new URL('../fixtures/save-0.0.5b-lines-1985.json', import.meta.url), 'utf8'));
+    raw6.format = 6;
+    raw6.version = '0.0.5b';
+    delete raw6.state.series;
+    delete raw6.state.lineups;
+    const prods = raw6.state.products as Array<{ name: string; brand: string }>;
+    if (prods[0]) { prods[0].brand = 'Sever'; prods[0].name = 'Sever 86-16 Rev.2'; }
+    if (prods[1]) { prods[1].brand = ''; prods[1].name = 'PlainChip'; }
+    raw6.state.projects = [1, 2].map((id) => ({
+      id, started: 0, name: 'Pending', spec: { ...raw6.state.products[0].spec, name: 'Pending' },
+    }));
+    const migrated = deserialize(JSON.stringify(raw6));
+    expect(migrated.projects.map((p) => p.name)).toEqual(['Pending', 'Pending-2']);
+    expect(migrated.projects[1].spec.name).toBe('Pending-2');
+    expect(migrated.series?.some((s) => s.name === 'Sever' && !s.system)).toBe(true);
+    const p0 = migrated.products[0];
+    expect(p0.name).toBe('Sever 86-16');
+    expect(p0.rev).toBe('2');
+    expect(migrated.series?.find((s) => s.id === p0.seriesId)?.name).toBe('Sever');
+    if (prods[1]) {
+      const p1 = migrated.products[1];
+      expect(migrated.series?.find((s) => s.id === p1.seriesId)?.system).toBe('none');
+    }
+    const reserialized = serialize(migrated);
+    expect(JSON.parse(reserialized).format).toBe(7);
+    expect(serialize(deserialize(reserialized)).replace(/"saved":\d+/, '')).toBe(reserialized.replace(/"saved":\d+/, ''));
+  });
 });

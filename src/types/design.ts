@@ -4,6 +4,12 @@ import type { CoolingId } from './platform';
 export interface DesignSpec {
   name?: string;
   brand?: string;
+  /** 0.0.6b: owning product series id */
+  seriesId?: number;
+  /** 0.0.6b: optional variant suffix (e.g. SX, DX2, K, L, M) */
+  variantSuffix?: string;
+  /** 0.0.6b: revision / stepping tag (separate from model name, e.g. 'B' -> Rev.B) */
+  rev?: string;
   node: string;
   trans: string;
   pkg: string;

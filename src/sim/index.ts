@@ -55,3 +55,12 @@ export { CONSUMER_SEGS, satDemandMult, satParts, satScore } from './market/satis
 export { goalsMonthly, goalMet, goalState } from './goals';
 export { ERA_GOALS } from '../data/goals';
 export type { EraGoal } from '../data/goals';
+export {
+  MAX_MODEL_NAME, TEMPLATE_PRESETS, TEMPLATE_TOKENS, defaultPresetForYear, normalizeRev, fmtRev, nextRev, splitLegacyRev,
+  validateTemplate, renderTemplate, companyMark, coreGeneration, buildTemplateCtx, previewTemplate, modelKey,
+  isModelNameTaken, uniqueModelName, nextSeriesModelName, suggestAutoModelName, seriesDisplayYears,
+} from './series/naming';
+export {
+  SERIES_NAME_MAX, LINEUP_NAME_MAX, initSeriesState, seriesById, lineupById, activeSeries, createLineup, renameLineup,
+  renameBrand, createSeries, renameSeries, updateSeriesTemplate, archiveSeries, renameProduct, moveProductSeries, migrate6to7,
+} from './series/actions';

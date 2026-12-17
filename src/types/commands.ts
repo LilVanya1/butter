@@ -47,6 +47,15 @@ export type Command =
   | { t: 'orderFoundry'; n: number }
   | { t: 'leaseLines'; n: number }
   | { t: 'publishIp'; on: boolean }
-  | { t: 'regulator'; c: string };
+  | { t: 'regulator'; c: string }
+  | { t: 'series.create'; name: string; lineId?: number; template?: string; startN?: number; step?: number }
+  | { t: 'series.rename'; id: number; name: string; retitleModels?: boolean }
+  | { t: 'series.template'; id: number; template?: string; nextN?: number; step?: number; lineId?: number | null }
+  | { t: 'series.archive'; id: number; archived: boolean }
+  | { t: 'lineup.create'; name: string }
+  | { t: 'lineup.rename'; id: number; name: string }
+  | { t: 'brand.rename'; name: string }
+  | { t: 'product.rename'; id: number; name: string }
+  | { t: 'product.moveSeries'; id: number; seriesId: number | null };
 
 export type CommandType = Command['t'];

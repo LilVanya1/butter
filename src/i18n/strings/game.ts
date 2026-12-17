@@ -82,7 +82,7 @@ export const GAME_STRINGS = {
   "days": ["дн.","days"],
   "designNew": ["Новый процессор","Design New CPU"],
   "productName": ["Название","Product name"],
-  "brandName": ["Серия","Brand"],
+  "brandName": ["Марка","Brand mark"],
   "processNode": ["Техпроцесс","Process node"],
   "transistor": ["Транзисторы","Transistor"],
   "package": ["Корпус","Package"],

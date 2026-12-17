@@ -13,8 +13,9 @@ const product = z.looseObject({
   sold: nonneg, revenue: fin, profit: fin, avgSales: nonneg, noSaleDays: nonneg, seg: z.record(z.string(), fin), peakShare: fin,
   contractId: id.optional(), retailHold: z.boolean().optional(), wasRetail: z.boolean().optional(), listLow: nonneg.optional(),
   sat: fin.refine((x) => x >= 0 && x <= 100, 'sat out of 0..100').optional(), satSeg: z.enum(['high', 'mid', 'low', 'laptop', 'mobile']).optional(),
+  seriesId: id.optional(), rev: z.string().optional(), formerNames: z.array(z.string()).optional(),
 });
-const project = z.looseObject({ id, name: z.string(), spec: z.looseObject({ node: z.string() }), progress: nonneg, days: fin, invest: fin, spent: nonneg, contractId: id.optional() });
+const project = z.looseObject({ id, name: z.string(), spec: z.looseObject({ node: z.string() }), progress: nonneg, days: fin, invest: fin, spent: nonneg, contractId: id.optional(), seriesId: id.optional() });
 const contract = z.looseObject({
   id, clientId: z.string(), kind: z.enum(['fixed', 'cost_plus', 'exclusive', 'semi_custom', 'second_source']),
   signedDay: id, endDay: fin, durationDays: fin, unitsTotal: nonneg, unitsDelivered: nonneg, unitPrice: nonneg,
@@ -37,5 +38,8 @@ export const stateSchema = z.looseObject({
   negDays: nonneg, lowCashDay: z.number().optional(), goals: z.record(z.string(), z.number()).optional(), nextId: id, histRivals: z.boolean(), endless: z.boolean(),
   contracts: z.looseObject({ tenders: z.array(z.looseObject({ id, status: z.enum(['open', 'awarded_player', 'awarded_rival', 'expired']) })), active: z.array(contract), history: z.array(contract) }).optional(),
   sat: z.looseObject({ v: fin.optional(), hist: z.array(z.looseObject({ day: id, v: fin })) }).optional(),
+  series: z.array(z.looseObject({ id, name: z.string(), template: z.string(), nextN: z.number().int().nonnegative(), step: z.number().int().positive(), founded: id, rep: fin })).optional(),
+  lineups: z.array(z.looseObject({ id, name: z.string() })).optional(),
+  brandName: z.string().optional(),
   log: z.array(z.looseObject({ d: id, c: z.looseObject({ t: z.string() }) })).optional(),
 });

@@ -46,6 +46,8 @@ export function newGame(opt: NewGameOpt = {}): GameState {
     fab: { lines: d.lines },
     projects: [],
     products: [],
+    series: [],
+    lineups: [],
     rivals: [],
     campaign: null,
     month: newMonth(),

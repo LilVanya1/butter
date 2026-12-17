@@ -34,6 +34,24 @@ describe('UI integration (App, tabs, research, design, saves, regulators, i18n)'
     resetShell();
   });
 
+  it('opens every tab in Russian without unresolved placeholders', { timeout: 15000 }, async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    // Menu -> New Game -> Start
+    await user.click(screen.getByTestId('menu-new'));
+    await user.click(screen.getByTestId('new-diff-easy'));
+    await user.click(screen.getByTestId('new-start'));
+
+    expect(screen.getByTestId('tab-overview')).toBeInTheDocument();
+    // Visit all 10 tabs in Russian without crashes or raw placeholders
+    for (const tab of TABS) {
+      await user.click(screen.getByTestId(`tab-${tab}`));
+      expect(document.body.textContent).not.toMatch(/\{[a-zA-Z_]+\}/);
+    }
+
+  });
+
   it('creates a new game, verifies cooling prices/chipset/last-line Fabless, researches and designs a CPU', { timeout: 15000 }, async () => {
     const user = userEvent.setup();
     render(<App />);
@@ -45,12 +63,6 @@ describe('UI integration (App, tabs, research, design, saves, regulators, i18n)'
 
     expect(screen.getByTestId('tab-overview')).toBeInTheDocument();
     const bridge = (globalThis as unknown as { __ctTest: CtBridge }).__ctTest;
-
-    // Visit all 10 tabs in Russian without crashes or raw placeholders
-    for (const tab of TABS) {
-      await user.click(screen.getByTestId(`tab-${tab}`));
-      expect(document.body.textContent).not.toMatch(/\{[a-zA-Z_]+\}/);
-    }
 
     // Research tab: select 6um, start research, switch to chronology and back
     await user.click(screen.getByTestId('tab-research'));
@@ -323,8 +335,9 @@ describe('UI integration (App, tabs, research, design, saves, regulators, i18n)'
       (await import('../../src/data/lookup')).nodeById(prod.spec.node),
       (await import('../../src/data/lookup')).transById(prod.spec.trans),
     );
-    expect(document.body.textContent).toMatch(/Rev\.2|Производная/);
-    expect((screen.queryAllByDisplayValue(/Rev\.2/).length)).toBeGreaterThan(0);
+    expect(document.body.textContent).toContain('Rev.B');
+    expect((screen.getByTestId('design-rev') as HTMLInputElement).value).toBe('B');
+    expect((screen.getByTestId('design-name') as HTMLInputElement).value).toBe(prod.name);
     expect(S.products[0].spec.freq).toBe(oldFreq);
     expect(fmax).toBeGreaterThanOrEqual(oldFreq);
   });

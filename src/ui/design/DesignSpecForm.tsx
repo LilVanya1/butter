@@ -8,11 +8,11 @@ import { TRANSISTORS } from '../../data/transistors';
 import { getLang } from '../../i18n/lang';
 import { techName } from '../../i18n/names';
 import { t } from '../../i18n/t';
-import { derivLimit, nodeAvailable, clamp, fmtFreq, fmtKB, fmtMoney, fmtNum, gameYf } from '../../sim';
+import { derivLimit, fmtFreq, fmtKB, fmtMoney, fmtNum, gameYf, activeSeries, isModelNameTaken, nodeAvailable, clamp, seriesById, suggestAutoModelName, nextSeriesModelName, normalizeRev, fmtRev } from '../../sim';
 import type { CoolingId } from '../../types/platform';
 import { Card } from '../chrome/Kit';
 import { Icon } from '../chrome/Icons';
-import { nearest, retune, Slide } from './draft';
+import { nearest, retune, Slide, syncDraftName } from './draft';
 import type { DesignCtx } from './context';
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
@@ -40,27 +40,68 @@ export function DesignSpecForm({ c }: { c: DesignCtx }) {
   if (!cache.l3) locks.push(['L3', t('l3Locked')]);
   if (!S.researched.arch.smt) locks.push(['SMT', t('smtLocked')]);
   const sel = 'field w-full';
+  const serList = activeSeries(S);
+  const curSer = seriesById(S, d.seriesId);
+  const nameConflict = !!(d.name || '').trim() && isModelNameTaken(S, d.name || '', d.rev);
+  const nextSuggestion = curSer && !curSer.system ? nextSeriesModelName(S, curSer, d).name : suggestAutoModelName(S, d);
+  const revPreview = fmtRev(d.rev);
   return (
     <Card title={t('designNew')} className="mb-0">
       <Group title={t('d_specTitle')}>
-        <div className="grid grid-cols-[1.3fr_1fr_1.4fr] gap-2">
-          <Field label={t('productName')}>
-            <input className="field" maxLength={24} value={d.name || ''} onChange={(ev) => set({ name: ev.target.value })} />
-          </Field>
-          <Field label={t('brandName')}>
-            <input className="field" maxLength={16} value={d.brand || ''} onChange={(ev) => set({ brand: ev.target.value })} />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <Field label={t('ser_series')}>
+            <div className="flex gap-1.5 items-center min-w-0">
+              <select
+                className={sel + ' flex-1 min-w-0'}
+                data-testid="design-series"
+                value={d.seriesId !== undefined && curSer && !curSer.system ? String(d.seriesId) : ''}
+                onChange={(ev) => {
+                  const sid = ev.target.value === '' ? undefined : +ev.target.value;
+                  const s = seriesById(S, sid);
+                  d.seriesId = s && !s.system ? s.id : undefined;
+                  d.brand = s && !s.system ? s.name : '';
+                  c.sh.draftAutoName = true;
+                  syncDraftName(c.sh, S, d, true);
+                  bump();
+                }}
+              >
+                <option value="">{t('ser_none')}</option>
+                {serList.map((s) => (
+                  <option key={s.id} value={s.id}>{s.name}</option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className="btn sm shrink-0 whitespace-nowrap"
+                data-testid="design-new-series"
+                onClick={() => { c.sh.seriesModal = { mode: 'create' }; bump(); }}
+              >
+                {t('ser_newBtn')}
+              </button>
+            </div>
           </Field>
           <Field label={t('baseCore')}>
             <select
               className={sel}
+              data-testid="design-base"
               value={d.base === undefined ? '' : String(d.base)}
               onChange={(ev) => {
                 const pid = ev.target.value === '' ? undefined : +ev.target.value;
                 const par = pid === undefined ? undefined : S.products.find((p) => p.id === pid);
                 if (par) {
-                  const { name, brand } = d;
-                  Object.assign(d, JSON.parse(JSON.stringify(par.spec)), { name, brand, base: pid });
-                } else d.base = undefined;
+                  const parSer = seriesById(S, par.seriesId);
+                  Object.assign(d, JSON.parse(JSON.stringify(par.spec)), {
+                    base: pid,
+                    seriesId: parSer && !parSer.system ? parSer.id : undefined,
+                    brand: parSer && !parSer.system ? parSer.name : '',
+                    variantSuffix: par.variantSuffix || '',
+                    rev: undefined,
+                  });
+                  c.sh.draftAutoName = true;
+                  syncDraftName(c.sh, S, d, true);
+                } else {
+                  d.base = undefined;
+                }
                 bump();
               }}
             >
@@ -70,6 +111,67 @@ export function DesignSpecForm({ c }: { c: DesignCtx }) {
               ))}
             </select>
           </Field>
+        </div>
+
+        <div className="grid grid-cols-[minmax(0,1.6fr)_minmax(0,0.8fr)_minmax(0,0.65fr)] gap-2 mt-2">
+          <Field label={t('ser_modelName')}>
+            <div className="flex gap-1 items-center min-w-0">
+              <input
+                className="field flex-1 min-w-0"
+                data-testid="design-name"
+                maxLength={32}
+                value={d.name || ''}
+                onChange={(ev) => set({ name: ev.target.value })}
+              />
+              <button
+                type="button"
+                className="btn sm shrink-0 whitespace-nowrap"
+                data-testid="design-apply-template"
+                onClick={() => { c.sh.draftAutoName = true; syncDraftName(c.sh, S, d, true); bump(); }}
+              >
+                {t('ser_applyTpl')}
+              </button>
+            </div>
+          </Field>
+          <Field label={t('ser_suffix')}>
+            <input
+              className="field min-w-0"
+              data-testid="design-suffix"
+              maxLength={12}
+              placeholder={t('ser_suffixPh')}
+              value={d.variantSuffix || ''}
+              onChange={(ev) => set({ variantSuffix: ev.target.value })}
+            />
+          </Field>
+          <Field label={t('ser_rev')}>
+            <input
+              className="field min-w-0"
+              data-testid="design-rev"
+              maxLength={8}
+              placeholder={t('ser_revPh')}
+              value={d.rev || ''}
+              onChange={(ev) => { d.rev = normalizeRev(ev.target.value) || undefined; bump(); }}
+            />
+          </Field>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 mt-1 text-[11px]">
+          {nameConflict ? (
+            <>
+              <span className="text-warn" data-testid="design-name-status">{t('ser_nameDup')}</span>
+              <button
+                type="button"
+                className="btn sm"
+                data-testid="design-suggest-unique"
+                onClick={() => { set({ name: nextSuggestion }); }}
+              >
+                {t('ser_suggestBtn', { n: nextSuggestion })}
+              </button>
+            </>
+          ) : (
+            <span className="text-good" data-testid="design-name-status">{t('ser_nameFree')}</span>
+          )}
+          {revPreview ? <span className="chip border-accent/50 text-accent">{revPreview}</span> : null}
         </div>
         {parent ? (
           <p className="text-good text-[11px] mt-1 mb-0" data-tip={t('derivHint', { n: parent.name, k: Math.round(DERIV_DAYS * 100), t: fmtNum(derivLimit(parent)) })}>
@@ -81,7 +183,7 @@ export function DesignSpecForm({ c }: { c: DesignCtx }) {
       <Group title={t('processNode') + ' · ' + t('transistor') + ' · ' + t('package')}>
         <div className="grid gap-2" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(130px,1fr))' }}>
           <Field label={t('processNode')}>
-            <select className={sel} data-testid="design-node" value={d.node} onChange={(ev) => { retune(d, 'node', ev.target.value); bump(); }}>
+            <select className={sel} data-testid="design-node" value={d.node} onChange={(ev) => { retune(d, 'node', ev.target.value); if (c.sh.draftAutoName) syncDraftName(c.sh, S, d); bump(); }}>
               {NODES.filter((n) => nodeAvailable(S, n.id)).map((n) => (
                 <option key={n.id} value={n.id}>
                   {techName('node', n.id)}
@@ -91,14 +193,14 @@ export function DesignSpecForm({ c }: { c: DesignCtx }) {
             </select>
           </Field>
           <Field label={t('transistor')}>
-            <select className={sel} data-testid="design-trans" value={d.trans} onChange={(ev) => { retune(d, 'trans', ev.target.value); bump(); }}>
+            <select className={sel} data-testid="design-trans" value={d.trans} onChange={(ev) => { retune(d, 'trans', ev.target.value); if (c.sh.draftAutoName) syncDraftName(c.sh, S, d); bump(); }}>
               {TRANSISTORS.filter((n) => S.researched.trans[n.id]).map((n) => (
                 <option key={n.id} value={n.id}>{techName('trans', n.id)}</option>
               ))}
             </select>
           </Field>
           <Field label={t('package')}>
-            <select className={sel} data-testid="design-pkg" value={d.pkg} onChange={(ev) => { retune(d, 'pkg', ev.target.value); bump(); }}>
+            <select className={sel} data-testid="design-pkg" value={d.pkg} onChange={(ev) => { retune(d, 'pkg', ev.target.value); if (c.sh.draftAutoName) syncDraftName(c.sh, S, d); bump(); }}>
               {PACKAGES.filter((n) => S.researched.pkg[n.id]).map((n) => (
                 <option key={n.id} value={n.id}>{n.name}</option>
               ))}

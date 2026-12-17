@@ -2,7 +2,7 @@ import { t } from '../../i18n/t';
 import { techName } from '../../i18n/names';
 import { designSpeed, fmtFreq, fmtMoney, fmtPct, fmtPerf } from '../../sim';
 import { dispatch } from '../game/engine';
-import { Badge, Bar, Card, Kpi } from '../chrome/Kit';
+import { Badge, Bar, Card, Kpi, RevBadge } from '../chrome/Kit';
 import { Icon } from '../chrome/Icons';
 import { ask, useShell } from '../game/store';
 
@@ -29,7 +29,7 @@ export function ProgressTab() {
             className="mb-0"
             title={
               <>
-                <Icon name="design" size={16} className="text-accent" /> {p.name} {p.brand ? <span className="text-muted font-normal">{p.brand}</span> : null}
+                <Icon name="design" size={16} className="text-accent" /> {p.name} <RevBadge rev={p.rev ?? p.spec.rev} /> {p.brand ? <span className="text-muted font-normal">{p.brand}</span> : null}
                 {p.est.derivative ? <Badge tone="good">{t(p.est.minorRev ? 'revBadge' : 'derivBadge')}</Badge> : null}
               </>
             }

@@ -86,6 +86,12 @@ export function randomCommand(S: GameState, r: () => number): Command {
     () => ({ t: 'orderFoundry', n: num(10) }),
     () => ({ t: 'leaseLines', n: num(10) }),
     () => ({ t: 'publishIp', on: r() < 0.5 }),
+    () => ({ t: 'series.create', name: 'Ser' + (Math.floor(r() * 5) + 1), startN: 1, step: 1 }),
+    () => ({ t: 'series.rename', id: pick(S.series || [])?.id ?? 1, name: 'S' + S.day, retitleModels: r() < 0.5 }),
+    () => ({ t: 'series.archive', id: pick(S.series || [])?.id ?? 1, archived: r() < 0.5 }),
+    () => ({ t: 'lineup.create', name: 'Line' + (Math.floor(r() * 3) + 1) }),
+    () => ({ t: 'product.rename', id: pid, name: 'Model' + S.day }),
+    () => ({ t: 'product.moveSeries', id: pid, seriesId: pick((S.series || []).filter((x) => !x.system))?.id ?? null }),
   ];
   return (pick(kinds) as () => Command)();
 }

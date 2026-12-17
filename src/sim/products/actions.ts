@@ -49,7 +49,10 @@ export function repairProductFlags(S: GameState): void {
       p.noSaleDays = 0;
     }
   }
-  const ids = S.products.map((p) => p.id).concat(S.projects.map((p) => p.id));
+  const ids = S.products.map((p) => p.id)
+    .concat(S.projects.map((p) => p.id))
+    .concat((S.series || []).map((s) => s.id))
+    .concat((S.lineups || []).map((l) => l.id));
   if (ids.length) S.nextId = Math.max(S.nextId || 1, Math.max(...ids) + 1);
 }
 

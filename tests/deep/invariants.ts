@@ -5,6 +5,7 @@
 import { effectiveFoundryLines } from '../../src/sim/foundry/actions';
 import { perLineGood } from '../../src/sim/production/alloc';
 import { contractAheadDays, TUNE } from '../../src/sim/production/auto';
+import { modelKey } from '../../src/sim/series/naming';
 import type { GameState } from '../../src/types/state';
 
 export interface Violation { rule: string; msg: string }
@@ -131,8 +132,32 @@ export function checkState(S: GameState, afterCommand = false): Violation[] {
     if (!(pr.invest >= 0.25 && pr.invest <= 3)) bad('project.invest.range', `${pr.name} ${pr.invest}`);
     if (pr.contractId !== undefined && !active.some((x) => x.id === pr.contractId && x.projectId === pr.id)) bad('project.contractId.dangling', `${pr.name} -> ${pr.contractId}`);
   }
-  const maxId = Math.max(0, ...S.products.map((p) => p.id), ...S.projects.map((p) => p.id));
+  const maxId = Math.max(
+    0,
+    ...S.products.map((p) => p.id),
+    ...S.projects.map((p) => p.id),
+    ...(S.series || []).map((s) => s.id),
+    ...(S.lineups || []).map((l) => l.id),
+  );
   if (S.nextId <= maxId) bad('nextId>maxId', `${S.nextId} <= ${maxId}`);
+
+  const serIds = new Set<number>();
+  for (const s of S.series || []) {
+    if (serIds.has(s.id)) bad('series.id.unique', `${s.name}#${s.id}`);
+    serIds.add(s.id);
+  }
+  const mkeys = new Set<string>();
+  for (const p of S.products) {
+    const k = modelKey(p.name, p.rev);
+    if (mkeys.has(k)) bad('product.name.unique', `${p.name} (${p.rev || ''})`);
+    mkeys.add(k);
+  }
+  for (const pr of S.projects) {
+    const rev = pr.rev ?? pr.spec.rev;
+    const k = modelKey(pr.name, rev);
+    if (mkeys.has(k)) bad('product.name.unique', `${pr.name} (${rev || ''})`);
+    mkeys.add(k);
+  }
 
   for (const j of S.researching) if (!fin(j.progress) || j.progress < 0 || !fin(j.days) || j.days <= 0) bad('research.job.finite', `${j.cat}:${j.id}`);
   if (S.rnd && (!fin(S.rnd.staff) || S.rnd.staff < 0)) bad('rnd.staff.nonneg', String(S.rnd?.staff));
@@ -234,7 +259,7 @@ export const RULES = [
   'product.pin.int', 'product.prodLines.nonneg', 'product.unitCost.pos', 'product.yield.range', 'product.avgSales.nonneg', 'product.sold.nonneg',
   'product.share.range', 'product.closed.noProduction', 'contract.status<=>binding', 'product.contractId.dangling', 'contract.drainsStock', 'contract.pinsRun', 'contract.starved',
   'contract.productShippable', 'lines.used<=pool', 'fab.used<=pool', 'project.id.unique', 'project.progress.nonneg', 'project.days.pos',
-  'project.invest.range', 'project.contractId.dangling', 'nextId>maxId', 'research.job.finite', 'rnd.staff.nonneg', 'research.job.unique',
+  'project.invest.range', 'project.contractId.dangling', 'nextId>maxId', 'series.id.unique', 'product.name.unique', 'research.job.finite', 'rnd.staff.nonneg', 'research.job.unique',
   'research.notTwice', 'contract.id.unique', 'contract.status.enum', 'contract.delivered<=total', 'contract.endAfterSign', 'contract.pin.int',
   'contract.price.nonneg', 'contract.activeList.onlyActive', 'contract.product.exists', 'contract.project.exists', 'tender.status.enum',
   'tender.window', 'tender.winner', 'tender.price.band', 'contract.price<=ceiling', 'contract.costPlus.fee<=15%', 'contract.priceDown.range', 'sat.range', 'sat.consumerOnly', 'rival.cash.finite', 'rival.capacity.nonneg', 'rival.brand.range', 'rival.product.finite',

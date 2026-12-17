@@ -5,10 +5,10 @@ import { activeSegments } from '../../data/segments';
 import { segName, techName } from '../../i18n/names';
 import { nodeById, transById } from '../../data/lookup';
 import { t } from '../../i18n/t';
-import { bestPrice, boundToContract, canSellRetail, dateOf, exclusiveBound, fmtFreq, fmtMoney, fmtNum, fmtPct, fmtPerf, gameYear, gameYf, lineEconomics, maxFreq, maxLinesFor } from '../../sim';
+import { bestPrice, boundToContract, canSellRetail, dateOf, exclusiveBound, fmtFreq, fmtMoney, fmtNum, fmtPct, fmtPerf, gameYear, gameYf, lineEconomics, maxFreq, maxLinesFor, nextRev, seriesById, splitLegacyRev } from '../../sim';
 import { dispatch } from '../game/engine';
 import type { GameState, Product } from '../../types/state';
-import { Bar, Card, Empty, Seg, Stack, Tip } from '../chrome/Kit';
+import { Bar, Card, Empty, RevBadge, Seg, Stack, Tip } from '../chrome/Kit';
 import { Icon } from '../chrome/Icons';
 import { Badges } from './OverviewTab';
 import { SatBadge } from './Satisfaction';
@@ -28,15 +28,17 @@ export function ProductsTab() {
     .reverse();
 
   function startRevision(p: Product) {
-    const sp = { ...p.spec, base: p.id };
+    const sp = JSON.parse(JSON.stringify(p.spec));
     const fmax = maxFreq(nodeById(sp.node), transById(sp.trans));
-    const m = p.name.match(/\s+Rev\.(\d+)$/i);
-    const rev = m ? +m[1] + 1 : 2;
-    const clean = p.name.replace(/\s+Rev\.\d+$/i, '');
-    sp.name = (clean + ' Rev.' + rev).slice(0, 24);
+    const clean = splitLegacyRev(p.name).name;
+    sp.base = p.id;
+    sp.name = clean;
+    sp.rev = nextRev(p.rev);
+    sp.seriesId = p.seriesId;
     if (!sp.brand && p.brand) sp.brand = p.brand;
     sp.freq = +Math.min(fmax, sp.freq * 1.1).toPrecision(3);
     sh.draft = sp;
+    sh.draftAutoName = false;
     sh.tab = 'design';
     bump();
   }
@@ -106,8 +108,13 @@ function ProductCard({
     <section className={'rounded-[10px] border bg-bg2 px-3 py-2.5 ' + (active ? 'border-line' : 'border-line/60 opacity-75')} data-testid={'product-' + p.id}>
       <div className="flex justify-between gap-2 flex-wrap items-center">
         <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-          <b className="text-blue text-[15px]">{p.name}</b>
-          {p.brand ? <span className="text-muted text-[12px]">{p.brand}</span> : null}
+          <b className="text-blue text-[15px]" data-tip={p.formerNames?.length ? t('ser_former', { list: p.formerNames.join(', ') }) : undefined}>{p.name}</b>
+          <RevBadge rev={p.rev} />
+          {(() => {
+            const ser = seriesById(S, p.seriesId);
+            const label = ser && !ser.system ? ser.name : p.brand;
+            return label ? <span className="text-muted text-[12px]">{label}</span> : null;
+          })()}
           <Badges S={S} p={p} />
           <SatBadge p={p} />
           {patched ? <span className="text-good text-[11px]">{t('patchedBadge')}</span> : null}

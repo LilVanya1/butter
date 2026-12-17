@@ -40,6 +40,13 @@ export interface Shell {
   prodFilter: 'all' | 'sale' | 'off';
   marketSeg: string;
   draft: DesignSpec | null;
+  /** 0.0.6b: when true, changing clock/suffix updates draft.name from its series template automatically */
+  draftAutoName: boolean;
+  /** 0.0.6b: open Series creation / editing modal */
+  seriesModal: { mode: 'create' | 'edit'; seriesId?: number } | null;
+  prodView: 'list' | 'series';
+  prodSeriesFilter: string;
+  prodSearch: string;
   logo: Logo;
   difficulty: DifficultyId;
   trait: string;
@@ -105,6 +112,11 @@ function fresh(): Shell {
     prodFilter: 'all',
     marketSeg: 'all',
     draft: null,
+    draftAutoName: true,
+    seriesModal: null,
+    prodView: 'list',
+    prodSeriesFilter: 'all',
+    prodSearch: '',
     logo: { shape: 'hexagon', h: 205, s: 75, l: 55 },
     difficulty: 'normal',
     trait: 'classic',

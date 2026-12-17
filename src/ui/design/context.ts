@@ -4,7 +4,7 @@ import { frontierChip, gameYf, maxFreq, nodeAllowsCache, optimalPrice, planDesig
 import { MEMGENS } from '../../data/memgen';
 import type { DesignSpec } from '../../types/design';
 import type { Shell } from '../game/store';
-import { ensure } from './draft';
+import { ensure, syncDraftName } from './draft';
 
 export function designCtx(sh: Shell, bump: () => void) {
   const S = sh.S!;
@@ -36,6 +36,8 @@ export function designCtx(sh: Shell, bump: () => void) {
   const waitNode = !S.researched.node[d.node];
   const set = (patch: Partial<DesignSpec>) => {
     Object.assign(d, patch);
+    if (patch.name !== undefined) sh.draftAutoName = false;
+    else if (sh.draftAutoName) syncDraftName(sh, S, d);
     bump();
   };
   return { S, sh, bump, d, spec, e, node, tr, pk, fmax, cache, arch, am, yf, frChip, fr, relYf, relChip, F, parents, parent, mem, sug, waitNode, set };

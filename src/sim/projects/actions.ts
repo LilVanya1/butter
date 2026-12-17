@@ -14,6 +14,10 @@ import { bestPrice, estimateDemand } from '../market/price';
 import { stampSpec } from '../research/actions';
 import { news } from '../tick/news';
 import { onPlatformProductShip } from '../platform/actions';
+import { seriesById } from '../series/actions';
+import {
+  isModelNameTaken, MAX_MODEL_NAME, nextSeriesModelName, normalizeRev, suggestAutoModelName, uniqueModelName,
+} from '../series/naming';
 
 function logicPerCore(spec: DesignSpec, T: number): number {
   return T * (spec.igpu ? 0.75 : 1) / Math.max(1, spec.cores);
@@ -111,11 +115,47 @@ export function startDesign(S: GameState, spec: DesignSpec): { ok: boolean; reas
   if (e.errors.length) return { ok: false, reason: e.errors[0] };
   if (S.projects.length >= PROJECT_SLOTS) return { ok: false, reason: 'projSlots' };
   if (S.company.cash < e.rdCost * 0.1) return { ok: false, reason: 'cash' };
-  const name = (spec.name || '').trim() || ('CPU-' + (S.stats.cpusDeveloped + S.projects.length + 1));
+  const parent = spec.base !== undefined ? S.products.find((x) => x.id === spec.base) : undefined;
+  let ser = spec.seriesId !== undefined ? seriesById(S, spec.seriesId) : undefined;
+  if (!ser && parent?.seriesId !== undefined) ser = seriesById(S, parent.seriesId);
+  if (ser?.system) ser = undefined;
+  const rev = normalizeRev(spec.rev) || undefined;
+  const suffix = (spec.variantSuffix || '').trim().slice(0, 12) || undefined;
+  const raw = (spec.name || '').trim().slice(0, MAX_MODEL_NAME).trim();
+  let name = raw;
+  let modelNo: number | undefined;
+  if (!name) {
+    if (ser) {
+      const gen = nextSeriesModelName(S, ser, { ...spec, seriesId: ser.id, variantSuffix: suffix, rev });
+      name = gen.name;
+      modelNo = gen.modelNo;
+    } else {
+      name = suggestAutoModelName(S, { ...spec, rev });
+    }
+  } else if (isModelNameTaken(S, name, rev)) {
+    const uniq = uniqueModelName(S, name, { series: ser, spec, rev });
+    name = uniq.name;
+    modelNo = uniq.modelNo;
+  } else if (ser && !rev) {
+    modelNo = ser.nextN;
+  }
+  if (ser && !rev && modelNo !== undefined) {
+    ser.nextN = Math.max(ser.nextN, modelNo + Math.max(1, ser.step || 1));
+  }
+  const brand = ser ? ser.name : (spec.brand || '').trim();
+  const cleanSpec = JSON.parse(JSON.stringify(spec)) as DesignSpec;
+  cleanSpec.name = name;
+  cleanSpec.brand = brand;
+  if (ser) cleanSpec.seriesId = ser.id;
+  else delete cleanSpec.seriesId;
+  if (rev) cleanSpec.rev = rev;
+  else delete cleanSpec.rev;
+  if (suffix) cleanSpec.variantSuffix = suffix;
+  else delete cleanSpec.variantSuffix;
   const p: Project = {
-    id: S.nextId++, name, brand: (spec.brand || '').trim(), spec: JSON.parse(JSON.stringify(spec)) as DesignSpec, est: e,
+    id: S.nextId++, name, brand, spec: cleanSpec, est: e,
     progress: 0, days: e.rdDays, invest: 1, spent: 0, baseDaily: e.rdCost / e.rdDays, started: S.day,
-    contractId: undefined,
+    contractId: undefined, seriesId: ser?.id, modelNo, variantSuffix: suffix, rev,
   };
   S.projects.push(p);
   news(S, 'design_start', { name, days: e.rdDays, cost: fmtMoney(e.rdCost) });
@@ -143,6 +183,7 @@ export function releaseProduct(S: GameState, p: Project): Product {
     price: 0, lines: 0, status: 'sale', stock: 0, launch: S.day,
     sold: 0, revenue: 0, profit: 0, pop: 1, rep: 1, avgSales: 0, noSaleDays: 0, seg: {}, peakShare: 0,
     heatLevel: 0, incidents: 0, rdCost: p.spent, monthSold: 0, invWarn: false,
+    seriesId: p.seriesId, modelNo: p.modelNo, variantSuffix: p.variantSuffix, rev: p.rev,
   };
   prod.price = Math.round(bestPrice(S, prod, e.suggestedPrice) * 100) / 100;
   prod.avgSales = Math.max(1, estimateDemand(S, prod) * 0.8);

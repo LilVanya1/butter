@@ -6,8 +6,10 @@ import type { FunState, Incident, X86State, X86Suit } from './extras';
 import type { NewsItem, SimEvent } from './events';
 import type { DifficultyId, ProductStatus, SegmentId, TechCat } from './ids';
 import type { SatParts, SatState } from './satisfaction';
+import type { LifecycleStage, Lineup, PricePlanPoint, Series, SeriesPlanItem } from './series';
 
 export type { FunState, Incident, X86State, X86Suit };
+export type { LifecycleStage, Lineup, PricePlanPoint, Series, SeriesPlanItem };
 
 export interface Logo { shape: string; h: number; s: number; l: number }
 
@@ -76,6 +78,11 @@ export interface Project {
   waiting?: boolean;
   /** 0.0.4b: contract id when designed exclusively / dedicated for a contract */
   contractId?: number;
+  /** 0.0.6b: series metadata */
+  seriesId?: number;
+  modelNo?: number;
+  variantSuffix?: string;
+  rev?: string;
 }
 
 export interface Product {
@@ -125,6 +132,15 @@ export interface Product {
   wasRetail?: boolean;
   /** 0.0.5b: listLow = OEM list price (retail low, rises ≤ 1 %/day); sat = user satisfaction (sim/market/satisfaction.ts) */
   listLow?: number; sat?: number; satSeg?: string; satParts?: SatParts;
+  /** 0.0.6b: series, revision, speed grade, and planned lifecycle actions */
+  seriesId?: number;
+  modelNo?: number;
+  variantSuffix?: string;
+  rev?: string;
+  formerNames?: string[];
+  gradeOf?: number;
+  pricePlan?: PricePlanPoint[];
+  eolPlan?: number;
 }
 
 export interface RivalProduct {
@@ -264,6 +280,12 @@ export interface GameState {
   lowCashDay?: number;
   /** T-28: early-era goals, id → day met or -1 when missed (data/goals.ts) */
   goals?: Record<string, number>;
+  /** 0.0.6b: product hierarchy, planned series roadmap, tutorial progress */
+  series?: Series[];
+  lineups?: Lineup[];
+  brandName?: string;
+  seriesPlan?: SeriesPlanItem[];
+  tutorial?: { step: number; skipped?: boolean; done?: boolean };
   gameOver: GameOver | null;
   endless: boolean;
   news: NewsItem[];
