@@ -1,6 +1,8 @@
 import type { GameState, Product } from '../../types/state';
 import type { Command } from '../../types/commands';
 import { boundToContract, discontinue, setPrice } from './actions';
+import { futureDay } from '../calendar';
+import { validPrice } from './limits';
 import { news } from '../tick/news';
 
 export function stage(p:Product){
@@ -16,12 +18,17 @@ export function stage(p:Product){
 
 export function schedule(S:GameState,c:Extract<Command,{t:'schedule'}>){
   const p=S.products.find(x=>x.id===c.pid);
-  if(!p || p.status!=='sale' || !Number.isSafeInteger(c.day) || (!c.remove && c.day<=S.day)) return {ok:false};
+  if (!p || p.status !== 'sale' || (c.remove !== undefined && typeof c.remove !== 'boolean')) return {ok:false};
+  if (c.remove) {
+    // An overdue retirement may still be waiting for contract delivery.
+    const exists = c.price === undefined ? p.eolPlan === c.day : p.pricePlan?.some(x => x.day === c.day);
+    if (!Number.isSafeInteger(c.day) || !exists) return {ok:false};
+  } else if (!futureDay(c.day, S.day)) return {ok:false};
   if(c.price===undefined){
     p.eolPlan=c.remove ? undefined : c.day;
     p.eolWarned=false;
   } else {
-    if(!Number.isFinite(c.price)||c.price<.01) return {ok:false};
+    if(!validPrice(c.price)) return {ok:false};
     p.pricePlan=(p.pricePlan??[]).filter(point=>point.day!==c.day);
     if(!c.remove) p.pricePlan.push({day:c.day,price:c.price});
     p.pricePlan.sort((a,b)=>a.day-b.day);

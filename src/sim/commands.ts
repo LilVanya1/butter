@@ -1,5 +1,8 @@
 // 0.0.2b: command log (event sourcing). Every player action goes through dispatch(): the command is applied
 // with the existing action functions and appended to S.log. replay() rebuilds a game from S.setup + S.log.
+import { NODES } from '../data/nodes';
+import { futureDay } from './calendar';
+import { MAX_MODEL_NAME } from './series/naming';
 import { addGrade } from './production/grades';
 import { schedule } from './products/lifecycle';
 import type { Command } from '../types/commands';
@@ -37,6 +40,7 @@ function apply(S: GameState, c: Command): CmdResult {
     case 'design': return startDesign(S, c.spec);
     case 'invest': setInvest(S, c.pid, c.v); return { ok: true };
     case 'cancel':
+      if (!S.projects.some(p => p.id === c.pid)) return { ok: false, reason: 'notFound' };
       // a contract waiting for this design is breached now, not silently on the next day
       (S.contracts?.active || []).filter((x) => x.status === 'active' && x.projectId === c.pid && x.productId === undefined)
         .forEach((x) => breachContract(S, x.id, 'breached'));
@@ -47,19 +51,33 @@ function apply(S: GameState, c: Command): CmdResult {
       S.tutorial={step,done:step>=4,skipped:c.action==='skip'};
       return {ok:true};
     }
+    case 'roadmap.remove': {
+      const index = S.seriesPlan?.findIndex(x => x.id === c.id) ?? -1;
+      if (!S.seriesPlan || index < 0) return { ok: false, reason: 'notFound' };
+      S.seriesPlan.splice(index, 1);
+      return { ok: true };
+    }
     case 'roadmap': {
-      if(!S.series?.some(s=>s.id===c.seriesId&&!s.archived&&!s.system) || !c.name.trim() ||
-        !Number.isSafeInteger(c.date) || c.date<=S.day || (c.targetMhz!==undefined && (!Number.isFinite(c.targetMhz)||c.targetMhz<=0))) return {ok:false};
-      (S.seriesPlan??=[]).push({id:S.nextId++,seriesId:c.seriesId,date:c.date,name:c.name.trim(),node:c.node,targetMhz:c.targetMhz,note:c.note});
-      return {ok:true};
+      const name = typeof c.name === 'string' ? c.name.trim() : '';
+      if (!S.series?.some(s => s.id === c.seriesId && !s.archived && !s.system) ||
+          !futureDay(c.date, S.day) || !name || name.length > MAX_MODEL_NAME ||
+          (c.node !== undefined && !NODES.some(n => n.id === c.node)) ||
+          (c.note !== undefined && (typeof c.note !== 'string' || c.note.length > 256)) ||
+          (c.targetMhz !== undefined && (!Number.isFinite(c.targetMhz) || c.targetMhz < 0.01 || c.targetMhz > 1e5))) {
+        return { ok: false, reason: 'invalidMilestone' };
+      }
+      if (S.seriesPlan?.some(x => !x.done && x.seriesId === c.seriesId && x.name.toLowerCase() === name.toLowerCase()))
+        return { ok: false, reason: 'nameDup' };
+      (S.seriesPlan ??= []).push({ id: S.nextId++, seriesId: c.seriesId, date: c.date, name, node: c.node, targetMhz: c.targetMhz, note: c.note });
+      return { ok: true };
     }
     case 'grade': return addGrade(S,c.pid,c.freq,c.price);
     case 'schedule': return schedule(S,c);
-    case 'price': setPrice(S, c.pid, c.v); return { ok: true };
+    case 'price': return { ok: setPrice(S, c.pid, c.v) };
     case 'lines': setLines(S, c.pid, c.v); return { ok: true };
     case 'disc': discontinue(S, c.pid); return { ok: true };
     case 'resume': resume(S, c.pid); return { ok: true };
-    case 'delete': deleteProduct(S, c.pid); return { ok: true };
+    case 'delete': return deleteProduct(S, c.pid);
     case 'campaign': return startCampaign(S, c.id);
     case 'expand': return expandFab(S, c.n);
     case 'sell': return sellFab(S, c.n);
@@ -101,12 +119,12 @@ function sameTarget(a: Command, b: Command): boolean {
   return (a as { pid?: number }).pid === (b as { pid?: number }).pid && (a as { cid?: number }).cid === (b as { cid?: number }).cid;
 }
 
-/** Apply a player command and record it. Failed commands are recorded too (they may still have side effects on news). */
+/** Only accepted commands enter the replay log. */
 export function dispatch(S: GameState, c: Command): CmdResult {
   const copy = JSON.parse(JSON.stringify(c)) as Command;
   const r = apply(S, c);
-  if (!S.log) S.log = [];
   if (r.ok) {
+    S.log ??= [];
     // Slider drags send many commands on the same day; for idempotent setters only the last value matters.
     const last = S.log[S.log.length - 1];
     if (last && last.d === S.day && SETTERS[c.t] && last.c.t === c.t && sameTarget(last.c, copy)) S.log[S.log.length - 1] = { d: S.day, c: copy };
@@ -134,7 +152,7 @@ export function replay(setup: GameSetup, log: LogEntry[], untilDay?: number): Ga
 const NAMES: Record<Command['t'], string> = {
   research: 'cmd_research', rdBudget: 'cmd_rdBudget', rqueue: 'cmd_rqueue', runqueue: 'cmd_runqueue', rmove: 'cmd_rmove', rcancel: 'cmd_rcancel', staff: 'cmd_staff', license: 'cmd_license', design: 'cmd_design', invest: 'cmd_invest', cancel: 'cmd_cancel',
   tutorial:'guide',
-  roadmap:'planSeries',
+  roadmap:'planSeries', 'roadmap.remove':'removeMilestone',
   grade:'gradeAdd',
   schedule:'lifePlan',
   price: 'cmd_price', lines: 'cmd_lines', disc: 'cmd_disc', resume: 'cmd_resume', delete: 'cmd_delete', campaign: 'cmd_campaign',

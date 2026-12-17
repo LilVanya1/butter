@@ -90,7 +90,7 @@ export function DesignSpecForm({ c }: { c: DesignCtx }) {
                 const pid = ev.target.value === '' ? undefined : +ev.target.value;
                 const par = pid === undefined ? undefined : S.products.find((p) => p.id === pid);
                 if (par) {
-                  const parSer = seriesById(S, par.seriesId);
+                  const parSer = serList.find(s => s.id === par.seriesId);
                   Object.assign(d, JSON.parse(JSON.stringify(par.spec)), {
                     base: pid,
                     seriesId: parSer && !parSer.system ? parSer.id : undefined,

@@ -1,15 +1,18 @@
 import { isExclusiveContractKind } from '../contracts/eval';
 import type { GameState, Product } from '../../types/state';
 import { clampLines } from '../production/alloc';
+import { MAX_CHIP_PRICE, validPrice } from './limits';
 import { news } from '../tick/news';
 
 export function prodById(S: GameState, id: number): Product | undefined {
   return S.products.filter((x) => x.id === id)[0];
 }
 
-export function setPrice(S: GameState, id: number, price: number): void {
+export function setPrice(S: GameState, id: number, price: number): boolean {
   const p = prodById(S, id);
-  if (p && price > 0) p.price = Math.round(price * 100) / 100;
+  if (!p || !validPrice(price)) return false;
+  p.price = Math.round(price * 100) / 100;
+  return true;
 }
 
 export function setLines(S: GameState, id: number, n: number): void {
@@ -43,6 +46,9 @@ export function canSellRetail(S: GameState, p: Product): boolean {
 export function repairProductFlags(S: GameState): void {
   const bound = new Set((S.contracts?.active || []).filter((c) => c.status === 'active' && c.productId !== undefined).map((c) => c.productId as number));
   for (const p of S.products) {
+    // Earlier format-7 saves accepted prices large enough to overflow sales revenue.
+    if (!validPrice(p.price)) p.price = p.price > MAX_CHIP_PRICE ? MAX_CHIP_PRICE : 0.01;
+    if (p.pricePlan) p.pricePlan = p.pricePlan.filter(point => validPrice(point.price));
     if (p.status === 'contract' && !bound.has(p.id)) {
       p.status = 'sale';
       p.contractId = undefined;
@@ -52,6 +58,7 @@ export function repairProductFlags(S: GameState): void {
   const ids = S.products.map((p) => p.id)
     .concat(S.projects.map((p) => p.id))
     .concat((S.series || []).map((s) => s.id))
+    .concat((S.seriesPlan || []).map(x => x.id))
     .concat((S.lineups || []).map((l) => l.id));
   if (ids.length) S.nextId = Math.max(S.nextId || 1, Math.max(...ids) + 1);
 }
@@ -69,9 +76,23 @@ export function resume(S: GameState, id: number): void {
   }
 }
 
-export function deleteProduct(S: GameState, id: number): void {
+export function deletionBlock(S: GameState, id: number) {
   const p = prodById(S, id);
-  if (p && p.status !== 'sale' && p.status !== 'contract') S.products = S.products.filter((x) => x.id !== id);
+  if (!p) return 'notFound';
+  if (S.products.some(x => x.gradeOf === id)) return 'deleteGradesFirst';
+  if (S.projects.some(x => x.spec.base === id)) return 'deleteProjectFirst';
+  if (p.status === 'sale' || p.status === 'contract' || boundToContract(S, id)) return 'deleteActive';
+}
+
+export function deleteProduct(S: GameState, id: number) {
+  const reason = deletionBlock(S, id);
+  if (reason) return { ok: false, reason };
+  S.products = S.products.filter(x => x.id !== id);
+  if (S.platform?.patchedIds) S.platform.patchedIds = S.platform.patchedIds.filter(pid => pid !== id);
+  // Shipped derivatives remain independent products. Keep completed milestones as history.
+  for (const x of S.products) if (x.spec.base === id) delete x.spec.base;
+  for (const x of S.seriesPlan ?? []) if (x.projectId === id) delete x.projectId;
+  return { ok: true };
 }
 
 /**

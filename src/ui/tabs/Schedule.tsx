@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { t } from '../../i18n/t';
 import { fmtMoney } from '../../sim';
-import { gradeMix } from '../../sim/production/grades';
+import { futureDay, LAST_DAY } from '../../sim/calendar';
+import { MAX_CHIP_PRICE, validPrice } from '../../sim/products/limits';
+import { gradeMix, minGradeFreq } from '../../sim/production/grades';
 import { fmtFreq, fmtPct } from '../../sim';
 import { stage } from '../../sim/products/lifecycle';
 import type { Product } from '../../types/state';
@@ -38,23 +40,23 @@ export function Schedule({p}:{p:Product}){
         <summary className="cursor-pointer">{t('gradeTitle')} · {fmtPct(p.yield)}</summary>
         {family.map((x,i)=><div className="num py-1" key={x.id}>{x.name} · {fmtFreq(x.spec.freq)} · {fmtPct(mix[i])} · {fmtMoney(x.price)}</div>)}
         {p.gradeOf===undefined && p.contractId===undefined && <div className="flex flex-wrap gap-2">
-          <input type="number" step="any" className="field" placeholder="MHz" aria-label="MHz" value={freq} onChange={e=>setFreq(e.target.value)}/>
-          <input type="number" step=".01" className="field" aria-label={t('lifeCost')} value={price} onChange={e=>setPrice(e.target.value)}/>
+          <input type="number" step="any" min={minGradeFreq(p.spec.freq)} max={p.spec.freq} className="field" placeholder="MHz" aria-label="MHz" value={freq} onChange={e=>setFreq(e.target.value)}/>
+          <input type="number" step=".01" min=".01" max={MAX_CHIP_PRICE} className="field" aria-label={t('lifeCost')} value={price} onChange={e=>setPrice(e.target.value)}/>
           <button className="btn" onClick={()=>{
             const r=dispatch(S,{t:'grade',pid:p.id,freq:+freq,price:+price});
             setError(!r.ok);
             if(r.ok) setFreq('');
             bump();
           }}>{t('gradeAdd')}</button>
-          {error && <span role="alert">{t('gradeErr')}</span>}
+          {error && <span role="alert">{t('gradeErr',{min:minGradeFreq(p.spec.freq),max:MAX_CHIP_PRICE})}</span>}
         </div>}
       </details>
       <h3 className="my-2">{t('lifePlan')}</h3>
       <div className="flex flex-wrap gap-2">
-        <input aria-label={t('lifeDay')} type="date" className="field" min={isoDay(S.day+1)} value={date} onChange={e=>setDate(e.target.value)}/>
-        <input aria-label={t('lifeCost')} className="field" type="number" step=".01" min=".01" value={price} onChange={e=>setPrice(e.target.value)}/>
-        <button className="btn" disabled={!(day>S.day && +price>=.01)} onClick={()=>send(day,+price)}>{t('lifePrice')}</button>
-        <button className="btn" disabled={!(day>S.day)} onClick={()=>send(day)}>{t('lifeEnd')}</button>
+        <input aria-label={t('lifeDay')} type="date" className="field" min={isoDay(S.day+1)} max={isoDay(LAST_DAY)} value={date} onChange={e=>setDate(e.target.value)}/>
+        <input aria-label={t('lifeCost')} className="field" type="number" step=".01" min=".01" max={MAX_CHIP_PRICE} value={price} onChange={e=>setPrice(e.target.value)}/>
+        <button className="btn" disabled={!(futureDay(day,S.day) && validPrice(+price))} onClick={()=>send(day,+price)}>{t('lifePrice')}</button>
+        <button className="btn" disabled={!futureDay(day,S.day)} onClick={()=>send(day)}>{t('lifeEnd')}</button>
       </div>
       {p.pricePlan?.map(x=><div key={x.day}>{isoDay(x.day)} · {fmtMoney(x.price)} <button aria-label={t('lifeRemove')} onClick={()=>send(x.day,x.price,true)}>×</button></div>)}
       {p.eolPlan!==undefined && <div>{isoDay(p.eolPlan)} · {t(p.eolPlan<=S.day?'lifeWait':'lifeEnd')} <button aria-label={t('lifeRemove')} onClick={()=>send(p.eolPlan!,undefined,true)}>×</button></div>}

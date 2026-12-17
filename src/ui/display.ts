@@ -1,5 +1,9 @@
 import { fmtDate as standardDate,fmtNum as standardNumber,type Settings } from '../sim';
 
+import { t } from '../i18n/t';
+
+export const daysRemaining = (days:number) => t(days < 0 ? 'daysOverdue' : 'daysLeft', {n:Math.abs(days)});
+
 let options: Settings | undefined;
 export function configureDisplay(s:Settings){
   options=s;

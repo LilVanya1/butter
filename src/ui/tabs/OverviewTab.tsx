@@ -1,4 +1,4 @@
-import { fmtNum } from '../display';
+import { daysRemaining, fmtNum } from '../display';
 import { dispatch } from '../game/engine';
 import { segShare, SEGMENTS } from '../../data/segments';
 import { worldEventOf } from '../../data/world';
@@ -27,12 +27,12 @@ export function OverviewTab() {
   const sale = S.products.filter((p) => p.status === 'sale');
   const alerts = alertList(S);
   const attention:[string,string][]=[];
-  for(const x of S.seriesPlan??[]) if(!x.done && x.date-S.day<=180) attention.push(['products',t('planSeries')+' · '+x.name+' · '+t('daysLeft',{n:x.date-S.day})]);
+  for(const x of S.seriesPlan??[]) if(!x.done && x.date-S.day<=180) attention.push(['products',t('planSeries')+' · '+x.name+' · '+daysRemaining(x.date-S.day)]);
   for(const p of sale){
     if(p.eolPlan!==undefined && p.eolPlan-S.day<=90) attention.push(['products',p.name+' · '+t(p.eolPlan<=S.day?'lifeWait':'lifeEnd')]);
     if(p.avgSales>0 && p.stock<p.avgSales) attention.push(['products',p.name+' · '+t(p.prodLines?'lowStock':'noCapacity')]);
   }
-  for(const c of S.contracts?.active??[]) if(c.status==='active'&&c.unitsDelivered<c.unitsTotal && c.endDay-S.day<=90) attention.push(['contracts',c.clientName+' · '+t('daysLeft',{n:c.endDay-S.day})]);
+  for(const c of S.contracts?.active??[]) if(c.status==='active'&&c.unitsDelivered<c.unitsTotal && c.endDay-S.day<=90) attention.push(['contracts',c.clientName+' · '+daysRemaining(c.endDay-S.day)]);
   const best = sale.slice().sort((a, b) => b.avgSales * b.price - a.avgSales * a.price)[0];
   const tot: Record<string, number> = {};
   SEGMENTS.forEach((seg) => {

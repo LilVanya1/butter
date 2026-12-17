@@ -163,7 +163,8 @@ export function updateSeriesTemplate(
 export function archiveSeries(S: GameState, id: number, archived: boolean): { ok: boolean; reason?: string } {
   const ser = seriesById(S, id);
   if (!ser || ser.system) return { ok: false, reason: 'notFound' };
-  ser.archived = !!archived;
+  if (typeof archived !== 'boolean') return { ok: false };
+  ser.archived = archived;
   return { ok: true };
 }
 
@@ -193,7 +194,7 @@ export function moveProductSeries(S: GameState, id: number, seriesId: number | n
   const found = findProductOrProject(S, id);
   if (!found) return { ok: false, reason: 'notFound' };
   const target = seriesId === null ? undefined : seriesById(S, seriesId);
-  if (seriesId !== null && (!target || target.system)) return { ok: false, reason: 'notFound' };
+  if (seriesId !== null && (!target || target.system || target.archived)) return { ok: false, reason: 'notFound' };
   if (found.kind === 'product') {
     const p = found.item;
     p.seriesId = target?.id;

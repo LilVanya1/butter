@@ -4,12 +4,17 @@ import { evalDesign } from '../design/eval';
 import { gameYf } from '../calendar';
 import { waferSize } from '../economy/fab';
 import { buildTemplateCtx, MAX_MODEL_NAME, renderTemplate, uniqueModelName } from '../series/naming';
+import { validPrice } from '../products/limits';
+
+export const minGradeFreq = (base: number) => Math.max(0.1, base * 0.25);
 
 export function addGrade(S:GameState,pid:number,freq:number,price:number){
   const p=S.products.find(x=>x.id===pid);
   const siblings=S.products.filter(x=>x.gradeOf===pid);
   if(!p || p.gradeOf!==undefined || p.status!=='sale' || p.contractId!==undefined ||
-    !Number.isFinite(freq) || freq<=0 || freq>=p.spec.freq || !Number.isFinite(price) || price<.01 ||
+    !validPrice(price) || !Number.isFinite(freq) || freq<minGradeFreq(p.spec.freq) || freq>=p.spec.freq) return {ok:false};
+  freq=Number(freq.toFixed(6));
+  if(freq<minGradeFreq(p.spec.freq) || freq>=p.spec.freq ||
     siblings.length>=3 || siblings.some(x=>x.spec.freq===freq)) return {ok:false};
   const spec={...p.spec,base:pid,freq};
   const series=S.series?.find(s=>!s.system && s.id===p.seriesId);

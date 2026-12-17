@@ -1,4 +1,11 @@
-const EPOCH = Date.UTC(1971, 0, 1);
+import { END_YEAR, START_YEAR } from '../data/meta';
+
+const EPOCH = Date.UTC(START_YEAR, 0, 1);
+export const LAST_DAY = (Date.UTC(END_YEAR + 1, 0, 1) - EPOCH) / 86400000 - 1;
+
+export function futureDay(day: number, today: number): boolean {
+  return Number.isSafeInteger(day) && day > today && day <= LAST_DAY;
+}
 
 export interface GameDate { y: number; m: number; d: number; doy: number }
 

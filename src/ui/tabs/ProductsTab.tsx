@@ -5,6 +5,8 @@ import { histStats,frontier } from '../../sim';
 import { HIST_CHIPS } from '../../data/history/chips';
 import { evalDesign } from '../../sim/design/eval';
 import { stage } from '../../sim/products/lifecycle';
+import { deletionBlock } from '../../sim/products/actions';
+import { MAX_CHIP_PRICE, validPrice } from '../../sim/products/limits';
 import { SeriesPlan } from './SeriesPlan';
 import { Schedule } from './Schedule';
 import { launchInterest } from '../../sim/series/reputation';
@@ -133,7 +135,7 @@ export function ProductsTab() {
                 bump();
               }}>{t(series.archived ? 'pv_restore' : 'pv_archive')}</button>
             </div>}
-            {series && !series.system && !series.archived && <SeriesPlan id={series.id}/>}
+            {series && !series.system && <SeriesPlan id={series.id} archived={!!series.archived}/>}
           </details>;
         }) : !list.length ? <Empty>{t('noProducts')}</Empty> : null}
         <div className="flex flex-col gap-2">
@@ -179,7 +181,9 @@ function ProductCard({
   const heat = p.temp / HEAT.l3;
   const needsPatch = p.status === 'sale' && S.platform?.secWaveFired && !S.platform.patchedIds.includes(p.id);
   const patched = S.platform?.patchedIds.includes(p.id);
-  const applyPrice = () => { dispatch(S, { t: 'price', pid: p.id, v: +price }); onChange(); };
+  const blocked = !active && deletionBlock(S,p.id);
+  const deleteHint = blocked ? t('e_' + blocked) : t('confirmDelete', { name: p.name });
+  const applyPrice = () => { if (!validPrice(+price)) return; dispatch(S, { t: 'price', pid: p.id, v: +price }); onChange(); };
   return (
     <section className={'rounded-[10px] border bg-bg2 px-3 py-2.5 ' + (active ? 'border-line' : 'border-line/60 opacity-75')} data-testid={'product-' + p.id}>
       <div className="flex justify-between gap-2 flex-wrap items-center">
@@ -202,13 +206,13 @@ function ProductCard({
             <>
               <input
                 className="field w-[84px] num h-7"
-                aria-label={t('price')}
+                aria-label={t('price')} type="number" step=".01" min=".01" max={MAX_CHIP_PRICE}
                 disabled={p.status === 'recalled'}
                 value={price}
                 onChange={(e) => setP(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') applyPrice(); }}
               />
-              <button className="btn h-7" disabled={p.status === 'recalled'} onClick={applyPrice}>{t('set')}</button>
+              <button className="btn h-7" disabled={p.status === 'recalled' || !validPrice(+price)} onClick={applyPrice}>{t('set')}</button>
             </>
           ) : null}
           {p.status === 'sale' ? (
@@ -232,7 +236,7 @@ function ProductCard({
             <button className="btn h-7" data-testid={'prod-resume-' + p.id} onClick={() => { dispatch(S, { t: 'resume', pid: p.id }); onChange(); }}>{p.status === 'contract' || p.retailHold ? t('resumeRetail') : t('resume')}</button>
           ) : null}
           {!active ? (
-            <button className="btn danger h-7 w-8 px-0" data-testid="delete-model" data-tip={t('confirmDelete', { name: p.name })} aria-label={t('confirmDelete', { name: p.name })} onClick={() => askFn(t('confirmDelete', { name: p.name }), () => { dispatch(S, { t: 'delete', pid: p.id }); onChange(); })}>
+            <button className="btn danger h-7 w-8 px-0" data-testid="delete-model" disabled={!!blocked} data-tip={deleteHint} title={deleteHint} aria-label={deleteHint} onClick={() => askFn(t('confirmDelete', { name: p.name }), () => { dispatch(S, { t: 'delete', pid: p.id }); onChange(); })}>
               <Icon name="trash" size={14} />
             </button>
           ) : null}

@@ -45,7 +45,11 @@ export function ensure(sh: Shell, S: GameState) {
   if (d.base !== undefined && !S.products.some((p) => p.id === d.base)) d.base = undefined;
   if (d.seriesId !== undefined) {
     const ser = seriesById(S, d.seriesId);
-    if (!ser || ser.system) d.seriesId = undefined;
+    if (!ser || ser.system || ser.archived) {
+      d.seriesId = undefined;
+      d.brand = '';
+      syncDraftName(sh, S, d);
+    }
   }
   if (!d.name) {
     sh.draftAutoName = true;

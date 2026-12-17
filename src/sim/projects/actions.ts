@@ -62,7 +62,7 @@ export function isMinorRevision(par: DesignSpec, spec: DesignSpec): boolean {
  * found by the monkey fuzzer — area −1e9 gave a NaN unit cost). Mutates and returns the spec. */
 export function sanitizeSpec(spec: DesignSpec): DesignSpec {
   const pkg = pkgById(spec.pkg);
-  const num = (v: unknown, lo: number, hi: number, dflt: number) => (Number.isFinite(+(v as number)) ? clamp(+(v as number), lo, hi) : dflt);
+  const num = (v: unknown, lo: number, hi: number, dflt: number) => (v != null && Number.isFinite(+(v as number)) ? clamp(+(v as number), lo, hi) : dflt);
   spec.area = num(spec.area, 2, pkg?.maxArea || 900, Math.min(12, pkg?.maxArea || 12));
   spec.freq = num(spec.freq, 0.01, 1e5, 1);
   spec.cores = Math.round(num(spec.cores, 1, 1024, 1));
@@ -110,15 +110,20 @@ export function nodeAvailable(S: GameState, id: string): boolean {
 }
 
 export function startDesign(S: GameState, spec: DesignSpec): { ok: boolean; reason?: string; project?: Project } {
+  const selected = seriesById(S, spec.seriesId);
+  if (spec.seriesId !== undefined && !selected) return { ok: false, reason: 'notFound' };
+  const parent = S.products.find(x => x.id === spec.base);
+  let ser = selected ?? seriesById(S, parent?.seriesId);
+  if (ser?.archived) return { ok: false, reason: 'seriesArchived' };
+  if (ser?.system) ser = undefined;
   if (!nodeAvailable(S, spec.node) || !S.researched.trans[spec.trans] || !S.researched.pkg[spec.pkg]) return { ok: false, reason: 'tech' };
+  if (spec.name !== undefined && (typeof spec.name !== 'string' || spec.name.trim().length > MAX_MODEL_NAME))
+    return { ok: false, reason: 'nameLong' };
+  spec = { ...spec };
   const e = planDesign(S, spec);
   if (e.errors.length) return { ok: false, reason: e.errors[0] };
   if (S.projects.length >= PROJECT_SLOTS) return { ok: false, reason: 'projSlots' };
   if (S.company.cash < e.rdCost * 0.1) return { ok: false, reason: 'cash' };
-  const parent = spec.base !== undefined ? S.products.find((x) => x.id === spec.base) : undefined;
-  let ser = spec.seriesId !== undefined ? seriesById(S, spec.seriesId) : undefined;
-  if (!ser && parent?.seriesId !== undefined) ser = seriesById(S, parent.seriesId);
-  if (ser?.system) ser = undefined;
   const rev = normalizeRev(spec.rev) || undefined;
   const suffix = (spec.variantSuffix || '').trim().slice(0, 12) || undefined;
   const raw = (spec.name || '').trim().slice(0, MAX_MODEL_NAME).trim();
@@ -158,7 +163,7 @@ export function startDesign(S: GameState, spec: DesignSpec): { ok: boolean; reas
     contractId: undefined, seriesId: ser?.id, modelNo, variantSuffix: suffix, rev,
   };
   S.projects.push(p);
-  const milestone=S.seriesPlan?.find(x=>!x.done && x.seriesId===p.seriesId && x.name===p.name);
+  const milestone=S.seriesPlan?.find(x=>!x.done && x.seriesId===p.seriesId && x.name.toLowerCase()===p.name.toLowerCase());
   if(milestone){milestone.done=true;milestone.projectId=p.id;}
   news(S, 'design_start', { name, days: e.rdDays, cost: fmtMoney(e.rdCost) });
   return { ok: true, project: p };
@@ -172,6 +177,10 @@ export function cancelProject(S: GameState, pid: number): void {
   const p = S.projects.filter((x) => x.id === pid)[0];
   if (!p) return;
   S.projects = S.projects.filter((x) => x.id !== pid);
+  for (const item of S.seriesPlan ?? []) if (item.projectId === pid) {
+    delete item.projectId;
+    delete item.done;
+  }
   news(S, 'design_cancel', { name: p.name, spent: fmtMoney(p.spent) }, 'warn');
 }
 
