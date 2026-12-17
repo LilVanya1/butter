@@ -1,3 +1,4 @@
+import { ModelLink } from './ModelLink';
 import { fmtNum } from '../display';
 import { activeSegments, SEGMENTS } from '../../data/segments';
 import { companyName, segName } from '../../i18n/names';
@@ -74,7 +75,7 @@ function SegCard({ S, seg, rows, yf }: { S: GameState; seg: SegmentDef; rows: { 
             <div key={i} className={'grid grid-cols-[1fr_88px_64px_92px] gap-2 items-center text-[12px] rounded px-2 py-1 ' + (me ? 'bg-accent-tint border border-accent/50' : 'bg-bg2 border border-transparent')}>
               <span className="truncate">
                 <i className="inline-block w-2 h-2 rounded-full mr-1.5" style={{ background: colorOf(S, r.o.owner) }} />
-                <b className={me ? 'text-accent font-semibold' : 'font-medium'}>{me ? r.o.p?.name : r.o.q?.name}</b>{' '}
+                <b className={me ? 'text-accent font-semibold' : 'font-medium'}>{me && r.o.p ? <ModelLink model={r.o.p}/> : r.o.q?.name}</b>{' '}
                 <span className="text-muted">{me ? t('you') : r.o.r?.name}</span>
               </span>
               <span className="num text-right text-ink2">{fmtPerf(r.o.perf)}</span>
@@ -120,7 +121,7 @@ function Rivals({ S }: { S: GameState }) {
               <td>{fmtMoney(valuation(S))}</td>
               <td>{S.company.brand.toFixed(0)}</td>
               <td>{S.products.filter((p) => p.status === 'sale').length}</td>
-              <td>{S.products.length ? S.products[S.products.length - 1].name : '—'}</td>
+              <td>{S.products.length ? <ModelLink model={S.products[S.products.length - 1]}/> : '—'}</td>
             </tr>
             {S.rivals
               .filter(rivalVisible)

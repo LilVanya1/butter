@@ -1,4 +1,5 @@
 import { getLang } from '../../i18n/lang';
+import { ModelLink } from './ModelLink';
 import { t } from '../../i18n/t';
 import {
   canSwapContractChip, contractLineInfo, isExclusiveContractKind, contractPriceNow, eligibleSwapProducts, fmtMoney, fmtNum, fmtPct,
@@ -36,7 +37,7 @@ export function ContractCard({ S, c, onChange }: { S: GameState; c: ActiveContra
           {c.priceDown && S.day > c.devDeadlineDay + 30 ? (
             <span className="text-[11px] text-muted num" data-tip={t('ct_priceDownTip')}> {t('ct_priceNow', { p: fmtMoney(contractPriceNow(c, linkedProd?.unitCost || 0, S.day)) })}</span>
           ) : null}
-          {linkedProd ? <span className="text-[11px] text-muted"> · CPU {linkedProd.name}</span> : null}
+          {linkedProd ? <span className="text-[11px] text-muted"> · CPU <ModelLink model={linkedProd}/></span> : null}
           {former ? <>{' '}<Badge tone="warn">{t('ct_formerCustomShort', { c: former })}</Badge></> : null}
         </div>
         <button

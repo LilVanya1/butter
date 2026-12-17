@@ -1,3 +1,8 @@
+import { PACKAGES } from '../../src/data/packages';
+import { packageStyle } from '../../src/ui/tabs/PackageView';
+import { evalDesign } from '../../src/sim/design/eval';
+import { replay,serialize } from '../../src/sim';
+import { checkState } from '../deep/invariants';
 import { expect, it } from 'vitest';
 import { defaultSpec, dispatch, newGame, step } from '../../src/sim';
 import { recognition, updateFamilies } from '../../src/sim/series/reputation';
@@ -37,6 +42,32 @@ it('reminds twice before a planned design',()=>{
   expect(S.news.filter(n=>n.k==='milestone').map(n=>n.p.days)).toEqual([90,180]);
   dispatch(S,{t:'design',spec:{...defaultSpec(S),seriesId:series.id,name:'North 2'}});
   expect(S.seriesPlan?.[0].done).toBe(true);
+});
+
+it('selects contacts for every supported package and distinguishes early ceramic DIP',()=>{
+  expect(PACKAGES.map(x=>packageStyle(x.id,x.year))).toEqual(['ceramic','leaded','pins','balls','pins','lands','lands','lands']);
+  expect(packageStyle('DIP',1985)).toBe('plastic');
+});
+
+it('accounts for every simulated transistor in the die view',()=>{
+  const {p}=fixture();
+  const parts:Record<string,number>={};
+  const e=evalDesign({...p.spec,cores:4,l1:16,l2:64,l3:512,node:'90nm',area:150,fpu:true,igpu:true,npu:true},2006,undefined,parts);
+  expect(Object.values(parts).reduce((a,b)=>a+b,0)).toBeCloseTo(e.transistors);
+  expect(parts.SRAM).toBeGreaterThan(0);
+});
+
+it('replays grades, an active price plan and tutorial progress without changing the state',()=>{
+  const {S,p}=fixture();
+  for(const k of [.9,.8,.7]) expect(dispatch(S,{t:'grade',pid:p.id,freq:p.spec.freq*k,price:20}).ok).toBe(true);
+  expect(dispatch(S,{t:'grade',pid:p.id,freq:p.spec.freq*.6,price:10}).ok).toBe(false);
+  dispatch(S,{t:'tutorial',action:'next'});
+  dispatch(S,{t:'schedule',pid:p.id,day:S.day+5,price:88});
+  dispatch(S,{t:'schedule',pid:p.id,day:S.day+120});
+  step(S,35);
+  expect(checkState(S)).toEqual([]);
+  const copy=replay(S.setup!,S.log!,S.day);
+  expect(JSON.parse(serialize(copy)).state).toEqual(JSON.parse(serialize(S)).state);
 });
 
 function fixture(){

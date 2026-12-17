@@ -427,6 +427,11 @@ test('series overview and product sheet for parent and derivative', async ({page
   const dialog = page.locator('dialog');
   for(const tab of ['Внешний вид','Кристалл','Даташит','История','Продажи','Сравнение']) {
     await dialog.getByText(tab,{exact:true}).click({timeout:5000});
+    if(tab==='Даташит'){
+      const download=page.waitForEvent('download');
+      await click('sheet-png');
+      expect((await download).suggestedFilename()).toBe('Nord 1.png');
+    }
   }
   await expect(dialog.locator('table')).toContainText('Nord 1S');
   await page.keyboard.press('Escape');
@@ -443,4 +448,9 @@ test('series overview and product sheet for parent and derivative', async ({page
   await expect(page.getByTestId('delete-model')).toHaveCount(0);
   await click('undo-action');
   await expect(page.getByTestId('delete-model')).toBeVisible();
+  await page.keyboard.press('Control+k');
+  await page.locator('#catalog-search').fill('Nord 1S');
+  await expect(page.locator('article').filter({hasText:'Nord 1S'})).toBeVisible();
+  await page.locator('#catalog-search').fill('Intel 80486');
+  await expect(page.locator('article').filter({hasText:'Intel 80486'})).toHaveCount(0);
 });
