@@ -1,4 +1,4 @@
-import { AUTO_SLOTS, SAVE_SLOTS } from '../../data/meta';
+import { AUTO_SLOTS, SAVE_SLOTS, SAVE_FORMAT } from '../../data/meta';
 import type { GameState } from '../../types/state';
 import type { Lang } from '../../types/ids';
 import { deserialize, serialize } from './codec';
@@ -29,6 +29,10 @@ export interface SlotInfo {
   hist?: boolean;
   version?: string;
   corrupt?: boolean;
+  title?:string;
+  models?:number;
+  families?:number;
+  future?:boolean;
 }
 
 function store(): Storage | null {
@@ -58,16 +62,22 @@ export function slotInfo(slot: number): SlotInfo | null {
   try {
     const o = JSON.parse(j) as { format?: number; saved?: number; version?: string; state: GameState };
     const S = o.state;
+    if((o.format??0)>SAVE_FORMAT) return {future:true,version:o.version};
     return {
+      title:ls.getItem(KEY+slot+'.title')??undefined, models:S.products.length, families:S.series?.filter(x=>!x.system).length??0,
       name: S.company.name, day: S.day, cash: S.company.cash, saved: o.saved, difficulty: S.difficulty, over: !!S.gameOver,
       old: (o.format || 1) < 2, legacy: (o.format || 1) < 3, hist: !!S.histRivals, version: o.version || '1.x',
     };
   } catch { return { corrupt: true }; }
 }
 
+export function nameSlot(slot:number,title:string){
+  store()?.setItem(KEY+slot+'.title',title.trim().slice(0,40));
+}
+
 export function deleteSlot(slot: number): void {
   const ls = store();
-  if (ls) ls.removeItem(KEY + slot);
+  if (ls) {ls.removeItem(KEY + slot);ls.removeItem(KEY+slot+'.title');}
 }
 
 export function exportSlot(slot: number): string | null {

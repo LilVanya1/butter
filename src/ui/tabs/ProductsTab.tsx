@@ -31,6 +31,7 @@ export function ProductsTab() {
   const nAct = S.products.filter(isActiveProd).length;
   const [selected, select] = useState<number|undefined>(sh.openProduct);
   useEffect(()=>{if(sh.openProduct!==undefined){select(sh.openProduct);sh.openProduct=undefined;} });
+  const [limit,more]=useState(100);
   const [segment, setSegment] = useState('');
   const query = sh.prodSearch.trim().toLowerCase();
   const seriesKey = (p: Product) => String(seriesById(S, p.seriesId)?.id ?? 'none');
@@ -95,7 +96,7 @@ export function ProductsTab() {
           <input type="search" className="flex-1 min-w-32" aria-label={t('pv_find')} placeholder={t('pv_find')}
             value={sh.prodSearch} onChange={e => { sh.prodSearch = e.target.value; bump(); }} />
         </div>
-        {sh.prodView === 'series' ? groups.map(({ key, title, series }) => {
+        {sh.prodView === 'series' ? groups.filter(g=>sh.prodSeriesFilter==='all'||g.key===sh.prodSeriesFilter).slice(0,limit).map(({ key, title, series }) => {
           const models = list.filter(p => seriesKey(p) === key);
           if (!models.length && (query || segment || sh.prodFilter !== 'all' || (sh.prodSeriesFilter !== 'all' && sh.prodSeriesFilter !== key))) return null;
           const all = S.products.filter(p => seriesKey(p) === key);
@@ -133,7 +134,7 @@ export function ProductsTab() {
           </details>;
         }) : !list.length ? <Empty>{t('noProducts')}</Empty> : null}
         <div className="flex flex-col gap-2">
-          {sh.prodView === 'list' && list.map((p) => (
+          {sh.prodView === 'list' && list.slice(0,limit).map((p) => (
             <ProductCard
               open={() => select(p.id)}
               econ={econ}
@@ -146,6 +147,7 @@ export function ProductsTab() {
               onFail={(r) => fail(sh, r, bump)}
             />
           ))}
+          {(sh.prodView==='list'?list.length:groups.length)>limit && <button className="btn" onClick={()=>more(limit+100)}>{t('moreRows')}</button>}
         </div>
       </Card>
       </>

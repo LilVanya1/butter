@@ -1,5 +1,7 @@
 // 0.0.6b strings: glossary, series, product sheet, catalog, dashboard, undo, tutorial, settings.
 export const V006_STRINGS = {
+  slotTitle:['Имя слота','Slot name'],dropSlot:['Удалить сохранение №{n}?','Delete save {n}?'],
+  futureSave:['Нужна более новая версия игры','A newer game version is required'],
   zoomUI:['Масштаб','Scale'],numUI:['Числа','Numbers'],longDate:['1 января 1971','1 January 1971'],shortNum:['1,2 млн','1.2M'],
   noMotion:['Уменьшить движение','Reduce motion'],guide:['Первые шаги','First steps'],guideNext:['Дальше','Next'],guideSkip:['Пропустить','Skip'],
   guide0:['Спроектируйте первый процессор','Design your first processor'],guide1:['Назначьте производственные линии','Allocate production lines'],

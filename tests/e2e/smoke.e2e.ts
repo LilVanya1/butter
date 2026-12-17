@@ -226,6 +226,8 @@ test('save to localStorage, reload, restore, and JSON import round-trip', async 
   // Clear slots and import JSON file back into slot 1
   await page.getByTestId('btn-saves').click();
   await page.getByTestId('delete-slot-1').click();
+  await page.getByTestId('confirm-yes').click();
+  await expect(page.getByTestId('load-slot-1')).toHaveCount(0);
   await page.getByTestId('saves-import').setInputFiles({
     name: 'backup.json',
     mimeType: 'application/json',

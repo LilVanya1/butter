@@ -1,4 +1,5 @@
 import { fmtDate } from '../display';
+import { nameSlot } from '../../sim/save/storage';
 import { AUTO_SLOTS, SAVE_SLOTS } from '../../data/meta';
 import { t } from '../../i18n/t';
 import { clearAllSlots, deleteSlot, exportSlot, importToSlot, saveSlot, slotInfo } from '../../sim';
@@ -65,7 +66,7 @@ function Slot({ n, sh, bump, auto }: { n: number; sh: Shell; bump: () => void; a
   const s = slotInfo(n);
   const info = !s ? (
     <span className="text-muted">{t('empty')}</span>
-  ) : s.corrupt ? (
+  ) : s.future ? <span className="text-warn">{t('futureSave')} {s.version}</span> : s.corrupt ? (
     <span className="text-bad">?</span>
   ) : s.old ? (
     <>
@@ -74,6 +75,7 @@ function Slot({ n, sh, bump, auto }: { n: number; sh: Shell; bump: () => void; a
   ) : (
     <>
       <b>{s.name}</b> · {fmtDate(s.day || 0)} · {fmtMoney(s.cash || 0)} · {t(s.difficulty || 'normal')}
+      <div className="text-xs text-muted">{s.version} · {s.models} {t('tab_products')} · {s.families} {t('pv_groups')} · {s.saved && new Date(s.saved).toLocaleString(sh.settings.lang)}</div>
       {s.over ? ' · ' + t('gameOver') : ''}
     </>
   );
@@ -84,6 +86,7 @@ function Slot({ n, sh, bump, auto }: { n: number; sh: Shell; bump: () => void; a
           {slotLabel(n)}
           {!auto && sh.settings.slot === n ? ' ★' : ''}
         </b>
+        {s && !auto && <input className="field ml-2" aria-label={t('slotTitle')+' '+n} placeholder={t('slotTitle')} defaultValue={s.title} maxLength={40} onBlur={e=>nameSlot(n,e.target.value)}/>}
         <div>{info}</div>
       </div>
       <div className="flex gap-1 flex-wrap">
@@ -99,7 +102,7 @@ function Slot({ n, sh, bump, auto }: { n: number; sh: Shell; bump: () => void; a
             {t('saveHere')}
           </button>
         ) : null}
-        {s && !s.corrupt && !s.old ? (
+        {s && !s.corrupt && !s.old && !s.future ? (
           <button
             className="btn"
             data-testid={'load-slot-' + n}
@@ -112,7 +115,7 @@ function Slot({ n, sh, bump, auto }: { n: number; sh: Shell; bump: () => void; a
             {t('load')}
           </button>
         ) : null}
-        {s && !s.corrupt && !s.old ? (
+        {s && !s.corrupt && !s.old && !s.future ? (
           <button className="btn" data-testid={'export-slot-' + n} onClick={() => download(n)}>
             {t('export')}
           </button>
@@ -120,10 +123,10 @@ function Slot({ n, sh, bump, auto }: { n: number; sh: Shell; bump: () => void; a
         {s ? (
           <button
             className="btn danger"
+            aria-label={t('dropSlot',{n})}
             data-testid={'delete-slot-' + n}
             onClick={() => {
-              deleteSlot(n);
-              bump();
+              ask(sh,t('dropSlot',{n}),()=>{deleteSlot(n);sh.modal='saves';bump();},bump);
             }}
           >
             <Icon name="trash" size={14} />
