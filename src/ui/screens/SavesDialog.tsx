@@ -1,4 +1,4 @@
-import { fmtDate } from '../display';
+import { fmtDate,fmtTimestamp } from '../display';
 import { nameSlot } from '../../sim/save/storage';
 import { AUTO_SLOTS, SAVE_SLOTS } from '../../data/meta';
 import { t } from '../../i18n/t';
@@ -75,7 +75,7 @@ function Slot({ n, sh, bump, auto }: { n: number; sh: Shell; bump: () => void; a
   ) : (
     <>
       <b>{s.name}</b> · {fmtDate(s.day || 0)} · {fmtMoney(s.cash || 0)} · {t(s.difficulty || 'normal')}
-      <div className="text-xs text-muted">{s.version} · {s.models} {t('tab_products')} · {s.families} {t('pv_groups')} · {s.saved && new Date(s.saved).toLocaleString(sh.settings.lang)}</div>
+      <div className="text-xs text-muted">{s.version} · {s.models} {t('tab_products')} · {s.families} {t('pv_groups')} · {s.saved && fmtTimestamp(s.saved)}</div>
       {s.over ? ' · ' + t('gameOver') : ''}
     </>
   );
@@ -165,7 +165,7 @@ function onImport(e: React.ChangeEvent<HTMLInputElement>, sh: Shell, bump: () =>
       bump();
     } catch (err) {
       const er = err as { code?: string; version?: string };
-      pushToast(sh, er.code === 'oldSave' ? t('oldSave', { v: er.version }) : t('importFail'), 'bad');
+      pushToast(sh, er.code==='futureSave' ? t('futureSave') : er.code === 'oldSave' ? t('oldSave', { v: er.version }) : t('importFail'), 'bad');
       bump();
     }
   };

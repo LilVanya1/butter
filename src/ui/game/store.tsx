@@ -14,7 +14,7 @@ import { attachTestBridge } from './testBridge';
 
 import { configureDisplay } from '../display';
 export const SPEEDS = [1, 3, 10, 40, 150];
-export const TABS = ['overview', 'research', 'design', 'progress', 'products', 'contracts', 'market', 'marketing', 'factory', 'finance', 'news'] as const;
+export const TABS = ['overview', 'research', 'design', 'progress', 'products', 'contracts', 'market', 'marketing', 'factory', 'finance', 'news', 'catalog'] as const;
 
 export interface Toast {
   id: number;

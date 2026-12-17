@@ -29,7 +29,8 @@ describe('0.0.5b shell', () => {
 
   it('sidebar groups cover every tab exactly once', () => {
     expect([...NAV_ORDER].sort()).toEqual([...TABS].sort());
-    expect(NAV.length).toBe(4);
+    expect(NAV.length).toBe(5);
+    expect(NAV_ORDER.filter(k=>k==='catalog')).toHaveLength(1);
   });
 
   it('[ / ] cycle sections, L toggles the ticker, tooltips render from data-tip', async () => {

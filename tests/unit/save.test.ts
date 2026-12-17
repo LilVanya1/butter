@@ -35,6 +35,7 @@ describe('save codec and localStorage storage', () => {
     const raw = serialize(S);
     const parsed = JSON.parse(raw);
     expect(parsed.format).toBe(SAVE_FORMAT);
+    expect(()=>deserialize({...parsed,format:SAVE_FORMAT+1})).toThrow('newer format');
     expect(parsed.state._events).toBeUndefined();
     expect(parsed.state._legacy).toBeUndefined();
 

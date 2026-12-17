@@ -14,7 +14,7 @@ import { techName,segName } from '../../i18n/names';
 import { gameYf,fmtFreq,fmtNum } from '../../sim';
 import { useShell } from '../game/store';
 
-interface Article {group:string; title:string; body:string; year?:number; source?:string; tab?:string; product?:number}
+interface Article {group:string; title:string; body:string; year?:number; source?:string; tab?:string; product?:number;family?:number}
 function catalog(en:boolean):Article[]{
   return [
     ...GLOSSARY.map(g=>({group:'terms',title:en?g.en:g.ru,body:en?g.defEn:g.defRu})),
@@ -38,7 +38,8 @@ export function Catalog(){
   const [limit,more]=useState(60);
   const en=getLang()==='en';
   const base=useMemo(()=>catalog(en),[en]);
-  const all:Article[]=[...S.products.map(p=>({group:'own',title:p.name,body:p.brand+' · '+fmtFreq(p.spec.freq),product:p.id,tab:'products'})),...base];
+  const all:Article[]=[...S.products.map(p=>({group:'own',title:p.name,body:(p.brand||t('ser_none'))+' · '+fmtFreq(p.spec.freq),product:p.id,tab:'products'})),...base];
+  for(const s of S.series??[]) if(!s.system) all.push({group:'own',title:s.name,body:t('familyRep')+' · '+Math.round(s.rep),tab:'products',family:s.id});
   const now=gameYf(S);
   const available=all.filter(x=>!S.histRivals||!x.year||x.year<=now);
   const rows=available.filter(x=>(!group||x.group===group)&&(!year||Math.floor(x.year??0)===+year)&&
@@ -54,12 +55,13 @@ export function Catalog(){
       <input type="number" aria-label={t('catalogYear')} placeholder={t('catalogYear')} className="field" value={year} onChange={e=>filter(e.target.value)}/>
     </div>
     <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-      {rows.slice(0,limit).map(x=><article key={x.group+x.title+x.year+x.product} className="p-3 rounded-lg bg-bg2 border border-line">
+      {rows.slice(0,limit).map(x=><article key={x.group+x.title+x.year+x.product+x.family} className="p-3 rounded-lg bg-bg2 border border-line">
         <div className="caps text-muted">{t('cg_'+x.group)} {x.year && ' · '+Math.floor(x.year)}</div>
         <h3 className="text-blue font-semibold mt-1">{x.title}</h3>
         <p className="my-2">{x.body}</p>
         <div className="text-xs text-muted break-words">{x.source}</div>
         {x.tab && <button className="btn mt-2" onClick={()=>{
+          if(x.family!==undefined){sh.prodView='series';sh.prodSeriesFilter=String(x.family);sh.prodFilter='all';sh.prodSearch='';}
           if(x.product!==undefined){sh.openProduct=x.product;sh.prodFilter='all';sh.prodSeriesFilter='all';sh.prodSearch='';}
           sh.tab=x.tab!;
           bump();

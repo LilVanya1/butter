@@ -11,6 +11,9 @@ export function fmtNum(n:number){
   if(!options?.numbers) return standardNumber(n);
   return new Intl.NumberFormat(options.lang,{notation:options.numbers==='full'?'standard':'compact',maximumFractionDigits:options.numbers==='full'?0:2}).format(n);
 }
+export function fmtTimestamp(value:number){
+  return new Intl.DateTimeFormat(options?.lang??'ru',{dateStyle:'short',timeStyle:'short'}).format(value);
+}
 export function fmtDate(day:number){
   if(!options?.dateStyle) return standardDate(day);
   const d=new Date(Date.UTC(1971,0,1+Math.floor(day)));

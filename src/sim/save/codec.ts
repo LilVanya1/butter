@@ -77,6 +77,12 @@ export function serialize(S: GameState): string {
 export function deserialize(json: string | { app?: string; format?: number; version?: string; state?: GameState }): GameState {
   const o = typeof json === 'string' ? JSON.parse(json) as { app?: string; format?: number; version?: string; state?: GameState } : json;
   if (!o || o.app !== 'chip-tycoon' || !o.state || typeof o.state.day !== 'number' || !o.state.company) throw new SaveError('bad save');
+  if ((o.format??1)>SAVE_FORMAT){
+    const err=new SaveError('newer format');
+    err.code='futureSave';
+    err.version=o.version;
+    throw err;
+  }
   if ((o.format || 1) < MIN_SAVE_FORMAT) {
     const err = new SaveError('old save');
     err.code = 'oldSave';
