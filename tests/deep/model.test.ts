@@ -1,7 +1,7 @@
 // Model-based fuzzing (fast-check fc.commands): random sequences of real player commands and day steps against the
 // engine, with every invariant + the cash ledger checked after each step. fast-check shrinks a failure to the
 // shortest sequence; it is written to tests/regress/ and replayed forever by regress.test.ts.
-// FC_RUNS=5000 npx vitest run tests/deep/model.test.ts  (default 150 runs in the normal suite)
+// FC_RUNS=5000 npx vitest run tests/deep/model.test.ts  (default 40 runs in the normal suite)
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import fc from 'fast-check';
@@ -87,6 +87,23 @@ describe('model-based fuzz over all player commands', () => {
     }, 600_000);
   }
 
+  it('rejects invalid staff targets and replays legacy null without firing staff', () => {
+    const S = newAudited(538629, 'normal');
+    CT.dispatch(S, { t: 'staff', v: 383, auto: false });
+    const before = CT.serialize(S).replace(/"saved":\d+/, '');
+    for (const v of [NaN, Infinity, -Infinity]) {
+      expect(CT.dispatch(S, { t: 'staff', v, auto: true }).ok).toBe(false);
+    }
+    expect(CT.serialize(S).replace(/"saved":\d+/, '')).toBe(before);
+    const legacy = JSON.parse(JSON.stringify([...S.log!, { d: S.day, c: { t: 'staff', v: NaN, auto: false } }]));
+    const R = CT.replay(S.setup!, legacy, S.day);
+    expect(R.rnd?.target).toBe(383);
+    expect(R.rnd?.auto).toBe(false);
+    expect(R.log).toEqual(legacy);
+    CT.dispatch(R, { t: 'staff', v: 0 });
+    expect(R.rnd?.target).toBe(0);
+  });
+
   it('replay(setup, log) reproduces a fuzzed game bit for bit', () => {
     fc.assert(fc.property(fc.integer({ min: 1, max: 1e6 }), (seed) => {
       const S = newAudited(seed, 'normal');
@@ -100,6 +117,6 @@ describe('model-based fuzz over all player commands', () => {
       const R = CT.replay(S.setup!, S.log!, S.day);
       const strip = (x: GameState) => CT.serialize(x).replace(/"saved":\d+/, '');
       expect(strip(R)).toBe(strip(S));
-    }), { numRuns: Math.max(5, Math.round(RUNS / 15)), seed: 7 });
+    }), { examples: [[538629]], numRuns: 1 + Math.max(5, Math.round(RUNS / 15)), seed: 7 });
   }, 600_000);
 });

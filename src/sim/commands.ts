@@ -35,7 +35,11 @@ function apply(S: GameState, c: Command): CmdResult {
     case 'runqueue': unqueueResearch(S, c.cat, c.id); return { ok: true };
     case 'rmove': moveResearch(S, c.cat, c.id, c.d); return { ok: true };
     case 'rcancel': return { ok: cancelResearch(S, c.cat, c.id) };
-    case 'staff': setStaff(S, c.v, c.auto); return { ok: true };
+    case 'staff':
+      // Old logs store non-finite targets as null. They only changed auto staffing.
+      if (c.v != null && !Number.isFinite(c.v)) return { ok: false };
+      setStaff(S, c.v ?? undefined, c.auto);
+      return { ok: true };
     case 'license': return licenseTech(S, c.cat, c.id);
     case 'design': return startDesign(S, c.spec);
     case 'invest': setInvest(S, c.pid, c.v); return { ok: true };
