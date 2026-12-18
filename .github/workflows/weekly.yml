@@ -1,0 +1,34 @@
+name: Weekly mutation
+on:
+  schedule:
+    - cron: '15 20 * * 6' # Saturday 23:15 Moscow
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  stryker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Split the configured sources by size
+        run: node scripts/mutation-shard.mjs ${{ matrix.shard }} ${{ strategy.job-total }}
+      - run: npm run mutation -- reports/mutation/shard.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mutation-${{ matrix.shard }}
+          retention-days: 14
+          path: reports/mutation/

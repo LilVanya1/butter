@@ -3,33 +3,55 @@ on:
   schedule:
     - cron: '30 0 * * *' # 03:30 Moscow
   workflow_dispatch:
+permissions:
+  contents: read
 jobs:
   deep:
+    name: ${{ matrix.suite }}
     runs-on: ubuntu-latest
     timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [commands, balance, normal, chaos, hard, strategies]
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      # fresh fuzz seeds every night: fast-check picks a new seed, scale runs a new seed window
-      - run: npx vitest run tests/deep
+      - name: Test commands, replay and invariants
+        if: matrix.suite == 'commands'
         env:
           FC_RUNS: '1000'
-      - run: npx tsx tests/deep/scale.ts monkey 2000 2000 normal 4 $(( $(date +%j) * 2000 ))
-      - run: npx tsx tests/deep/scale.ts chaos 400 2030 normal 4 $(( $(date +%j) * 400 )) 1985
-      - run: npx tsx tests/deep/scale.ts monkey 400 2025 hard 4 $(( $(date +%j) * 400 )) 1995
-      - run: npm run verify:deep -- --no-visual
+        run: npx vitest run tests/deep
+      - if: matrix.suite == 'balance'
+        run: npm run balance -- --jobs 4
+      - name: Run rotating game seeds
+        if: contains(fromJSON('["normal","chaos","hard"]'), matrix.suite)
+        run: |
+          day=$(( $(date -u +%s) / 86400 ))
+          case '${{ matrix.suite }}' in
+            normal) npx tsx tests/deep/scale.ts monkey 2000 2000 normal 4 "$((day * 2000))" ;;
+            chaos) npx tsx tests/deep/scale.ts chaos 400 2030 normal 4 "$((day * 400))" 1985 ;;
+            hard) npx tsx tests/deep/scale.ts monkey 400 2025 hard 4 "$((day * 400))" 1995 ;;
+          esac
+      - if: matrix.suite == 'strategies'
+        run: npm run verify:deep -- --bots-only
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: matrix.suite == 'balance'
         with:
-          name: deep-reports
+          name: nightly-balance
+          retention-days: 7
+          path: tests/balance-report.*
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.suite != 'balance'
+        with:
+          name: nightly-${{ matrix.suite }}
+          retention-days: 7
           path: |
-            reports/mutation/
-            coverage/
             tests/regress/
             tests/deep/out/
-            test-results/
