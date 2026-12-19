@@ -233,6 +233,7 @@ export interface MonthRecord {
   expense: number;
   net: number;
   detail?: MonthBucket;
+  expenseTotals?: Record<string, number>;
 }
 
 export interface ShareRec { day: number; seg: Record<string, Record<string, number>> }
@@ -288,6 +289,7 @@ export interface GameState {
   segStats: Record<string, Record<string, number>>;
   events: LiveEvent[];
   negDays: number;
+  outflows?: { day: number; amounts: Record<string, number> }[];
   /** T-28: day of the last low-runway alert (cash under one month of burn), so it fires once per slide. */
   lowCashDay?: number;
   /** T-28: early-era goals, id → day met or -1 when missed (data/goals.ts) */
