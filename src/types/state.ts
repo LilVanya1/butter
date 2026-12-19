@@ -11,7 +11,14 @@ import type { LifecycleStage, Lineup, PricePlanPoint, Series, SeriesPlanItem } f
 export type { FunState, Incident, X86State, X86Suit };
 export type { LifecycleStage, Lineup, PricePlanPoint, Series, SeriesPlanItem };
 
-export interface Logo { shape: string; h: number; s: number; l: number }
+export interface Logo {
+  shape: string; h: number; s: number; l: number;
+  mode?: 'type' | 'geometry' | 'image';
+  initials?: string; word?: string; style?: number;
+  primary?: string; secondary?: string;
+  symbol?: number; angle?: number; outline?: boolean;
+  png?: string;
+}
 
 export interface Company {
   name: string;

@@ -114,6 +114,19 @@ function apply(S: GameState, c: Command): CmdResult {
     case 'lineup.create': return createLineup(S, c.name);
     case 'lineup.rename': return renameLineup(S, c.id, c.name);
     case 'brand.rename': return renameBrand(S, c.name);
+    case 'brand.logo': {
+      const { logo } = c;
+      if (!logo || !['type', 'geometry', 'image'].includes(logo.mode ?? '') ||
+          ![logo.h, logo.s, logo.l].every(Number.isFinite) ||
+          typeof logo.shape !== 'string' || logo.shape.length > 16 ||
+          ![logo.primary, logo.secondary].every(v => v === undefined || /^#[0-9a-f]{6}$/i.test(v)) ||
+          (logo.initials?.length ?? 0) > 6 || (logo.word?.length ?? 0) > 56 ||
+          (logo.mode === 'image' ? !logo.png || logo.png.length > 33000 ||
+            !/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/]*={0,2}$/.test(logo.png) : logo.png !== undefined))
+        return { ok: false };
+      S.company.logo = { ...logo };
+      return { ok: true };
+    }
     case 'product.rename': return renameProduct(S, c.id, c.name);
     case 'product.moveSeries': return moveProductSeries(S, c.id, c.seriesId);
   }
@@ -168,7 +181,7 @@ const NAMES: Record<Command['t'], string> = {
   orderFoundry: 'cmd_orderFoundry', leaseLines: 'cmd_leaseLines', publishIp: 'cmd_publishIp', regulator: 'cmd_regulator',
   'series.create': 'cmd_seriesCreate', 'series.rename': 'cmd_seriesRename', 'series.template': 'cmd_seriesTemplate', 'series.archive': 'cmd_seriesArchive',
   'lineup.create': 'cmd_lineupCreate', 'lineup.rename': 'cmd_lineupRename', 'brand.rename': 'cmd_brandRename',
-  'product.rename': 'cmd_productRename', 'product.moveSeries': 'cmd_productMoveSeries',
+  'product.rename': 'cmd_productRename', 'product.moveSeries': 'cmd_productMoveSeries', 'brand.logo': 'logo',
 };
 export function commandKey(c: Command): string {
   return NAMES[c.t];
