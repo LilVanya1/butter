@@ -1,6 +1,7 @@
 import type { ContractsState } from './contracts';
 import type { FoundryState, PlatformState, RegulatorState } from './platform';
 import type { DesignEval, DesignSpec } from './design';
+import type { Logo } from './logo';
 import type { Command } from './commands';
 import type { FunState, Incident, X86State, X86Suit } from './extras';
 import type { NewsItem, SimEvent } from './events';
@@ -11,14 +12,7 @@ import type { LifecycleStage, Lineup, PricePlanPoint, Series, SeriesPlanItem } f
 export type { FunState, Incident, X86State, X86Suit };
 export type { LifecycleStage, Lineup, PricePlanPoint, Series, SeriesPlanItem };
 
-export interface Logo {
-  shape: string; h: number; s: number; l: number;
-  mode?: 'type' | 'geometry' | 'image';
-  initials?: string; word?: string; style?: number;
-  primary?: string; secondary?: string;
-  symbol?: number; angle?: number; outline?: boolean;
-  png?: string;
-}
+export type { Logo };
 
 export interface Company {
   name: string;

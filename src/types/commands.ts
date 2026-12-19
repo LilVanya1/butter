@@ -1,7 +1,7 @@
 import type { ContractBidInput } from './contracts';
 import type { DesignSpec } from './design';
 import type { TechCat } from './ids';
-import type { Logo } from './state';
+import type { Logo } from './logo';
 
 /**
  * 0.0.2b: every player action as a serialisable command. The UI and the test bot go through
