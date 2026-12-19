@@ -1,4 +1,5 @@
 import { fmtNum, fmtDate } from '../display';
+import { Logo } from '../chrome/Logo';
 import { PackageView } from './PackageView';
 import { CompareModels } from './CompareModels';
 import { histStats, frontier } from '../../sim';
@@ -16,7 +17,7 @@ import type { Product } from '../../types/state';
 import { RevBadge } from '../chrome/Kit';
 import { useShell } from '../game/store';
 
-function exportPng(p:Product, rows:string[][]){
+async function exportPng(p:Product, rows:string[][], svg:SVGSVGElement|null){
   const canvas=document.createElement('canvas');
   canvas.width=1200;
   canvas.height=250+rows.length*64;
@@ -24,9 +25,17 @@ function exportPng(p:Product, rows:string[][]){
   if(!ctx) return;
   ctx.fillStyle='#0c1522';
   ctx.fillRect(0,0,canvas.width,canvas.height);
+  if(svg){
+    const img=new Image();
+    const xml=new XMLSerializer().serializeToString(svg);
+    img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(xml);
+    await img.decode();
+    const w=104*svg.viewBox.baseVal.width/svg.viewBox.baseVal.height;
+    ctx.drawImage(img,1140-w,28,w,104);
+  }
   ctx.fillStyle='#63ccff';
   ctx.font='bold 44px sans-serif';
-  ctx.fillText(p.name,60,78,1080);
+  ctx.fillText(p.name,60,78,svg?805:1080);
   ctx.font='26px monospace';
   ctx.fillText(p.spec.pkg+'   /   '+dateOf(p.launch).y+'   /   '+t('pv_sheet'),60,134);
   rows.forEach(([key,value],i)=>{
@@ -47,6 +56,7 @@ function exportPng(p:Product, rows:string[][]){
 
 export function ProductSheet({p,list,select,revise}: {revise:(model:Product)=>void;p:Product; list:Product[]; select:(id?: number)=>void}) {
   const ref = useRef<HTMLDialogElement>(null);
+  const markRef=useRef<HTMLSpanElement>(null);
   const [tab, change] = useState('view');
 
   useEffect(() => { ref.current?.showModal(); }, []);
@@ -90,7 +100,7 @@ export function ProductSheet({p,list,select,revise}: {revise:(model:Product)=>vo
         <button key={k} className="btn" aria-pressed={tab===k} style={tab===k?{color:'#70cfff',borderColor:'#4ea1ff'}:undefined}
           onClick={() => change(k)}>{t('pv_'+k)}</button>)}
     </div>
-    {tab==='view' && <PackageView p={p} mark={S.brandName||S.company.name}/>}
+    {tab==='view' && <PackageView p={p} logo={S.company.logo} mark={S.brandName||S.company.name}/>}
     {die && <div className="rounded-xl bg-[#09121e] text-center p-4">
       <svg viewBox="0 0 480 260" role="img" aria-label={t('pv_'+tab)} className="w-full max-h-[42vh]">
         <defs>
@@ -118,11 +128,11 @@ export function ProductSheet({p,list,select,revise}: {revise:(model:Product)=>vo
     </div>}
     {tab==='compare' && <CompareModels key={p.id} p={p} S={S}/>}
     {tab==='sheet' && <table className="w-full text-right num">
-      <thead><tr><th/><th>{p.name}</th></tr></thead>
+      <thead><tr><th className="text-left"><span ref={markRef}><Logo logo={S.company.logo} letter={S.company.name[0]} size={58} wide/></span></th><th>{p.name}</th></tr></thead>
       <tbody>{spec.map(([key,value])=><tr className="border-t border-line" key={key}>
         <th className="text-muted text-left py-2">{key}</th><td>{value}</td></tr>)}</tbody>
     </table>}
-    {tab==='sheet' && <button className="btn mr-2" data-testid="sheet-png" onClick={()=>exportPng(p,spec)}>PNG ↓</button>}
+    {tab==='sheet' && <button className="btn mr-2" data-testid="sheet-png" onClick={()=>exportPng(p,spec,markRef.current?.querySelector('svg')??null)}>PNG ↓</button>}
     {tab==='sheet' && <a className="btn inline-block mt-3" download={p.name+'.txt'} href={'data:text/plain;charset=utf-8,'+encodeURIComponent([p.name,...spec.map(row=>row.join('  '))].join('\n'))}>{t('pv_export')}</a>}
     {tab==='history' && <div className="border-l-2 border-accent pl-4">{dateOf(p.launch).y} · {p.name} <RevBadge rev={p.rev}/>
       {!!p.formerNames?.length && <p>{t('ser_former',{list:p.formerNames.join(', ')})}</p>}</div>}

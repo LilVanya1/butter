@@ -1,0 +1,73 @@
+import { readFileSync } from 'node:fs';
+import { expect,HTML_TEST,openSave,test,stepDays,type Bridge } from './guard';
+
+const save=readFileSync(new URL('../fixtures/save-0.0.5b-lines-1985.json',import.meta.url),'utf8');
+
+test('custom initials, variants, founder choice and geometry stay together',async({page})=>{
+  await page.goto(HTML_TEST);
+  const id=(key:string)=>page.getByTestId(key);
+  await id('menu-new').click();
+  await page.locator('#n-name').fill('Orbit Silicon');
+  await expect(id('logo-letters')).toHaveValue('OS');
+  await expect(page.locator('[data-testid^="variant-"]')).toHaveCount(6);
+  await id('logo-random').click();
+  await id('variant-2').click();
+  await id('logo-geometry').click();
+  await expect(page.locator('[data-testid^="symbol-"]')).toHaveCount(28);
+  await id('symbol-26').click();
+  await id('founder-physicist').click();
+  await id('new-start').click();
+  await expect(page.locator('header [data-brand=geometry]')).toBeVisible();
+  await stepDays(page,2);
+  const company=await page.evaluate(()=>(window as unknown as {__ctTest:Bridge}).__ctTest.state().company);
+  expect(company.trait).toBe('physicist');
+  expect(company.logo.symbol).toBe(26);
+  expect(company.logo.initials).toBe('OS');
+});
+
+test('legacy save, rebrand cancellation, static SVG and PNG, slot reload and branded export',async({page})=>{
+  const id=(key:string)=>page.getByTestId(key);
+  await openSave(page,save);
+  await id('rebrand').click();
+  await id('logo-geometry').click();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('header [data-brand]')).toHaveCount(0);
+  await id('rebrand').click();
+  const upload=(body:string)=>id('logo-upload').setInputFiles({name:'logo.svg',mimeType:'image/svg+xml',buffer:Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'+body+'</svg>')});
+  await upload('<script>alert(1)</script>');
+  await expect(page.getByRole('alert')).toBeVisible();
+  await upload('<path fill="#ff0066" d="M4 4H60V24H24V60H4Z"/>');
+  const img=id('logo-preview').locator('image');
+  await expect(img).toHaveAttribute('href',/^data:image\/png;base64,/);
+  const data=await img.getAttribute('href');
+  expect(data!.length).toBeLessThanOrEqual(33000);
+  await id('logo-upload').setInputFiles({name:'logo.png',mimeType:'image/png',buffer:Buffer.from(data!.split(',')[1],'base64')});
+  await id('rebrand-save').click();
+  await expect(page.locator('header [data-brand=image]')).toBeVisible();
+  await stepDays(page,2);
+  await id('btn-saves').click();
+  await id('save-here-2').click();
+  await page.reload();
+  await id('menu-load').click();
+  await id('load-slot-2').click();
+  await expect(page.locator('header [data-brand=image]')).toBeVisible();
+  await id('tab-products').click();
+  await id('product-5').locator('button.text-blue').click();
+  const dialog=page.locator('dialog[open]');
+  await expect(dialog.locator('mask image')).toHaveCount(1);
+  await dialog.getByText('Даташит',{exact:true}).click();
+  const download=page.waitForEvent('download',{timeout:8000});
+  await id('sheet-png').click();
+  const path=await (await download).path();
+  const encoded=readFileSync(path).toString('base64');
+  const marked=await page.evaluate(async base64=>{
+    const i=new Image();
+    i.src='data:image/png;base64,'+base64;
+    await i.decode();
+    const c=document.createElement('canvas').getContext('2d')!;
+    c.drawImage(i,1036,28,104,104,0,0,104,104);
+    const pixels=c.getImageData(0,0,104,104).data;
+    return pixels.some((v,index)=>index%4===0&&v>220&&pixels[index+1]<30);
+  },encoded);
+  expect(marked).toBe(true);
+});

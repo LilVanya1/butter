@@ -10,6 +10,9 @@ import { getLang } from '../../i18n/lang';
 import { frontierName } from '../../data/frontier';
 import { Badge, Bar, Card, Empty, Kpi, RevBadge } from '../chrome/Kit';
 import { Icon } from '../chrome/Icons';
+import { useRef, useState } from 'react';
+import { LogoEditor, initialLogo } from '../chrome/LogoEditor';
+import { dispatch } from '../game/engine';
 import { Logo } from '../chrome/Logo';
 import { DonutChart } from '../charts/Charts';
 import { Spark } from '../charts/Spark';
@@ -54,7 +57,7 @@ export function OverviewTab() {
       <Guide />
       <section className="card mb-0 flex flex-wrap gap-4 items-center">
         <div className="flex gap-3 items-center min-w-[260px]">
-          <Logo logo={c.logo} size={52} letter={c.name[0]} />
+          <Identity />
           <div className="min-w-0">
             <h1 className="text-[20px] font-bold m-0 truncate">{c.name}</h1>
             <p className="text-muted m-0 text-[12px]">{c.founder} · {t('fnd_' + (c.trait || 'classic'))} · {t(S.difficulty)} · {t('founded')} 1971</p>
@@ -127,7 +130,11 @@ export function OverviewTab() {
 
       <div className="grid lg:grid-cols-[1fr_1fr] gap-3">
         <Card title={t('marketShare')} className="mb-0">
-          <DonutChart items={items} empty={t('noData')} />
+          <div className="relative">
+            <DonutChart items={items} empty={t('noData')} />
+            {c.logo.mode && tot.you>0 && <span className="absolute -translate-x-1/2 -translate-y-1/2 top-1/2 pointer-events-none"
+              style={{left:'min(72.5%, calc(50% + 75px))'}}><Logo logo={c.logo} size={42}/></span>}
+          </div>
         </Card>
         <Card title={t('worldEvents')} className="mb-0">
           {S.events.length ? (
@@ -222,4 +229,44 @@ function EraGoals({ S, yf }: { S: GameState; yf: number }) {
       </ul>
     </Card>
   );
+}
+
+function Identity(){
+  const {sh,bump}=useShell();
+  const S=sh.S!;
+  const c=S.company;
+  const en=getLang()==='en';
+  const title=en?'Rebrand':'Ребрендинг';
+  const dialog=useRef<HTMLDialogElement>(null);
+  const [draft,setDraft]=useState<typeof c.logo | null>(null);
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState(false);
+  const paused=useRef(true);
+  return <>
+    <button className="cursor-pointer text-center hover:text-accent" data-testid="rebrand" title={title}
+      onClick={()=>{
+        setDraft(c.logo.mode?{...c.logo}:initialLogo(c.name));
+        setError(false);
+        paused.current=sh.paused;
+        sh.paused=true;
+        dialog.current?.showModal();
+        bump();
+      }}>
+      <Logo logo={c.logo} size={52} letter={c.name[0]}/>
+      <span className="block text-xs text-accent">{title}</span>
+    </button>
+    <dialog ref={dialog} className="card m-auto w-[min(94vw,660px)] max-h-[92vh] overflow-auto p-5 text-inherit backdrop:bg-black/75"
+      aria-label={title} onClose={()=>{sh.paused=paused.current;setDraft(null);bump()}} onCancel={e=>{if(busy)e.preventDefault()}}>
+      <h2>{title} · {c.name}</h2>
+      {draft&&<LogoEditor value={draft} name={c.name} onChange={setDraft} onBusy={setBusy}/>}
+      {error&&<p role="alert">{en?'Check logo settings':'Проверьте параметры эмблемы'}</p>}
+      <div className="flex items-center justify-end mt-4 gap-3">
+        <button className="btn" disabled={busy} onClick={()=>dialog.current?.close()}>{en?'Cancel':'Отмена'}</button>
+        <button className="btn primary" data-testid="rebrand-save" disabled={busy} onClick={()=>{
+          if(!draft||!dispatch(S,{t:'brand.logo',logo:draft}).ok){setError(true);return}
+          dialog.current?.close();
+        }}>{en?'Apply logo':'Применить эмблему'}</button>
+      </div>
+    </dialog>
+  </>;
 }

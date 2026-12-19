@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { dateOf,fmtFreq } from '../../sim';
-import type { Product } from '../../types/state';
+import { Logo } from '../chrome/Logo';
+import type { Logo as Mark, Product } from '../../types/state';
 import { t } from '../../i18n/t';
 
 export function packageStyle(pkg:string,year:number){
@@ -11,7 +12,7 @@ export function packageStyle(pkg:string,year:number){
   return 'lands';
 }
 
-export function PackageView({p,mark}:{p:Product;mark:string}){
+export function PackageView({p,mark,logo}:{p:Product;mark:string;logo:Mark}){
   const [back,flip]=useState(false);
   const {y,doy}=dateOf(p.launch);
   const style=packageStyle(p.spec.pkg,y);
@@ -50,9 +51,13 @@ export function PackageView({p,mark}:{p:Product;mark:string}){
         {(dip||leaded)&&<text x="240" y="135" textAnchor="middle" fill="#bfb3af">{code}</text>}
       </> : <>
         {!dip&&!leaded&&<rect x="148" y="38" width="184" height="184" rx="8" fill={ceramic?'#332431':'url(#silver)'} stroke={ceramic?'#d8ae6e':'#919b9c'} strokeWidth="2"/>}
-        <g fill={dip||ceramic||leaded?'#f4dfae':'#233341'} textAnchor="middle" fontFamily="monospace">
-          <text x="240" y="103" fontSize={Math.min(11,245/mark.length)}>{mark}</text>
-          <text x="240" y="130" fontWeight="bold" fontSize={Math.min(19,(dip?420:256)/p.name.length)}>{p.name}</text>
+        {logo.mode&&<g transform={dip?'translate(109 91)':'translate(169 53)'}>
+          <Logo logo={logo} wide size={logo.word?42:dip?68:48} mono={dip||ceramic||leaded?'#e7c480':'#303839'}/>
+        </g>}
+        <g transform={logo.mode?(dip?'translate(52 4)':'translate(0 26)'):undefined} fill={dip||ceramic||leaded?'#f4dfae':'#233341'} textAnchor="middle" fontFamily="monospace">
+          {!logo.mode||dip?<text x="240" y="103" fontSize={Math.min(11,245/mark.length)}>{mark}</text>:
+            !logo.word&&<text x="255" y="55" fontSize={Math.min(11,136/mark.length)}>{mark}</text>}
+          <text x="240" y="130" fontWeight="bold" fontSize={Math.min(19,(dip?logo.mode?285:420:256)/p.name.length)}>{p.name}</text>
           <text x="240" y="150" fontSize="11">{fmtFreq(p.spec.freq)} {p.rev && ' · Rev.'+p.rev}</text>
           <text x="240" y="170" fontSize="10">{p.spec.pkg} · {code}</text>
         </g>

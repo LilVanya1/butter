@@ -37,7 +37,7 @@ export function MarketTab() {
       <Rivals S={S} />
       {S.x86 ? <X86Card S={S} onLicense={() => fail(sh, dispatch(S, { t: 'x86' }), bump)} /> : null}
       {S.histRivals ? <Lineups S={S} /> : null}
-      <Card title={t('shareHistory')}>
+      <Card title={t('shareHistory')} right={S.company.logo.mode?<span className="inline-flex items-center gap-2 text-sm"><Logo logo={S.company.logo} size={30}/>{S.company.name}</span>:undefined}>
         <div className="mb-2">
           <Seg
             value={sh.marketSeg}
@@ -114,7 +114,7 @@ function Rivals({ S }: { S: GameState }) {
           <tbody>
             <tr className="bg-accent/10">
               <td>
-                <i className="inline-block w-2 h-2 rounded-full mr-1" style={{ background: colorOf(S, 'you') }} />
+                <Logo logo={S.company.logo} size={18} letter={S.company.name[0]}/>{' '}
                 {S.company.name}
               </td>
               <td>{fmtMoney(S.company.cash)}</td>
