@@ -51,13 +51,13 @@ export function PackageView({p,mark,logo}:{p:Product;mark:string;logo:Mark}){
         {(dip||leaded)&&<text x="240" y="135" textAnchor="middle" fill="#bfb3af">{code}</text>}
       </> : <>
         {!dip&&!leaded&&<rect x="148" y="38" width="184" height="184" rx="8" fill={ceramic?'#332431':'url(#silver)'} stroke={ceramic?'#d8ae6e':'#919b9c'} strokeWidth="2"/>}
-        {logo.mode&&<g transform={dip?'translate(109 91)':'translate(169 53)'}>
-          <Logo logo={logo} wide size={logo.word?42:dip?68:48} mono={dip||ceramic||leaded?'#e7c480':'#303839'}/>
-        </g>}
-        <g transform={logo.mode?(dip?'translate(52 4)':'translate(0 26)'):undefined} fill={dip||ceramic||leaded?'#f4dfae':'#233341'} textAnchor="middle" fontFamily="monospace">
-          {!logo.mode||dip?<text x="240" y="103" fontSize={Math.min(11,245/mark.length)}>{mark}</text>:
-            !logo.word&&<text x="255" y="55" fontSize={Math.min(11,136/mark.length)}>{mark}</text>}
-          <text x="240" y="130" fontWeight="bold" fontSize={Math.min(19,(dip?logo.mode?285:420:256)/p.name.length)}>{p.name}</text>
+        <g data-testid="package-mark" transform={dip?'translate(109 91)':'translate(169 53)'}>
+          <Logo logo={logo} letter={mark[0]} wide size={logo.word?(dip?25:42):dip?60:42} mono={dip||ceramic||leaded?'#e7c480':'#303839'}/>
+        </g>
+        <g transform={dip?'translate(45 0)':'translate(0 22)'} fill={dip||ceramic||leaded?'#f4dfae':'#233341'} textAnchor="middle" fontFamily="monospace">
+          {dip?<text x="240" y="103" fontSize={Math.min(11,315/mark.length)}>{mark}</text>:
+            !logo.word&&<text x="272" y="58" fontSize={Math.min(11,136/mark.length)}>{mark}</text>}
+          <text x="240" y="130" fontWeight="bold" fontSize={Math.min(19,(dip?315:256)/p.name.length)}>{p.name}</text>
           <text x="240" y="150" fontSize="11">{fmtFreq(p.spec.freq)} {p.rev && ' · Rev.'+p.rev}</text>
           <text x="240" y="170" fontSize="10">{p.spec.pkg} · {code}</text>
         </g>

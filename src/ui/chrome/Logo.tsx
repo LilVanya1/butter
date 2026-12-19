@@ -7,9 +7,10 @@ export function logoColor(logo: LogoData): string {
   return 'hsl(' + logo.h + ',' + logo.s + '%,' + logo.l + '%)';
 }
 
-function LegacyLogo({ logo, size = 40, letter }: { logo: LogoData; size?: number; letter?: string }) {
-  const c = logoColor(logo);
-  const ink = logo.l > 62 ? '#111' : '#fff';
+function LegacyLogo({ logo, size = 40, letter, mono }: Props) {
+  const id = useId();
+  const c = mono || logoColor(logo);
+  const ink = mono ? 'black' : logo.l > 62 ? '#111' : '#fff';
   let shape: ReactNode;
   if (logo.shape === 'circle') shape = <circle cx="50" cy="50" r="44" fill={c} />;
   else if (logo.shape === 'square') shape = <rect x="8" y="8" width="84" height="84" rx="14" fill={c} />;
@@ -32,14 +33,16 @@ function LegacyLogo({ logo, size = 40, letter }: { logo: LogoData; size?: number
       </>
     );
   } else shape = <polygon points="50,4 90,27 90,73 50,96 10,73 10,27" fill={c} />;
+  const glyph = letter && <text x="50" y={logo.shape === 'triangle' ? 74 : 63} textAnchor="middle" fontSize="36" fontWeight="700" fill={ink}>{letter}</text>;
   return (
     <svg className="inline-block align-middle" width={size} height={size} viewBox="0 0 100 100">
-      {shape}
-      {letter ? (
-        <text x="50" y={logo.shape === 'triangle' ? 74 : 63} textAnchor="middle" fontSize="36" fontWeight="700" fill={ink}>
-          {letter}
-        </text>
-      ) : null}
+      {mono ? <>
+        <mask id={id}>
+          <rect width="100" height="100" fill="white" />
+          {glyph}
+        </mask>
+        <g mask={`url(#${id})`}>{shape}</g>
+      </> : <>{shape}{glyph}</>}
     </svg>
   );
 }
@@ -48,7 +51,7 @@ type Props = { logo: LogoData; size?: number; letter?: string; mono?: string; wi
 
 export function Logo({logo,size=40,letter,mono,wide}:Props){
   const uid=useId().replace(/[^a-zA-Z0-9]/g,'');
-  if(!logo.mode) return <LegacyLogo logo={logo} size={size} letter={letter}/>;
+  if(!logo.mode) return <LegacyLogo logo={logo} size={size} letter={letter} mono={mono}/>;
   const primary=mono || logoColor(logo);
   const accent=mono || (/^#[0-9a-f]{6}$/i.test(logo.secondary||'') ? logo.secondary : primary);
   const word=wide && logo.mode==='type' && logo.word;

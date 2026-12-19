@@ -128,7 +128,7 @@ export function ProductSheet({p,list,select,revise}: {revise:(model:Product)=>vo
     </div>}
     {tab==='compare' && <CompareModels key={p.id} p={p} S={S}/>}
     {tab==='sheet' && <table className="w-full text-right num">
-      <thead><tr><th className="text-left"><span ref={markRef}><Logo logo={S.company.logo} letter={S.company.name[0]} size={58} wide/></span></th><th>{p.name}</th></tr></thead>
+      <thead><tr><th className="text-left"><span data-testid="sheet-mark"><Logo logo={S.company.logo} letter={S.company.name[0]} size={58} mono="currentColor" wide/></span><span hidden ref={markRef}><Logo logo={S.company.logo} letter={S.company.name[0]} size={58} wide/></span></th><th>{p.name}</th></tr></thead>
       <tbody>{spec.map(([key,value])=><tr className="border-t border-line" key={key}>
         <th className="text-muted text-left py-2">{key}</th><td>{value}</td></tr>)}</tbody>
     </table>}
