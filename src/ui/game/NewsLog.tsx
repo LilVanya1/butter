@@ -3,7 +3,7 @@ import { fmtDate } from '../display';
 import { t } from '../../i18n/t';
 
 import { Icon } from '../chrome/Icons';
-import { logText, useShell } from './store';
+import { dismissToast, logText, useShell } from './store';
 
 export const SYM: Record<string, string> = {
   good: '✓', bad: '!', warn: '!', rival: '◆', world: '●', chronicle: '★', report: '▲', flavour: '·', tip: '›',
@@ -48,12 +48,13 @@ export function NewsLog() {
 }
 
 export function Toasts() {
-  const { sh } = useShell();
+  const { sh } = useShell('ui');
   return (
-    <div data-testid="toasts" className="fixed top-[66px] right-3 z-50 flex flex-col gap-1.5">
+    <div data-testid="toasts" hidden={!!sh.modal} className="pointer-events-none fixed bottom-12 left-1/2 -translate-x-1/2 z-40 [body:has(dialog[open])_&]:hidden flex flex-col gap-1.5">
       {sh.toasts.map((x) => (
-        <div key={x.id} className={'max-w-[360px] rounded-lg border px-3 py-2 text-[12px] font-medium shadow-[0_8px_24px_rgba(0,0,0,0.45)] ' + toastCls(x.cls)}>
-          {TSYM[x.cls] || '★'} {x.text}
+        <div key={x.id} className={'flex items-start gap-2 max-w-[360px] rounded-lg border px-3 py-2 text-[12px] font-medium shadow-[0_8px_24px_rgba(0,0,0,0.45)] ' + toastCls(x.cls)}>
+          <span>{TSYM[x.cls] || '★'} {x.text}</span>
+          <button type="button" className="pointer-events-auto cursor-pointer text-base leading-5 w-5 shrink-0" aria-label={t('close')} onClick={() => dismissToast(sh, x.id)}>×</button>
         </div>
       ))}
     </div>

@@ -68,7 +68,6 @@ export interface Shell {
   /** achievements already seen in the overview panel */
   achSeen: number;
   nid: number;
-  ping: () => void;
 }
 
 /**
@@ -136,7 +135,6 @@ function fresh(): Shell {
     logOpen: false,
     achSeen: 0,
     nid: 1,
-    ping: () => {},
   };
 }
 
@@ -151,8 +149,6 @@ function attachTestHook() {
 }
 
 export function GameProvider({ children }: { children: ReactNode }) {
-  const g0 = theShell();
-  g0.ping = bump;
   attachTestHook();
   useEffect(() => {
     engineListen((S, ev) => {
@@ -225,11 +221,14 @@ export function applyEvents(g: Shell, ev: SimEvent[], bump: () => void) {
 
 export function pushToast(g: Shell, text: string, cls: string) {
   const id = g.nid++;
-  g.toasts = [...g.toasts, { id, text, cls }].slice(-4);
-  setTimeout(() => {
-    g.toasts = g.toasts.filter((x) => x.id !== id);
-    g.ping();
-  }, 2800);
+  g.toasts = [...g.toasts, { id, text, cls }].slice(-3);
+  setTimeout(() => dismissToast(g, id), 3500);
+}
+
+export function dismissToast(g: Shell, id: number) {
+  if (g !== shell || !g.toasts.some((x) => x.id === id)) return;
+  g.toasts = g.toasts.filter((x) => x.id !== id);
+  bump();
 }
 
 /** g.log is newest-first. */
@@ -258,6 +257,7 @@ export function latestSlot(): number {
 
 export function bootGame(g: Shell, S: GameState, bump: () => void) {
   g.S = S;
+  g.toasts = [];
   g.draft = null;
   g.tenderReq = null;
   g.readNews=new Set();
