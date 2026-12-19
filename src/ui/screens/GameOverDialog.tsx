@@ -12,6 +12,12 @@ export function GameOverDialog() {
   const S = sh.S;
   if (!S?.gameOver) return null;
   const go = S.gameOver;
+  const days = S.outflows?.filter(row => row.day > S.day - 60) ?? [];
+  const totals: Record<string, number> = {};
+  for (const row of days) {
+    for (const [k,v] of Object.entries(row.amounts)) totals[k] = (totals[k] || 0) + v;
+  }
+  const biggest = Object.entries(totals).sort((a,b) => b[1] - a[1]).slice(0,3);
   const ranking = [{ id: 'you', v: valuation(S) }, ...S.rivals.filter(rivalActive).map((r) => ({ id: r.id, v: r.dead ? 0 : rivalValuation(S, r) }))];
   ranking.sort((a, b) => b.v - a.v);
   const pos = 1 + ranking.findIndex((x) => x.id === 'you');
@@ -43,6 +49,16 @@ export function GameOverDialog() {
       <div className="card w-full max-w-[720px] max-h-[90vh] overflow-y-auto mb-0">
         <h2 className={go.reason === 'bankrupt' ? 'text-bad' : 'text-accent'}>{go.reason === 'bankrupt' ? t('bankrupt') : t('gameOver')}</h2>
         <p>{go.reason === 'bankrupt' ? t('bankruptText', { name: S.company.name }) : t('endText', { name: S.company.name })}</p>
+        {go.reason === 'bankrupt' && biggest.length > 0 && (
+          <section className="mb-3" data-testid="bankruptcy-outflows">
+            <h3>{t('biggestOutflows', { n: S.day - days[0].day + 1 })}</h3>
+            {biggest.map(([key, amount]) => (
+              <div key={key} className="flex justify-between gap-3 text-sm">
+                <span>{t('x_' + key)}</span><b className="num text-bad">{fmtMoney(amount)}</b>
+              </div>
+            ))}
+          </section>
+        )}
         <Kpis>
           {cells.map(([k, v]) => (
             <Kpi key={k} label={k} value={v} />

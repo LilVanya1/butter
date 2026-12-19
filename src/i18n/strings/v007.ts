@@ -1,4 +1,9 @@
 export const V007_STRINGS = {
+  unlockLater: ['Откроется позже','Unlocks later'],
+  biggestOutflows: ['Крупнейшие выплаты за последние {n} дн.','Largest outflows in the last {n} days'],
+  x_unclassified: ['Без детализации (старое сохранение)','Unitemised (older save)'],
+  x_repay: ['Погашение кредита','Loan repayment'],
+  x_nre: ['Возврат аванса','Advance refund'],
   dynamicMarket: ['Динамический рынок','Dynamic market'],
   dynamicHint: ['Соперники реагируют на вашу долю рынка. Ставка растёт с непокрытым долгом. Появятся пробные партии и заказы на экономичные чипы.','Rivals react to your market share. Uncovered debt raises interest. Pilot runs and low-power orders become available.'],
   nw_response_price: ['Ваша доля в сегменте достигла {share}%. Компания {r} снижает цены, чтобы загрузить свободные линии.','You hold {share}% of the segment. {r} cuts prices to fill idle lines.'],
