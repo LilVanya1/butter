@@ -58,11 +58,11 @@ export function NewGameScreen() {
             <input id="n-dynamic" type="checkbox" className="accent-[#22c3a6]" defaultChecked />
             {t('dynamicMarket')} <Icon name="info" size={14} className="text-muted" />
           </label>
-          <button className="btn primary big mt-3 py-3 text-[15px]" data-testid="new-start" disabled={busy} onClick={() => {sh.logo=mark;start(sh,bump)}}>
-            {t('startGame')} →
-          </button>
         </section>
         <FounderPicker value={sh.trait} onChange={(id) => { sh.trait = id; bump(); }} />
+        <button className="btn primary big lg:col-span-2 py-3 text-[15px]" data-testid="new-start" disabled={busy} onClick={() => {sh.logo=mark;start(sh,bump)}}>
+          {t('startGame')} →
+        </button>
       </div>
     </div>
   );

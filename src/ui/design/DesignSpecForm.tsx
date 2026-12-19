@@ -36,6 +36,7 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 export function DesignSpecForm({ c }: { c: DesignCtx }) {
   const { S, bump, d, spec, node, pk, fmax, cache, arch, am, F, parents, parent, mem, waitNode, set, e } = c;
   const locks: [string, string][] = [];
+  if (!S.researched.arch.mc) locks.push([t('cores'), techName('arch', 'mc')]);
   if (!F.cache) locks.push(['L1', t('l1Locked')]);
   if (!F.cachectl) locks.push(['L2', t('l2Locked')]);
   if (!cache.l3) locks.push(['L3', t('l3Locked')]);
@@ -250,7 +251,7 @@ export function DesignSpecForm({ c }: { c: DesignCtx }) {
           }}
         />
         <Slide label={t('dieArea')} min={2} max={pk.maxArea} value={d.area} out={d.area + ' mm²'} onChange={(v) => set({ area: v })} />
-        <Slide label={t('cores')} min={1} max={S.researched.arch.mc ? pk.maxCores : 1} value={d.cores} out={String(d.cores)} onChange={(v) => set({ cores: v })} />
+        {S.researched.arch.mc && <Slide label={t('cores')} min={1} max={pk.maxCores} value={d.cores} out={String(d.cores)} onChange={(v) => set({ cores: v })} />}
         {F.cache ? <Slide label={t('l1')} min={0} max={L1_STEPS.length - 1} value={nearest(L1_STEPS, d.l1)} out={fmtKB(d.l1)} onChange={(v) => set({ l1: L1_STEPS[v] })} /> : null}
         {F.cachectl ? (
           <Slide
@@ -264,13 +265,16 @@ export function DesignSpecForm({ c }: { c: DesignCtx }) {
         ) : null}
         {cache.l3 ? <Slide label={t('l3')} min={0} max={L3_STEPS.length - 1} value={nearest(L3_STEPS, d.l3)} out={fmtKB(d.l3)} onChange={(v) => set({ l3: L3_STEPS[v] })} /> : null}
         {locks.length ? (
-          <div className="flex flex-wrap gap-1.5 mt-1.5">
-            {locks.map(([k, tip]) => (
-              <span key={k} className="chip border-line text-muted" data-tip={tip}>
-                <Icon name="lock" size={11} /> {k}
-              </span>
-            ))}
-          </div>
+          <details data-testid="design-locked" className="mt-1.5 text-muted text-xs">
+            <summary className="cursor-pointer">{t('unlockLater')} ({locks.length})</summary>
+            <div className="flex flex-wrap gap-1.5 mt-1.5">
+              {locks.map(([k, tip]) => (
+                <span key={k} className="chip border-line text-muted" data-tip={tip}>
+                  <Icon name="lock" size={11} /> {k}
+                </span>
+              ))}
+            </div>
+          </details>
         ) : null}
       </Group>
 

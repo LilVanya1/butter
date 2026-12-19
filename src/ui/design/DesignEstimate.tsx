@@ -20,7 +20,10 @@ export function DesignEstimate({ c }: { c: DesignCtx }) {
     t('perfHint', { y: frChip.y, name: frontierName(frChip, getLang()), top: fmtPerf(frChip.mips) }) +
     '\n' +
     t('perfRelease', { y: Math.floor(relYf), p: (rel * 100).toFixed(0), name: frontierName(relChip, getLang()) });
-  const issues = e.warns.length + e.errors.length;
+  // Early 10 µm designs normally yield about 36%. Keep the estimate and production model intact.
+  const typicalEarlyYield = gameYear(S) === 1971 && e.yield >= 0.30;
+  const warnings = e.warns.filter(k => k !== 'lowYield' || !typicalEarlyYield);
+  const issues = warnings.length + e.errors.length;
   return (
     <Card
       title={t('d_resultTitle')}
@@ -60,7 +63,7 @@ export function DesignEstimate({ c }: { c: DesignCtx }) {
         <Kpi label={t('sugPrice')} value={<span data-testid="design-sug-price">{fmtMoney(sug)}</span>} tip={t('nominalHint', { v: fmtMoney(toNominal(sug, gameYf(S))), y: gameYear(S) })} sub={(e.coolingCost || 0) > 0 ? t('c_coolSys', { c: fmtMoney(e.coolingCost || 0), tot: fmtMoney(sug + (e.coolingCost || 0)) }) : `IPC ${e.ipc.toFixed(2)}`} />
         <Kpi label={t('power')} value={e.power.toFixed(e.power < 10 ? 2 : 1) + ' W'} tone={e.power > pk.maxPow ? 'neg' : undefined} sub={`≤ ${pk.maxPow} W · ${fmtNum(e.transistors)} tr.`} />
         <Kpi label={t('heat')} value={<span data-testid="design-heat">{e.temp.toFixed(0) + ' °C'}</span>} tone={e.temp >= HEAT.l3 ? 'neg' : e.temp >= HEAT.l1 ? 'warn' : 'pos'} sub={`≤ ${HEAT.l1} °C`} />
-        <Kpi label={t('yield')} value={fmtPct(e.yield)} tone={e.yield < 0.4 ? 'neg' : undefined} sub={`${t('unitCost')} ${fmtMoney(e.unitCost)}`} />
+        <Kpi label={t('yield')} value={<span data-testid="design-yield">{fmtPct(e.yield)}</span>} tone={!typicalEarlyYield && e.yield < 0.4 ? 'neg' : undefined} sub={`${t('unitCost')} ${fmtMoney(e.unitCost)}`} />
         <Kpi label={t('c_full')} value={fmtMoney(e.fullUnitCost)} />
         <Kpi label={t('rdCost')} value={fmtMoney(e.rdCost)} />
         <Kpi
@@ -82,7 +85,7 @@ export function DesignEstimate({ c }: { c: DesignCtx }) {
               <Icon name="alert" size={13} className="mt-0.5" /> {t('e_' + k, { n: parent ? fmtNum(derivLimit(parent)) : '' })}
             </li>
           ))}
-          {e.warns.map((k) => (
+          {warnings.map((k) => (
             <li key={k} className={'flex gap-1.5 items-start text-[12px] border-l-[3px] rounded px-2 py-1 ' + (k === 'heat3' || k === 'lowYield' ? 'text-bad bg-bad-tint/60 border-bad' : 'text-warn bg-warn-tint/50 border-warn')}>
               <Icon name="alert" size={13} className="mt-0.5" />
               {t('w_' + k, { f: fmtFreq(e.fmax), y: fmtPct(e.yield), p: pk.maxPow, m: mem?.name || '', n: mem?.cores || 1, l: (e.memLag || 0).toFixed(1) })}

@@ -167,11 +167,11 @@ function TodayBadge({ todayX, y, label }: { todayX: number; y: number; label: st
     setW(Math.max(60, Math.ceil(measured > 0 ? measured + 16 : label.length * 6.5 + 16)));
   }, [label]);
 
-  const rectX = Math.max(2 - todayX, -w / 2);
+  const rectX = Math.max(8 - todayX, -w / 2);
   return (
     <g transform={`translate(${todayX},${y})`} data-testid="tech-today-badge">
-      <rect data-testid="tech-today-rect" x={rectX} y={-2} width={w} height={15} rx={7} fill="#0f3b33" stroke="#22c3a6" />
-      <text ref={txtRef} data-testid="tech-today-text" x={rectX + w / 2} y={9} fontSize={9.5} fill="#bff5ea" textAnchor="middle">{label}</text>
+      <rect data-testid="tech-today-rect" x={rectX} y={-3} width={w} height={19} rx={7} fill="#0f3b33" stroke="#22c3a6" />
+      <text ref={txtRef} data-testid="tech-today-text" x={rectX + w / 2} y={10} fontSize={10.5} fill="#bff5ea" textAnchor="middle">{label}</text>
     </g>
   );
 }
