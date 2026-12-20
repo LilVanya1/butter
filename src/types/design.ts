@@ -1,7 +1,9 @@
 import type { SegmentId } from './ids';
 import type { CoolingId } from './platform';
+import type { DieLayout } from './floorplan';
 
 export interface DesignSpec {
+  layout?: DieLayout;
   name?: string;
   brand?: string;
   /** 0.0.6b: owning product series id */

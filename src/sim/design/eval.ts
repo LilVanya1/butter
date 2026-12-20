@@ -13,7 +13,7 @@ import { featErrors, memCores, memLag, techMods } from './features';
 
 const KB_TRANSISTORS = 8192 * 6.5;
 /** 0.0.4b: SRAM cell bitcell scaling stalls near ~80M Tr/mm² below 14 nm. */
-const SRAM_DENSITY_CAP = 80e6;
+export const SRAM_DENSITY_CAP = 80e6;
 
 /** 0.0.2b: days to design a new core of `T` transistors on `node` starting at `yf` (see data/economy.ts DESIGN_DAYS). */
 export function designDays(T: number, nodeDensity: number, yf: number, cores: number, extra: number): number {

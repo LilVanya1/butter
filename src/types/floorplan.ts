@@ -26,3 +26,9 @@ export interface FloorplanMeasurement extends FloorplanMetrics {
 }
 
 export type FloorplanProfile = 'balanced' | 'area' | 'wire' | 'thermal';
+
+/** Leaf order for the deterministic v1 slicing tree. Never trust saved area or heat. */
+export interface DieLayout {
+  version: 1;
+  order: string[];
+}

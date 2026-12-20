@@ -6,6 +6,7 @@ import type { DesignEval, DesignSpec } from '../../types/design';
 import type { GameState, Product, Project } from '../../types/state';
 import { gameYf } from '../calendar';
 import { evalDesign } from '../design/eval';
+import { dieModel, validLayout } from '../design/floorplan/layout';
 import { pkgById } from '../../data/lookup';
 import { waferSize } from '../economy/fab';
 import { fmtMoney, fmtPerf } from '../format';
@@ -76,6 +77,14 @@ export function planDesign(S: GameState, spec: DesignSpec): DesignEval {
   sanitizeSpec(spec);
   stampSpec(S, spec);
   const e = evalDesign(spec, gameYf(S), waferSize(S));
+  if (spec.base !== undefined) {
+    const inherited = S.products.find(p => p.id === spec.base)?.spec.layout;
+    if (inherited && validLayout(dieModel(spec), inherited)) spec.layout = inherited;
+    else delete spec.layout;
+  } else if (spec.layout !== undefined) {
+    if (!validLayout(dieModel(spec), spec.layout)) e.errors.push('layoutInvalid');
+    else spec.layout = { version: 1, order: [...spec.layout.order] };
+  }
   if (spec.base !== undefined && !isDerivative(S, spec, e.transistors)) e.errors.push('derivTooBig');
   else if (isDerivative(S, spec, e.transistors)) {
     e.derivative = true;

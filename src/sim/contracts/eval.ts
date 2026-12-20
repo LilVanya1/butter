@@ -39,6 +39,7 @@ const SPEC_KEYS = ['node', 'trans', 'pkg', 'area', 'cores', 'l1', 'l2', 'l3', 's
 
 /** T-28 (audit 058 #8): same chip design (name and cosmetic fields aside). */
 export function sameDesign(a: DesignSpec, b: DesignSpec): boolean {
+  if (JSON.stringify(a.layout?.order) !== JSON.stringify(b.layout?.order)) return false;
   if (!!a.compact32 !== !!b.compact32) return false;
   if (Math.abs(a.freq - b.freq) > 1e-6 * Math.max(1, a.freq)) return false;
   return SPEC_KEYS.every((k) => (a[k] ?? null) === (b[k] ?? null) || (!a[k] && !b[k]));

@@ -16,6 +16,7 @@ import { Icon } from '../chrome/Icons';
 import { nearest, retune, Slide, syncDraftName } from './draft';
 import type { DesignCtx } from './context';
 import { CoreWidth } from './CoreWidth';
+import { FloorplanButton } from './Floorplan';
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -49,7 +50,7 @@ export function DesignSpecForm({ c }: { c: DesignCtx }) {
   const nextSuggestion = curSer && !curSer.system ? nextSeriesModelName(S, curSer, d).name : suggestAutoModelName(S, d);
   const revPreview = fmtRev(d.rev);
   return (
-    <Card title={t('designNew')} className="mb-0">
+    <Card title={t('designNew')} right={<FloorplanButton c={c} />} className="mb-0">
       <Group title={t('d_specTitle')}>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <Field label={t('ser_series')}>
@@ -95,6 +96,7 @@ export function DesignSpecForm({ c }: { c: DesignCtx }) {
                   const parSer = serList.find(s => s.id === par.seriesId);
                   Object.assign(d, JSON.parse(JSON.stringify(par.spec)), {
                     compact32: par.spec.compact32,
+                    layout: par.spec.layout,
                     base: pid,
                     seriesId: parSer && !parSer.system ? parSer.id : undefined,
                     brand: parSer && !parSer.system ? parSer.name : '',

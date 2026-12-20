@@ -4,7 +4,7 @@ import { PackageView } from './PackageView';
 import { CompareModels } from './CompareModels';
 import { histStats, frontier } from '../../sim';
 import { HIST_CHIPS } from '../../data/history/chips';
-import { evalDesign } from '../../sim/design/eval';
+import { Floorplan } from '../design/Floorplan';
 import { Schedule } from './Schedule';
 import { LineStepper } from '../chrome/Lines';
 import { useEffect, useState, useRef } from 'react';
@@ -75,10 +75,6 @@ export function ProductSheet({p,list,select,revise}: {revise:(model:Product)=>vo
   const die = tab === 'die';
   const {sh,bump}=useShell();
   const S=sh.S!;
-  const blocks:Record<string,number>={};
-  if(die) evalDesign(p.spec,dateOf(p.launch).y,undefined,blocks);
-  const parts=Object.entries(blocks).filter(([,n])=>n>0);
-  const total=parts.reduce((sum,[,n])=>sum+n,0);
   const launch=gameYf({day:p.launch});
   const peers=tab==='history'?HIST_CHIPS.filter(c=>Math.abs(c.yf-launch)<=1 && c.yf<=gameYf(S)):[];
   const years=Array.from({length:Math.floor(gameYf(S)-launch)+1},(_,i)=>launch+i);
@@ -103,31 +99,7 @@ export function ProductSheet({p,list,select,revise}: {revise:(model:Product)=>vo
           onClick={() => change(k)}>{t('pv_'+k)}</button>)}
     </div>
     {tab==='view' && <PackageView p={p} logo={S.company.logo} mark={S.brandName||S.company.name}/>}
-    {die && <div className="rounded-xl bg-[#09121e] text-center p-4">
-      <svg viewBox="0 0 480 260" role="img" aria-label={t('pv_'+tab)} className="w-full max-h-[42vh]">
-        <defs>
-          <linearGradient id="metalSheet" x2="1" y2="1">
-            {['#89949e','#e7edf0','#8898a2','#c6d1d6'].map((color,i)=><stop key={color} offset={i/3} stopColor={color}/>)}
-          </linearGradient>
-          <pattern id="gridSheet" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0V16" stroke="#1b3043" fill="none"/></pattern>
-        </defs>
-        <rect width="480" height="260" fill="url(#gridSheet)"/>
-        <g transform="translate(134 24)">
-          <rect width="212" height="212" fill="#143849" stroke="#71e7d4" strokeWidth="3"/>
-          {parts.map(([key,n],i)=>{
-            const height=212*n/total;
-            const y=parts.slice(0,i).reduce((sum,[,v])=>sum+212*v/total,0);
-            return <g key={key} transform={'translate(0 '+y+')'}>
-              <title>{key} · {fmtNum(n)}</title>
-              <rect width="212" height={height} fill={['#205977','#116958','#6744a2','#964b32','#375392'][i]} stroke="#92d7ed"/>
-              {key==='CPU' && Array.from({length:p.spec.cores-1},(_,j)=><path key={j} stroke="#ffffff30" d={'M'+212*(j+1)/p.spec.cores+' 0v'+height}/>)}
-              {height>14 && <text x="106" y={height/2+4} fontSize="11" textAnchor="middle" fill="white">{key} · {fmtPct(n/total)}</text>}
-            </g>;
-          })}
-        </g>
-      </svg>
-      <div className="text-muted">{die ? t('pv_schematic') : p.spec.pkg} · {techName('node',p.spec.node)} · {fmtFreq(p.spec.freq)}</div>
-    </div>}
+    {die && <Floorplan key={p.id} spec={p.spec} />}
     {tab==='compare' && <CompareModels key={p.id} p={p} S={S}/>}
     {tab==='sheet' && <table className="w-full text-right num">
       <thead><tr><th className="text-left"><span data-testid="sheet-mark"><Logo logo={S.company.logo} letter={S.company.name[0]} size={58} mono="currentColor" wide/></span><span hidden ref={markRef}><Logo logo={S.company.logo} letter={S.company.name[0]} size={58} wide/></span></th><th>{p.name}</th></tr></thead>

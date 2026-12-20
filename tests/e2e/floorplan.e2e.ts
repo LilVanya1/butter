@@ -1,0 +1,54 @@
+import { readFileSync } from 'node:fs';
+import { expect, HTML_TEST, openSave, stepDays, test, type Bridge } from './guard';
+
+test('move a macro, undo, discard and ship the applied layout', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(HTML_TEST);
+  const id = (key: string) => page.getByTestId(key);
+  for (const key of ['menu-new', 'new-start', 'tab-design', 'floorplan-open']) await id(key).click();
+  await expect(id('layout-profile')).toHaveCount(0);
+  const order = () => id('die-map').locator('[data-macro]').evaluateAll(els => els.map(e => e.getAttribute('data-macro')));
+  const base = ['ALU', 'CTRL', 'REG'];
+  const swapped = ['CTRL', 'ALU', 'REG'];
+  expect(await order()).toEqual(base);
+  await page.locator('[data-macro="ALU"]').dragTo(page.locator('[data-macro="CTRL"]'));
+  expect(await order()).toEqual(swapped);
+  await page.getByText('Отменить ход', { exact: true }).click();
+  expect(await order()).toEqual(base);
+  await page.getByText('Повторить', { exact: true }).click();
+  expect(await order()).toEqual(swapped);
+  await page.keyboard.press('Escape');
+  await id('floorplan-open').click();
+  expect(await order()).toEqual(base);
+  await id('part-ALU').click();
+  await id('part-CTRL').click();
+  await id('layout-apply').click();
+  await expect(id('floorplan-open')).toContainText('Своя схема');
+  await id('design-start').click();
+  await expect(id('tab-progress')).toContainText('1');
+  const project = await page.evaluate(() => (window as unknown as {__ctTest: Bridge}).__ctTest.state().projects.at(-1));
+  expect(project.spec.layout.order).toEqual(swapped);
+  await stepDays(page, project.days + 5);
+  await id('tab-products').click();
+  await id('product-' + project.id).locator('button.text-blue').click();
+  await page.locator('dialog[open]').getByText('Кристалл', { exact: true }).click();
+  expect(await order()).toEqual(swapped);
+  await expect(id('layout-apply')).toHaveCount(0);
+});
+
+test('English layout editor fits a laptop and exposes profiles after research', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const fixture = JSON.parse(readFileSync(new URL('../fixtures/save-0.0.5b-lines-1985.json', import.meta.url), 'utf8'));
+  fixture.state.researched.arch.ss = true;
+  await openSave(page, JSON.stringify(fixture));
+  await page.evaluate(() => (window as unknown as {__ctTest: Bridge}).__ctTest.setLang('en'));
+  const id = (key: string) => page.getByTestId(key);
+  await id('tab-design').click();
+  await id('design-base').selectOption('');
+  await id('floorplan-open').click();
+  await id('layout-profile').selectOption('thermal');
+  await id('map-heat').click();
+  await id('map-links').click();
+  await expect(id('layout-apply')).toBeInViewport({ ratio: 1 });
+  expect(await id('floorplan-dialog').evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight)).toBe(true);
+});
