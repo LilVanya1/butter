@@ -104,7 +104,9 @@ export function evalDesign(spec: DesignSpec, yf: number, waferMM?: number, block
   if (widthMult < 0.95 && perCore >= 1500) warns.push('coreNarrow');
   const perf = pre * bwPenalty * widthMult;
 
-  const activeT = logicT + cacheT * 0.15 + fpuT * 0.6 + gpuT * 0.4 + npuT * 0.45;
+  // Narrow datapath switches less logic. SRAM, accelerator and I/O power stay unchanged.
+  const activeLogic = spec.compact32 && !arch.includes('x64') ? logicT * 0.94 : logicT;
+  const activeT = activeLogic + cacheT * 0.15 + fpuT * 0.6 + gpuT * 0.4 + npuT * 0.45;
   const dyn = activeT * freq * node.kPow * trans.pm;
   let vmult = 1;
   if (r > 0.85) vmult += 4 * Math.pow(r - 0.85, 2);

@@ -48,6 +48,12 @@ export function stampSpec(S: GameState, spec: DesignSpec): DesignSpec {
     spec.arch = spec.arch.filter((a) => pa.indexOf(a) >= 0);
     spec.isa = parent.spec.isa;
     spec.pipe = parent.spec.pipe;
+    if (parent.spec.compact32) spec.compact32 = true;
+    else delete spec.compact32;
+  } else if (spec.compact32 === true && S.researched.arch.x64) {
+    spec.arch = spec.arch.filter(id => id !== 'x64');
+  } else {
+    delete spec.compact32;
   }
   if (!S.researched.arch.smt) spec.smt = false;
   spec.mem = bestMem(S);

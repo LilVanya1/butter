@@ -66,7 +66,9 @@ export function ProductSheet({p,list,select,revise}: {revise:(model:Product)=>vo
     ['L1 / L2 / L3', [x.spec.l1,x.spec.l2,x.spec.l3].join(' / ')+' KB'],
     [t('perf'),fmtPerf(x.perf)], ['IPC',x.ipc.toFixed(2)], [t('pv_power'),x.power.toFixed(2)+' W'],
     [t('cg_trans'),x.spec.trans],['V',String(nodeById(x.spec.node).vdd)],['°C',x.temp.toFixed(1)],
-    [t('cg_memory'),x.spec.mem??'—'],['ISA',x.spec.isa??'CISC'],[t('lifeDay'),fmtDate(x.launch)],
+    [t('cg_memory'),x.spec.mem??'—'],['ISA',x.spec.isa === 'risc' ? 'RISC' : x.spec.isa === 'cisc32' ? 'CISC (68k)' : 'CISC'],
+    ...(x.spec.compact32 || x.spec.arch?.includes('x64') ? [[t('coreWidth'), t(x.spec.compact32 ? 'bits32' : 'bits64')]] : []),
+    [t('lifeDay'),fmtDate(x.launch)],
     [t('pv_area'),x.spec.area+' mm²'], [t('pv_transistors'),fmtNum(x.transistors)],
   ];
   const spec = fields(p);

@@ -23,6 +23,8 @@ export interface DesignSpec {
   arch?: string[];
   /** 0.0.2b/0.0.4b design choices (absent = CISC, normal pipeline, no FPU/iGPU) */
   isa?: 'cisc' | 'cisc32' | 'risc';
+  /** Opt out of the researched 64-bit extension on a new compact core. */
+  compact32?: boolean;
   pipe?: 'normal' | 'deep';
   fpu?: boolean;
   igpu?: boolean;

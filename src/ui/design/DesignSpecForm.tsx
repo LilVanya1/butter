@@ -15,6 +15,7 @@ import { Card } from '../chrome/Kit';
 import { Icon } from '../chrome/Icons';
 import { nearest, retune, Slide, syncDraftName } from './draft';
 import type { DesignCtx } from './context';
+import { CoreWidth } from './CoreWidth';
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -93,6 +94,7 @@ export function DesignSpecForm({ c }: { c: DesignCtx }) {
                 if (par) {
                   const parSer = serList.find(s => s.id === par.seriesId);
                   Object.assign(d, JSON.parse(JSON.stringify(par.spec)), {
+                    compact32: par.spec.compact32,
                     base: pid,
                     seriesId: parSer && !parSer.system ? parSer.id : undefined,
                     brand: parSer && !parSer.system ? parSer.name : '',
@@ -220,8 +222,8 @@ export function DesignSpecForm({ c }: { c: DesignCtx }) {
                   set({ isa: v === 'risc' || v === 'cisc32' ? v : undefined });
                 }}
               >
-                <option value="cisc">{t('isaCisc')}</option>
-                <option value="cisc32">{t('isaCisc32')}</option>
+                <option value="cisc">{S.researched.arch.x64 ? 'CISC (x86)' : t('isaCisc')}</option>
+                <option value="cisc32">{S.researched.arch.x64 ? 'CISC (68k)' : t('isaCisc32')}</option>
                 {F.risc ? <option value="risc">RISC</option> : null}
               </select>
             </Field>
@@ -236,6 +238,7 @@ export function DesignSpecForm({ c }: { c: DesignCtx }) {
           ) : null}
         </div>
         {waitNode ? <p className="text-warn text-[11px] mt-1 mb-0">⏳ {t('coDevHint', { n: techName('node', d.node) })}</p> : null}
+        {S.researched.arch.x64 && <CoreWidth c={c} />}
       </Group>
 
       <Group title={t('frequency') + ' · ' + t('cores') + ' · ' + t('l1').split(' ')[0]}>

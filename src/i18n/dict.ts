@@ -12,7 +12,8 @@ import { DEALS_STRINGS } from './strings/deals';
 import { V006_STRINGS } from './strings/v006';
 
 import { V007_STRINGS } from './strings/v007';
+import { V008_STRINGS } from './strings/v008';
 
-export const STR = { ...V007_STRINGS, ...MENU_STRINGS, ...GAME_STRINGS, ...MARKET_STRINGS, ...NEWS_STRINGS, ...V002_STRINGS, ...V003_STRINGS, ...V004_STRINGS, ...V005_STRINGS, ...FOUNDER_STRINGS, ...LINES_STRINGS, ...DEALS_STRINGS, ...V006_STRINGS };
+export const STR = { ...V008_STRINGS, ...V007_STRINGS, ...MENU_STRINGS, ...GAME_STRINGS, ...MARKET_STRINGS, ...NEWS_STRINGS, ...V002_STRINGS, ...V003_STRINGS, ...V004_STRINGS, ...V005_STRINGS, ...FOUNDER_STRINGS, ...LINES_STRINGS, ...DEALS_STRINGS, ...V006_STRINGS };
 
 export type StrKey = keyof typeof STR;

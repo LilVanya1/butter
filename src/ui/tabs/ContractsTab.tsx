@@ -25,7 +25,7 @@ export function ContractsTab() {
     // T-28 (audit 058 #17): the era-tuned draft that meets the tender's spec, named after the client.
     const sp = smartDraft(S, tender.req).spec;
     sp.name = draftName(tender.clientName, tender.yearOpen);
-    sh.tenderReq = { title: lang === 'ru' ? tender.titleRu : tender.titleEn, req: tender.req };
+    sh.tenderReq = { title: lang === 'ru' ? tender.titleRu : tender.titleEn, req: tender.req, units: tender.unitsTotal };
     sh.draft = sp;
     sh.tab = 'design';
     bump();

@@ -58,7 +58,7 @@ export interface Shell {
   /** T-28: open cash warning (auto-paused) with a one-click loan offer */
   cashAlert: { level: 'low' | 'negative' | 'final'; days: number } | null;
   /** T-28: requirements of the tender the current draft is designed for (Design tab panel) */
-  tenderReq: { title: string; req: import('../../types/contracts').TenderReq } | null;
+  tenderReq: { title: string; req: import('../../types/contracts').TenderReq; units: number } | null;
   confirmText: string;
   confirmYes: (() => void) | null;
   block: boolean;
