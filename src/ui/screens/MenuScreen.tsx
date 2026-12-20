@@ -1,6 +1,6 @@
 import { fmtDate } from '../display';
 // 0.0.5b main menu: two-column hub — quick continue card and actions on the left, era roadmap and hotkeys on the right.
-import { VERSION } from '../../data/meta';
+import { VERSION_LABEL } from '../../data/meta';
 import { t } from '../../i18n/t';
 import { fmtMoney, slotInfo } from '../../sim';
 import { Icon } from '../chrome/Icons';
@@ -27,7 +27,7 @@ export function MenuScreen() {
       <div className="flex items-center gap-3 mb-6">
         <Logo logo={{ shape: 'chip', h: 170, s: 70, l: 45 }} size={36} letter="C" />
         <b className="text-[16px]">{t('title')}</b>
-        <span className="chip border-accent/60 text-accent num">v{VERSION}</span>
+        <span className="chip border-accent/60 text-accent num">v{VERSION_LABEL}</span>
         <span className="text-muted text-[12px] max-md:hidden">{t('subtitle')}</span>
       </div>
       <div className="grid lg:grid-cols-[1.05fr_1fr] gap-6 my-auto items-center">
@@ -97,7 +97,7 @@ export function MenuScreen() {
         </div>
       </div>
       <footer className="num text-muted text-[11px] mt-6 flex justify-between">
-        <span>{t('title')} {VERSION}</span>
+        <span>{t('title')} {VERSION_LABEL}</span>
         <span>file:// · offline</span>
       </footer>
       <Dialogs />

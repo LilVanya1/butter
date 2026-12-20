@@ -5,7 +5,17 @@ test('move a macro, undo, discard and ship the applied layout', async ({ page })
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(HTML_TEST);
   const id = (key: string) => page.getByTestId(key);
-  for (const key of ['menu-new', 'new-start', 'tab-design', 'floorplan-open']) await id(key).click();
+  await expect(page).toHaveTitle(/Chip Tycoon 0\.1 .*Pre-release/);
+  await expect(page.getByText('v0.1 Pre-release', { exact: true })).toBeVisible();
+  for (const key of ['menu-new', 'new-start', 'tab-design']) await id(key).click();
+  const draftTemp = await id('design-heat').textContent() ?? '';
+  await id('floorplan-open').click();
+  const chip = await id('die-temp').textContent() ?? '';
+  expect(Math.round(Number.parseFloat(chip)) + ' °C').toEqual(draftTemp);
+  await id('map-heat').click();
+  await expect(id('part-ALU')).toContainText(chip);
+  await expect(id('part-REG')).toContainText('°C');
+  await id('map-blocks').click();
   await expect(id('layout-profile')).toHaveCount(0);
   const order = () => id('die-map').locator('[data-macro]').evaluateAll(els => els.map(e => e.getAttribute('data-macro')));
   const base = ['ALU', 'CTRL', 'REG'];
@@ -33,6 +43,9 @@ test('move a macro, undo, discard and ship the applied layout', async ({ page })
   await id('product-' + project.id).locator('button.text-blue').click();
   await page.locator('dialog[open]').getByText('Кристалл', { exact: true }).click();
   expect(await order()).toEqual(swapped);
+  await expect(id('die-temp')).toHaveText(chip);
+  await id('map-heat').click();
+  await expect(id('die-map').locator('text').first()).toBeVisible();
   await expect(id('layout-apply')).toHaveCount(0);
 });
 
@@ -50,9 +63,17 @@ test('English layout editor fits a laptop and exposes profiles after research', 
   await expect(captions.first()).toBeVisible();
   await id('map-labels').uncheck();
   await expect(captions).toHaveCount(0);
+  await id('die-lens').click();
+  await page.locator('[data-macro="CTRL"]').hover();
+  await expect(id('die-glass').locator('use')).toHaveAttribute('transform', /scale\(3\)/);
+  await id('die-lens').click();
+  await expect(id('die-glass')).toHaveCount(0);
   await id('part-CTRL').hover();
   await expect(id('floorplan-dialog')).toContainText('Control');
+  const before = await id('die-temp').textContent() ?? '';
   await id('layout-profile').selectOption('thermal');
+  await expect(id('die-temp')).toHaveText(before);
+  await expect(id('metric-heat')).toContainText('°C');
   await id('map-heat').click();
   await expect(captions).toHaveCount(0);
   await id('map-links').click();

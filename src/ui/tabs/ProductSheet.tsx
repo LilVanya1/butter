@@ -99,7 +99,7 @@ export function ProductSheet({p,list,select,revise}: {revise:(model:Product)=>vo
           onClick={() => change(k)}>{t('pv_'+k)}</button>)}
     </div>
     {tab==='view' && <PackageView p={p} logo={S.company.logo} mark={S.brandName||S.company.name}/>}
-    {die && <Floorplan key={p.id} spec={p.spec} />}
+    {die && <Floorplan key={p.id} point={p} spec={p.spec} />}
     {tab==='compare' && <CompareModels key={p.id} p={p} S={S}/>}
     {tab==='sheet' && <table className="w-full text-right num">
       <thead><tr><th className="text-left"><span data-testid="sheet-mark"><Logo logo={S.company.logo} letter={S.company.name[0]} size={58} mono="currentColor" wide/></span><span hidden ref={markRef}><Logo logo={S.company.logo} letter={S.company.name[0]} size={58} wide/></span></th><th>{p.name}</th></tr></thead>

@@ -30,7 +30,7 @@ export function SiliconDefs({ prefix }: { prefix: string }) {
       <path d="M0 2H30M0 48H30M29 0V52M4 0V12L9 17V32L4 37V52" fill="none" stroke="#ffda91" strokeWidth=".9"/>
       {[0, 1, 2, 3].map(i => <g key={i} transform={`translate(11 ${7+i*10})`}>
         <rect width="14" height="8" fill="#081423" opacity=".66"/>
-        <path d="M1 2H13M1 4H13M1 6H13" stroke="#ffefcb" opacity=".55" strokeWidth=".8"/>
+        <path d="M1 2H13M1 4H13M1 6H13M4 0V8M10 0V8" stroke="#ffefcb" opacity=".55" strokeWidth=".8"/>
       </g>)}
     </pattern>
     <pattern id={prefix + 'array'} patternUnits="userSpaceOnUse" width="40" height="40">
@@ -38,7 +38,10 @@ export function SiliconDefs({ prefix }: { prefix: string }) {
       <path d="M1 0V40M0 1H40M20 3V37M3 20H37" stroke="#ecc589" strokeWidth="1.2"/>
       {[4,22].flatMap(x => [4,22].map(y => <g key={x+'-'+y} transform={`translate(${x} ${y})`}>
         <path d="M0 0H15V15H0Z" fill="#071624" opacity=".5"/>
-        <path d="M2 2V13H13V2M5 2V10H10V2" stroke="#cef3ee" fill="none" opacity=".58"/>
+        <path d="M1 1H14V14H1Z M3 2V12H12V2" stroke="#92cdc1" strokeWidth=".65" fill="none"/>
+        <path d="M5 2V10M7 2V10M9 2V10M11 2V10" stroke="#ccede6" strokeWidth=".7" opacity=".64"/>
+        <path d="M2 4H5M10 8H14M7 10V15" stroke="#ffce88" strokeWidth=".75"/>
+        <circle cx="7" cy="10" r=".9" fill="#ffdb9a"/>
       </g>))}
     </pattern>
     <pattern id={prefix + 'control'} patternUnits="userSpaceOnUse" width="63" height="48">

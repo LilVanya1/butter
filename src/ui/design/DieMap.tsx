@@ -1,3 +1,4 @@
+import { degrees, temperatureColor } from './Thermal';
 import { Frame, SiliconDefs, Surface } from './Silicon';
 import { useId, useRef } from 'react';
 import { t } from '../../i18n/t';
@@ -17,34 +18,42 @@ export function blockTitle(id: string) {
 }
 
 export function blockTone(id: string, value: number, heat: boolean) {
-  if (heat) {
-    const ramp = ['#142950', '#245582', '#398989', '#d2a84d', '#ed792f', '#df3d24', '#a51331'];
-    const level = Math.min(6, Math.max(0, value * 6));
-    const i = Math.floor(level);
-    return `color-mix(in srgb, ${ramp[i]}, ${ramp[Math.min(6,i+1)]} ${100 * (level-i)}%)`;
-  }
+  if (heat) return temperatureColor(value);
   return tones[id.startsWith('ALU') ? 'ALU' : id];
 }
 
-export function DieMap({ model, layout, mode, selected, pick, swap, labels, hover, highlight }: {
+export function DieMap({ lens, relative, temperature, model, layout, mode, selected, pick, swap, labels, hover, highlight }: {
+  lens: boolean; relative: (id: string) => number;
+  temperature: (id: string) => number;
   model: DieModel; layout: Layout; mode: MapMode; selected: string;
   labels: boolean; hover: string; highlight: (id: string) => void;
   pick: (id: string) => void; swap?: (a: string, b: string) => void;
 }) {
   const prefix = useId();
+  const glass = useRef<SVGGElement>(null);
+  const detail = useRef<SVGUseElement>(null);
   const drag = useRef('');
   const scale = Math.min(404 / layout.width, 384 / layout.height);
   const w = layout.width * scale, h = layout.height * scale;
   const boxes = layout.blocks.map(b => ({
     id: b.id, x: b.x * scale, y: b.y * scale, width: b.width * scale, height: b.height * scale,
     cx: (b.x + b.width / 2) * scale, cy: (b.y + b.height / 2) * scale,
-    heat: layout.metrics.hotspots.get(b.id)!,
+    temp: temperature(b.id),
   }));
   const edges = model.links.filter(l => !selected || l.from === selected || l.to === selected);
   const linked = new Set(edges.flatMap(l => [l.from, l.to]));
   return (
     <svg viewBox="0 0 440 420" className="w-full h-full touch-none select-none" data-testid="die-map"
       aria-label={t('fp_title')} role="group"
+      onPointerMove={e => {
+        if (!glass.current || !detail.current) return;
+        const matrix = e.currentTarget.getScreenCTM();
+        if (!matrix) return;
+        const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(matrix.inverse());
+        glass.current.setAttribute('transform', `translate(${p.x} ${p.y})`);
+        detail.current.setAttribute('transform', `scale(3) translate(${-p.x} ${-p.y})`);
+      }}
+      onPointerLeave={() => glass.current?.setAttribute('transform', 'translate(-500 -500)')}
       onPointerCancel={() => { drag.current = ''; }}
       onPointerUp={e => {
         const from = drag.current;
@@ -56,17 +65,19 @@ export function DieMap({ model, layout, mode, selected, pick, swap, labels, hove
         else pick(to);
       }}>
       <SiliconDefs prefix={prefix} />
+      <g id={prefix + 'die'}>
       <g transform={`translate(${(440 - w) / 2} ${(420 - h) / 2})`}>
         <Frame prefix={prefix} w={w} h={h} />
         {boxes.map(b => {
           const active = selected === b.id;
-          const color = blockTone(b.id, b.heat / layout.metrics.heat, mode === 'heat');
-          const label = mode === 'heat' ? b.heat.toFixed(2) : b.id;
-          const width = 13 + 8.5 * label.length;
-          const title = b.id + ' · ' + blockTitle(b.id);
+          const color = blockTone(b.id, relative(b.id), mode === 'heat');
+          const label = mode === 'heat' ? b.temp.toFixed(b.width >= 52 ? 1 : 0) + '°' : b.id;
+          const width = mode === 'heat' ? 8 + label.length * 7.5 : 13 + 8.5 * label.length;
+          const title = b.id + ' · ' + blockTitle(b.id) + ' · ≈ ' + degrees(b.temp);
           return <g key={b.id} data-macro={b.id} role="button" aria-label={title} aria-pressed={active}
             className="cursor-pointer outline-none group" tabIndex={0}
             opacity={mode === 'links' && selected && !linked.has(b.id) ? 0.4 : 1}
+            onFocus={() => highlight(b.id)} onBlur={() => highlight('')}
             onPointerEnter={() => highlight(b.id)} onPointerLeave={() => highlight('')}
             onPointerDown={e => { if (e.button === 0) drag.current = b.id; }}
             onKeyDown={e => {
@@ -75,11 +86,14 @@ export function DieMap({ model, layout, mode, selected, pick, swap, labels, hove
             <title>{title}</title>
             <rect x={b.x} y={b.y} width={b.width} height={b.height} fill={color} stroke="#09131c" strokeWidth="1.5" />
             {mode === 'heat' && <rect x={b.x} y={b.y} width={b.width} height={b.height} fill={`url(#${prefix}heat)`}/>}
-            {mode !== 'heat' && <g opacity={mode === 'links' ? .22 : 1} transform={`translate(${b.x} ${b.y})`}><Surface prefix={prefix} id={b.id} w={b.width} h={b.height}/></g>}
+            <g opacity={mode === 'links' ? .22 : mode === 'heat' ? .14 : 1} transform={`translate(${b.x} ${b.y})`}><Surface prefix={prefix} id={b.id} w={b.width} h={b.height}/></g>
             {mode === 'links' && <rect x={b.x} y={b.y} width={b.width} height={b.height} fill="#071624" opacity=".6"/>}
             <rect x={b.x + 2} y={b.y + 2} width={Math.max(0, b.width - 4)} height={Math.max(0, b.height - 4)}
               fill="none" stroke={active ? '#fff' : hover === b.id ? '#61ffda' : 'transparent'} strokeWidth={3}
               className="group-hover:stroke-white group-focus-visible:stroke-white" />
+            {mode === 'heat' && labels && b.height > 64 && b.width > 44 &&
+              <text pointerEvents="none" x={b.cx} y={b.cy-18} textAnchor="middle" fill="white" paintOrder="stroke"
+                stroke="#101822" strokeWidth="2" fontSize="12" fontWeight="600">{b.id}</text>}
             {labels && mode !== 'links' && b.width > width + 3 && b.height > 25 &&
               <g pointerEvents="none">
                 <rect x={b.cx-width/2} y={b.cy-11} width={width} height="22" rx="2" fill={active ? '#f8fafc' : '#07101cef'}/>
@@ -101,6 +115,16 @@ export function DieMap({ model, layout, mode, selected, pick, swap, labels, hove
           x={b.cx} y={b.y + 14} textAnchor="middle" pointerEvents="none" paintOrder="stroke"
           fill="white" stroke="#162335" strokeWidth="3" fontSize="13" fontWeight="bold">{b.id}</text>)}
       </g>
+      </g>
+      {lens && <g ref={glass} transform="translate(-500 -500)" pointerEvents="none" aria-hidden="true" data-testid="die-glass">
+        <clipPath id={prefix + 'clip'}><circle r="72"/></clipPath>
+        <circle r="74" fill="#080f18" stroke="#05080d" strokeWidth="5"/>
+        <g clipPath={`url(#${prefix}clip)`}>
+          <use ref={detail} href={'#' + prefix + 'die'}/>
+        </g>
+        <circle r="73" fill="none" stroke="#a1c8cc" strokeWidth="2"/>
+        <path d="M-73 0h12M73 0h-12M0 -73v12M0 73v-12" stroke="white" strokeWidth="2"/>
+      </g>}
     </svg>
   );
 }
