@@ -40,7 +40,7 @@ export function quoteExpansion(S: GameState, count: number) {
     upkeep30: lineOpexNode(node, gameYf(S)) * fxMul(S, 'lineOpex') * n * 30,
     // Guard UI resubmissions without changing the historical command syntax.
     revision: [S.day, node.id, S.fab.lines, S.foundry?.leasedOutLines ?? 0, current, n].join('/'),
-  };
+  } as const;
 }
 
 /** Planning only. Until lots are persisted, treat the selected lines as one representative room. */
@@ -59,5 +59,5 @@ export function compareGeneration(S: GameState, count: number) {
     newRoom: { cost: total, days: 360 },
     offline: count * WAFERS_PER_LINE_MONTH,
     breakEven30: (total - cost) * 30 / days,
-  };
+  } as const;
 }

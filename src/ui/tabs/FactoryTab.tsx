@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { fmtDate } from '../display';
 import { FoundryOrder } from './FoundryOrder';
+import { FabExpansion } from './FabExpansion';
 import { t } from '../../i18n/t';
 import {
   BIZ_MODEL_FROM, quoteSale, quoteSpinoff, capacity, gameYf, effectiveFoundryLines, fmtMoney, fmtNum, fmtPct,
-  initFoundry, isFoundryShortage, lineCost, lineOpex, waferSize,
+  initFoundry, isFoundryShortage, lineOpex, waferSize,
 } from '../../sim';
 import type { BizModel } from '../../types/platform';
-import { Bar, Card, Kpi, Kpis, Tip } from '../chrome/Kit';
+import { Bar, Card, Kpi, Tip } from '../chrome/Kit';
 import { Icon } from '../chrome/Icons';
 import { dispatch } from '../game/engine';
 import { ask, fail, pushToast, useShell } from '../game/store';
@@ -16,8 +17,6 @@ export function FactoryTab() {
   const { sh, bump } = useShell();
   const S = sh.S!;
   const fd = initFoundry(S);
-  const lc = lineCost(S);
-  const [add, setAdd] = useState(2);
   const [sell, setSell] = useState(1);
   const [lease, setLease] = useState(fd.leasedOutLines || 0);
   const isFabless = fd.bizModel === 'fabless';
@@ -109,9 +108,9 @@ export function FactoryTab() {
       </Card>
 
       <Card title={t('waferFab')}>
-        <Kpis min={170}>
+        <div className="grid grid-cols-3 xl:grid-cols-6 gap-2">
           <Kpi label={t('prodLines')} value={+effLines.toFixed(2)} />
-          <Kpi label={t('monthlyCap')} value={fmtNum(capacity(S)) + ' ' + t('wafersMo')} />
+          <Kpi label={t('fabWafers')} value={fmtNum(capacity(S))} />
           <Kpi label={t('waferSize')} value={waferSize(S) + ' mm'} tip={t('waferNote')} />
           <Kpi label={t('dailyOpex')} value={fmtMoney(isFabless ? 0 : S.fab.lines * lineOpex(S))} />
           <Kpi
@@ -120,23 +119,16 @@ export function FactoryTab() {
             sub={<Bar frac={(S.fab.used || 0) / Math.max(1, effLines)} tone="green" />}
           />
           <Kpi label={t('inventoryValue')} value={fmtMoney(S.inventoryValue || 0)} />
-        </Kpis>
-        <div className="grid md:grid-cols-2 gap-2 mt-2">
-        <div className="rounded-[10px] border border-line bg-bg2 px-3 py-2 flex gap-2 items-center flex-wrap">
-          <b className="text-[13px] w-full">{t('expand')}</b>
-          <span className="text-muted">{t('newLines')}</span>
-          <input type="number" aria-label={t('expand')} min={1} className="field w-16" value={add} onChange={(e) => setAdd(+e.target.value)} />{' '}
-          <span className="text-muted">{t('costLbl')}: {fmtMoney(lc * Math.max(0, add | 0))}</span>{' '}
-          <button className="btn primary ml-auto" onClick={() => fail(sh, dispatch(S, { t: 'expand', n: add }), bump)}>{t('expand')}</button>
         </div>
-        <div className="rounded-[10px] border border-line bg-bg2 px-3 py-2 flex gap-2 items-center flex-wrap">
-          <b className="text-[13px] w-full">{t('sellLines')}</b>
-          <span className="text-muted">{t('newLines')}</span>
+        <FabExpansion />
+        {!isFabless && <div className="border-t border-line mt-2 px-3 pt-2 flex gap-2 items-center flex-wrap text-xs">
+          <b className="text-[13px] mr-auto">{t('sellLines')}</b>
+          <span className="text-muted">{t('fabLines')}</span>
           <input type="number" aria-label={t('sellLines')} min={1} max={Math.max(1, S.fab.lines)} className="field w-16" value={sell} onChange={(e) => setSell(+e.target.value)} />{' '}
           <span className="text-muted">{t('recoup')}: {fmtMoney(sale.proceeds)}</span>{' '}
           <button
             type="button"
-            className="btn ml-auto"
+            className="btn"
             data-testid="btn-sell-lines"
             disabled={!sale.n}
             onClick={() => fail(sh, dispatch(S, { t: 'sell', n: sell }), bump)}
@@ -152,8 +144,7 @@ export function FactoryTab() {
               </button>
             </div>
           )}
-        </div>
-        </div>
+        </div>}
       </Card>
 
       <Card title={t('ipTitle')}>
