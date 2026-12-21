@@ -69,9 +69,9 @@ export function serialize(S: GameState): string {
   Object.keys(S).forEach((k) => {
     if (k[0] !== '_') copy[k] = (S as unknown as Record<string, unknown>)[k];
   });
-  return JSON.stringify({ app: 'chip-tycoon', version: VERSION, format: SAVE_FORMAT, saved: Date.now(), state: copy }, (_k, v) => {
-    return (typeof v === 'number' && !Number.isInteger(v) && Number.isFinite(v)) ? +v.toPrecision(6) : v;
-  });
+  // Keep the exact IEEE-754 value. Rounding cash to six significant digits on
+  // reload can change whether an order clears and diverge from command replay.
+  return JSON.stringify({ app: 'chip-tycoon', version: VERSION, format: SAVE_FORMAT, saved: Date.now(), state: copy });
 }
 
 export function deserialize(json: string | { app?: string; format?: number; version?: string; state?: GameState }): GameState {

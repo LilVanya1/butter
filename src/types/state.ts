@@ -324,6 +324,8 @@ export interface GameState {
 }
 
 export interface GameSetup {
+  /** Absent in pre-0.1 economies. Preserve their order and allocation rules on replay. */
+  economy?: 2;
   dynamicMarket?: boolean;
   seed: number;
   difficulty: DifficultyId;
