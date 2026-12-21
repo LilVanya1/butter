@@ -1,16 +1,14 @@
-// 0.0.3b batch balance runner: seeds × difficulties × bot strategies → markdown + CSV (tests/balance-report.md / .csv).
-//   npm run balance                      20 seeds, easy/normal/hard, strong/oracle/rusher/follower/novice/naive
+// Full balance reports go to tests/, filtered runs to reports/.
+//   npm run balance                      20 seeds, easy/normal/hard, bot/fabless_pro/oracle/rusher/follower/novice/naive
 //   npm run balance -- --seeds 5 --modes bot,naive --diffs normal
-// Workers run in parallel child processes (--jobs, default 4); each game is fully deterministic.
+// Workers run in parallel child processes (--jobs, default 6); each game is fully deterministic.
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { runBalance } from './balance-runner.ts';
 import * as CT from '../src/sim/index.ts';
 import { SEGMENTS, segShare } from '../src/data/segments.ts';
 import { makeBot, type BotMode } from './bot.ts';
 
-const arg = (k: string, d: string) => { const i = process.argv.indexOf('--' + k); return i >= 0 ? process.argv[i + 1] : d; };
 const DECADES: [number, number][] = [[1971, 1980], [1980, 1990], [1990, 2000], [2000, 2010], [2010, 2020], [2020, 2031]];
 
 function game(diff: string, seed: number, mode: BotMode) {
@@ -47,51 +45,24 @@ function game(diff: string, seed: number, mode: BotMode) {
       ly = y;
     }
   }
-    const go = S.gameOver || {};
+  const go = S.gameOver || {};
   const cs = S.contracts || { clients: {}, history: [], active: [] };
   const wonContracts = Object.values(cs.clients || {}).reduce((sum: number, cl: any) => sum + (cl.won || 0), 0);
   return {
-    diff, seed, mode, reason: go.reason || 'running', score: Math.round(go.score || 0), endYear: +CT.yearFrac(S.day).toFixed(2),
+    diff, seed, mode, reason: go.reason || 'running', score: Math.round(go.score), endYear: +CT.yearFrac(S.day).toFixed(2),
     share9098: eraN ? era / eraN : 0, share1325: era2N ? era2 / era2N : 0, wonIbn, wonContracts,
     rdPct: dec.map((d) => (d.rev > 0 ? d.rd / d.rev : null)), resPct: dec.map((d) => (d.rev > 0 ? d.res / d.rev : null)), staffAt, done, ms: Date.now() - t0, minCash,
   };
 }
 
-type Res = ReturnType<typeof game>;
-
-if (process.argv.includes('--worker')) {
-  const [diff, mode, seeds] = [arg('diff', 'normal'), arg('mode', 'bot') as BotMode, arg('seedlist', '1').split(',').map(Number)];
-  for (const s of seeds) process.stdout.write(JSON.stringify(game(diff, s, mode)) + '\n');
-  process.exit(0);
-}
-
-const nSeeds = +arg('seeds', '20');
-const diffs = arg('diffs', 'easy,normal,hard').split(',');
-const modes = arg('modes', 'bot,fabless_pro,oracle,rusher,follower,novice,naive').split(',');
-const jobs = +arg('jobs', '6');
-const seeds = Array.from({ length: nSeeds }, (_, i) => 1000 + i * 7919);
-const tasks: { diff: string; mode: string; seeds: number[] }[] = [];
-for (const d of diffs) for (const m of modes) for (let i = 0; i < seeds.length; i += 5) tasks.push({ diff: d, mode: m, seeds: seeds.slice(i, i + 5) });
-const results: Res[] = [];
-const self = fileURLToPath(import.meta.url);
-const t0 = Date.now();
-
-function runTask(tk: (typeof tasks)[number]): Promise<void> {
-  return new Promise((res, rej) => {
-    const p = spawn(process.execPath, [...process.execArgv, self, '--worker', '--diff', tk.diff, '--mode', tk.mode, '--seedlist', tk.seeds.join(',')], { stdio: ['ignore', 'pipe', 'inherit'] });
-    let buf = '';
-    p.stdout.on('data', (d) => { buf += d; });
-    p.on('exit', (c) => { if (c) return rej(new Error('worker ' + c)); buf.trim().split('\n').forEach((l) => l && results.push(JSON.parse(l))); process.stderr.write('.'); res(); });
-  });
-}
-
-(async () => {
-  const q = tasks.slice();
-  await Promise.all(Array.from({ length: jobs }, async () => { while (q.length) await runTask(q.shift()!); }));
+const started = Date.now();
+const batch = await runBalance(import.meta.url, 'mode', (diff, seed, mode) => game(diff, seed, mode as BotMode));
+if (batch) {
+  const { nSeeds, diffs, choices: modes, results, base, complete } = batch;
   const med = (a: number[]) => { const s = a.slice().sort((x, y) => x - y); return s.length ? (s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : 0; };
   const pc = (x: number) => (x * 100).toFixed(0) + '%';
   const lines: string[] = [];
-  lines.push(`# Balance report (${nSeeds} seeds, ${((Date.now() - t0) / 1000).toFixed(0)} s)`, '');
+  lines.push(`# Balance report (${nSeeds} seeds, ${((Date.now() - started) / 1000).toFixed(0)} s)`, '');
   lines.push('| difficulty | strategy | survive 2030 | bankrupt (median year) | median score | share 1990–98 | share 2013–25 | R&D (research + design) % revenue by decade (70s/80s/90s/00s/10s/20s) | research only % revenue | staff 1990/2000/2020 | ms/game |');
   lines.push('|---|---|---|---|---|---|---|---|---|---|---|');
   const csv = ['diff,mode,seed,reason,score,endYear,share9098,share1325,' + DECADES.map(([a]) => 'rd' + a).join(',') + ',ms'];
@@ -122,6 +93,8 @@ function runTask(tk: (typeof tasks)[number]): Promise<void> {
     }
     lines.push('', `Timeline (strong, normal): ${ok}/${tot} techs (${pc(ok / Math.max(1, tot))}) ready in [H − 0.5, max(ship, H + 1.5) + 0.5]; ${far} more than 3 years off.`);
     if (bad.length) lines.push('', 'Outside the window: ' + bad.join('; '));
+  }
+  if (complete) {
     const ibnWins = strong.filter((r) => r.wonIbn).length;
     const medContracts = med(strong.map((r) => r.wonContracts));
     const noviceSurv = diffs.map((df) => `${df}:${results.filter((r) => r.diff === df && r.mode === 'novice' && r.reason === 'end').length}/${nSeeds}`).join(', ');
@@ -144,7 +117,7 @@ function runTask(tk: (typeof tasks)[number]): Promise<void> {
   }
   const out = lines.join('\n');
   console.log('\n' + out);
-  const base = fileURLToPath(new URL('./balance-report', import.meta.url));
+  console.log('Report:', base + '.md');
   writeFileSync(base + '.md', out + '\n');
   writeFileSync(base + '.csv', csv.join('\n') + '\n');
-})();
+}

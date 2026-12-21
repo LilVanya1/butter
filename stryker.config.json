@@ -10,7 +10,12 @@
     "src/sim/market/shares.ts",
     "src/sim/economy/spend.ts"
   ],
-  "ignorePatterns": ["dist", "dist-e2e", "coverage", "tests/deep/out", "ChipTycoon.html", "0.0.5b-ui", "screenshots"],
+  "ignorePatterns": [
+    "dist", "dist-e2e", "coverage", "tests/deep/out", "ChipTycoon.html",
+    "/tmp", "/test-results", "/playwright-report", "tests/e2e/**/*.png",
+    "/game", "0.0.5b-ui", "screenshots", ".cursor"
+  ],
+  "cleanTempDir": "always",
   "reporters": ["clear-text", "progress", "json", "html"],
   "jsonReporter": { "fileName": "reports/mutation/mutation.json" },
   "htmlReporter": { "fileName": "reports/mutation/index.html" },
