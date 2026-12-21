@@ -56,7 +56,7 @@ describe('golden traces: contracts, production, allocation', () => {
   });
   it('1979 IDM with contracts: 18 months with the strong bot', () => {
     const S = load('save-0.0.5b-lines-1985.json');
-    const bot = makeBot(S, 'bot');
+    const bot = makeBot(S, 'bot', 'historical');
     expect(play(S, 18, () => bot())).toMatchSnapshot();
   });
   it('1979: pinned contract lines, a price war and a discontinued chip', () => {
@@ -77,7 +77,7 @@ describe('golden traces: contracts, production, allocation', () => {
   });
   it('2006 hard: late-era tenders, bids and allocation', () => {
     const S = load('save-0.0.2b-hard-2006.json');
-    const bot = makeBot(S, 'bot');
+    const bot = makeBot(S, 'bot', 'historical');
     expect(bids(S)).toMatchSnapshot();
     expect(play(S, 12, () => bot())).toMatchSnapshot();
     expect(bids(S)).toMatchSnapshot();

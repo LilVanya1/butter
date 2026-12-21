@@ -12,11 +12,13 @@ import type { Command } from '../src/types/commands.ts';
 import type { Tender, TenderReq } from '../src/types/contracts.ts';
 import type { CoolingId } from '../src/types/platform.ts';
 
+declare const process: { env: { BOT_GAP?: string; BOT_INV?: string } };
+
 export type BotMode = 'bot' | 'fabless_pro' | 'oracle' | 'rusher' | 'follower' | 'naive' | 'novice' | 'default' | 'passive';
 export type ProductKind = 'flag' | 'budget' | 'laptop' | 'server' | 'mobile';
 const C = CT as any;
 
-export function makeBot(S: GameState, mode: BotMode): () => void {
+export function makeBot(S: GameState, mode: BotMode, policy: 'current' | 'historical' = 'current'): () => void {
   const s = S as any;
   let lastDesign = -9999, lastExpand = -9999, lastShed = -9999, nvFlip = 0, lastCore = -9999, flip = 0;
   const D = (cmd: Command) => C.dispatch(S, cmd);
@@ -181,7 +183,7 @@ export function makeBot(S: GameState, mode: BotMode): () => void {
 
   const lead = mode === 'rusher' ? 1 : mode === 'oracle' ? 0.3 : mode === 'follower' ? -0.25 : mode === 'naive' ? 99 : 0;
   function researchCands(minCash: (cost: number) => number) {
-    const out: [string, string, number][] = [];
+    const out: [(typeof TECH_CATS)[number], string, number][] = [];
     const yf = CT.yearFrac(S.day);
     for (const cat of TECH_CATS) for (const it of TECH_LISTS[cat]) {
       if (it.id === 'SOI' || it.id === 'deeppipe') continue;
@@ -200,7 +202,7 @@ export function makeBot(S: GameState, mode: BotMode): () => void {
       const wantSdk = c.cash > 25e6 ? Math.round(C.labRef() * 0.6) : 0;
       if (Math.abs((s.platform.sdkBudget || 0) - wantSdk) > 50_000) D({ t: 'sdkBudget', v: wantSdk });
       const defSock = s.platform.sockets?.find((sk: any) => sk.id === s.platform.defaultSocketId);
-      if (defSock && !defSock.hasChipset && yfNow >= 1988 && c.cash > CT.chipsetCost(S) * 4) D({ t: 'buildChipset', sid: defSock.id });
+      if (policy === 'current' && defSock && !defSock.hasChipset && yfNow >= 1988 && c.cash > CT.chipsetCost(yfNow) * 4) D({ t: 'buildChipset', sid: defSock.id });
       const banUntil = s.reg?.rebatesRestrictedUntil || 0;
       if (!s.platform.coopMdf && yfNow >= 1992 && S.day >= banUntil && c.cash > 80e6) D({ t: 'coopMdf', on: true });
       if (s.platform.secWaveFired && c.cash > 20e6) {
@@ -210,9 +212,10 @@ export function makeBot(S: GameState, mode: BotMode): () => void {
     }
     if (mode === 'fabless_pro') {
       if (yfNow >= 2002 && s.fab.lines > 0 && c.cash > 20e6) {
-        D({ t: 'sellAllFabs' });
-        D({ t: 'foundryPartner', partner: 'tsmc_like' });
-        D({ t: 'orderFoundry', n: Math.max(24, Math.round((s.fab.used || 12) * 1.6)) });
+        const used = S.fab.used ?? 0;
+        if (!D({ t: 'sellAllFabs' }).ok) return;
+        if (policy === 'historical') D({ t: 'foundryPartner', partner: 'tsmc_like' });
+        D({ t: 'orderFoundry', n: policy === 'historical' ? 24 : Math.max(24, Math.round(used * 1.6)) });
       }
       if (s.foundry?.bizModel === 'fabless') {
         const eff = CT.effectiveFoundryLines(S, yfNow);
