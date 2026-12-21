@@ -84,7 +84,7 @@ function apply(S: GameState, c: Command): CmdResult {
     case 'resume': resume(S, c.pid); return { ok: true };
     case 'delete': return deleteProduct(S, c.pid);
     case 'campaign': return startCampaign(S, c.id);
-    case 'expand': return expandFab(S, c.n);
+    case 'expand': return expandFab(S, c.n, c.revision);
     case 'sell': return sellFab(S, c.n);
     case 'loan': return takeLoan(S, c.v);
     case 'repay': return repayLoan(S, c.v);

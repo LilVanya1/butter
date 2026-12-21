@@ -6,12 +6,14 @@ import { news } from '../tick/news';
 
 import { BIZ_MODEL_FROM, initFoundry, partnerForSale, quoteFoundry } from '../foundry/actions';
 import { gameYf } from '../calendar';
+import { quoteExpansion } from './estimate';
 
-export function expandFab(S: GameState, n: number): { ok: boolean; reason?: string } {
+export function expandFab(S: GameState, n: number, revision?: string): { ok: boolean; reason?: string } {
   if (S.setup?.economy !== 2) n = n | 0;
   if (!Number.isSafeInteger(n)) return { ok: false, reason: 'limit' };
   if (n <= 0) return { ok: false };
-  const c = lineCost(S) * n;
+  const { total: c, revision: latest } = quoteExpansion(S, n);
+  if (revision !== undefined && latest !== revision) return { ok: false, reason: 'fabQuote' };
   if (S.company.cash < c) return { ok: false, reason: 'cash' };
   spend(S, 'expansion', c);
   S.fab.lines += n;

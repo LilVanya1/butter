@@ -26,7 +26,7 @@ export type Command =
   | { t: 'resume'; pid: number }
   | { t: 'delete'; pid: number }
   | { t: 'campaign'; id: string }
-  | { t: 'expand'; n: number }
+  | { t: 'expand'; n: number; revision?: string }
   | { t: 'sell'; n: number }
   | { t: 'loan'; v: number }
   | { t: 'repay'; v: number }
