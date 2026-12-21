@@ -204,10 +204,12 @@ export interface LineEcon { kind: 'retail' | 'contract'; id: number; lines: numb
 
 /** What the allocator sees right now, per retail chip and per contract (for tooltips). */
 export function lineEconomics(S: GameState): { retail: Record<number, LineEcon>; contract: Record<number, LineEcon> } {
-  const pool = Math.max(0, Math.floor(effectiveFoundryLines(S)));
+  const available = effectiveFoundryLines(S);
+  const pool = S.setup?.economy === 2 ? available : Math.floor(available);
   const pinOf = (p: Product) => (p.lines || 0) + (S.contracts?.active || []).reduce((a, c) => a + (c.status === 'active' && c.productId === p.id ? c.lines || 0 : 0), 0);
   const pinned = S.products.filter(open).reduce((a, p) => a + pinOf(p), 0);
-  const plans = planAuto(S, Math.max(0, pool - pinned), pinOf);
+  const scale = S.setup?.economy === 2 && pinned > pool ? pool / pinned : 1;
+  const plans = planAuto(S, Math.max(0, pool - pinned), p => pinOf(p) * scale);
   const out = { retail: {} as Record<number, LineEcon>, contract: {} as Record<number, LineEcon> };
   for (const pl of plans) for (const s of pl.slices) {
     const e: LineEcon = { kind: s.kind, id: s.id, lines: s.lines, perMonth: pl.perLine * s.base * 30, why: s.why };

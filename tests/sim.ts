@@ -29,9 +29,9 @@ function check(name: string, ok: boolean, info = '') {
 }
 
 type Diff = 'easy' | 'normal' | 'hard';
-function play(difficulty: Diff, seed: number, mode: BotMode, untilYear = 9999, hook?: (S: GameState) => void) {
-  const S = CT.newGame({ difficulty, seed, histRivals: true, name: 'TestCo', founder: 'Bot' } as any);
-  const act = makeBot(S, mode);
+function play(difficulty: Diff, seed: number, mode: BotMode, untilYear = 9999, hook?: (S: GameState) => void, economy: 1 | 2 = 2) {
+  const S = CT.newGame({ difficulty, seed, histRivals: true, name: 'TestCo', founder: 'Bot', economy });
+  const act = makeBot(S, mode, economy === 1 ? 'historical' : 'current');
   const era = { n: 0, all: 0, emb: 0 };
   let ly = 0;
   while (!S.gameOver && CT.gameYear(S) < untilYear) {
@@ -226,14 +226,20 @@ console.log('Achievements (0.0.4b, humor removed)');
 //       hard 5,775,711 (+0.1 %), naive 1315. Then the allocator runs contracts less than a day ahead as overdue and serves the
 //       most overdue first (chaos fuzz s22): easy 7,869,907 (+5), hard 5,775,703 (−8), normal and naive unchanged.
 console.log('Full games to 2030 (expected 0.0.4b audit calibrated scores)');
-const games: [Diff, number, BotMode, string, number][] = quick
-  ? [['normal', 12345, 'bot', 'end', 6020009]]
-  : [['normal', 12345, 'bot', 'end', 6020009], ['easy', 7, 'bot', 'end', 7869907], ['hard', 2026, 'bot', 'end', 5775703], ['normal', 7, 'naive', 'bankrupt', 1315]];
+// Keep both baselines. Economy 2 prices chipsets and ranks demand by the return on a line.
+const games: [Diff, number, BotMode, string, number, number][] = [
+  ['normal', 12345, 'bot', 'end', 6020009, 6768313],
+  ['easy', 7, 'bot', 'end', 7869907, 8239195],
+  ['hard', 2026, 'bot', 'end', 5775703, 6068776],
+  ['normal', 7, 'naive', 'bankrupt', 1315, 1315],
+];
 let normalGame: GameState | null = null;
-for (const [d, seed, mode, reason, score] of games) {
+for (const [d, seed, mode, reason, score, currentScore] of quick ? games.slice(0, 1) : games) {
+  const historical = play(d, seed, mode, 9999, undefined, 1).S;
+  check(`historical ${d} seed ${seed} ${mode}: ${reason}, score ${score}`, historical.gameOver?.reason === reason && sc(historical) === score, `got ${historical.gameOver?.reason} ${sc(historical)}`);
   const r = play(d, seed, mode);
   const go = (r.S as any).gameOver || {};
-  check(`${d} seed ${seed} ${mode}: ${reason}, score ${score}`, go.reason === reason && sc(r.S) === score, `got ${go.reason} ${sc(r.S)}`);
+  check(`current ${d} seed ${seed} ${mode}: ${reason}, score ${currentScore}`, go.reason === reason && sc(r.S) === currentScore, `got ${go.reason} ${sc(r.S)}`);
   if (d === 'normal' && mode === 'bot') {
     normalGame = r.S;
     check('Normal bot share 1990–98 within 50–80%', r.share9098 > 0.5 && r.share9098 < 0.8, pct(r.share9098));
