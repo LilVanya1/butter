@@ -26,6 +26,7 @@ dispatch(s, { t: 'orderFoundry', n: 0 });
 console.log('zero quota: internal wafers / effective lines', capacity(s), effectiveFoundryLines(s));
 
 const base = deserialize(readFileSync(new URL('./fixtures/save-0.0.5b-lines-1985.json', import.meta.url), 'utf8'));
+base.setup = s.setup; // exercise current allocation with the fixture's product data
 const product = base.products.find(p => p.status === 'sale');
 if (!product) throw new Error('Expected a product on sale');
 base.products = [product];

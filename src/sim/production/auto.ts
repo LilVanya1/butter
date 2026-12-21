@@ -7,7 +7,7 @@
 import { WAFERS_PER_LINE_MONTH } from '../../data/economy';
 import type { ActiveContract } from '../../types/contracts';
 import type { GameState, Product } from '../../types/state';
-import { effectiveFoundryLines } from '../foundry/actions';
+import { effectiveFoundryLines, fablessWaferMult } from '../foundry/actions';
 import { royaltyRate } from '../research/actions';
 import { AHEAD_SLACK_DAYS, contractAheadDays, perLineGood } from './alloc';
 export { contractAheadDays };
@@ -82,8 +82,12 @@ function applyStock(p: Product, raw: Raw[]): Slice[] {
 export function chipSlices(S: GameState, p: Product): Slice[] {
   const rl = royaltyRate(S) + (S.x86?.licensed && S.x86.royalty ? S.x86.royalty : 0);
   const out: Raw[] = [];
+  const good = p.dpw * p.yield;
+  const premiumPerDie = S.setup?.economy === 2 && S.foundry?.bizModel === 'fabless' && good > 0
+    ? p.waferCost * (fablessWaferMult(S, p) - 1) / good : 0;
+  const cost = p.unitCost + premiumPerDie;
   if (p.status === 'sale') {
-    const m = p.price * (1 - rl) - p.unitCost;
+    const m = p.price * (1 - rl) - cost;
     const d = Math.max(0, p.avgSales);
     // shelf presence: a chip that sells out for ~4 months is dropped by the market, so a profitable chip keeps a floor of its demand
     const floor = m > 0 ? d * TUNE.floor : 0;
@@ -100,7 +104,8 @@ export function chipSlices(S: GameState, p: Product): Slice[] {
     const price = c.kind === 'cost_plus' ? p.unitCost * (1 + (c.costPlusMargin || 0.25)) : c.unitPrice;
     // premium: avoided breach fee + reputation, and no sales-organisation overhead on direct deals
     const premium = price * (TUNE.penalty * (c.strictSla ? 1.5 : 1) + TUNE.rep + OVERHEAD_SHARE * DIRECT_OVERHEAD_EXEMPT);
-    out.push({ kind: 'contract', id: c.id, units: need, margin: price * (1 - rl) - p.unitCost + premium, base: price * (1 - rl) - p.unitCost, must: prio > 0, prio, lines: 0, why: 'profit', backlog: rem, leftDays: left, quota, ahead: urgency(S, c) });
+    const base = price * (1 - rl) - cost;
+    out.push({ kind: 'contract', id: c.id, units: need, margin: base + premium, base, must: prio > 0, prio, lines: 0, why: 'profit', backlog: rem, leftDays: left, quota, ahead: urgency(S, c) });
   }
   return applyStock(p, out);
 }
@@ -126,51 +131,54 @@ export function planAuto(S: GameState, free: number, pinnedLines: (p: Product) =
     cursor.set(pl.p.id, units);
   }
   const eligible = (pl: ChipPlan) => pl.p.lines === 0 && pl.perLine > 0;
-  const marginAt = (pl: ChipPlan) => {
-    let cum = 0;
-    const cur = (cursor.get(pl.p.id) || 0);
-    for (const s of pl.slices) {
-      cum += s.units;
-      if (cur < cum - 1e-9) return (s.prio || 0) * 1e12 + rank(s);
-    }
-    return 0;
-  };
+  const current = S.setup?.economy === 2;
   let left = Math.max(0, free);
-  // Nightly chaos s138245: two contracts both < 1 day ahead (prio 2); the more overdue one took all 4 free auto lines,
-  // and the other (0.9 days ahead) slipped behind schedule with 0 lines. Give every chip whose next slice is a prio-2
-  // contract one step first (most overdue first), then water-fill as before.
-  const nextSlice = (pl: ChipPlan): Slice | undefined => {
-    let cum = 0;
-    const cur = (cursor.get(pl.p.id) || 0);
-    for (const s of pl.slices) {
-      cum += s.units;
-      if (cur < cum - 1e-9) return s;
+  const next = (pl: ChipPlan) => {
+    let remaining = -(cursor.get(pl.p.id) || 0);
+    for (const slice of pl.slices) {
+      remaining += slice.units;
+      if (remaining > 1e-9) return { slice, remaining };
     }
-    return undefined;
   };
-  const behind = plans.filter((pl) => eligible(pl) && (nextSlice(pl)?.prio || 0) >= 2)
-    .sort((a, b) => rank(nextSlice(b)!) - rank(nextSlice(a)!));
+  function assign(pl: ChipPlan, amount: number) {
+    pl.auto += amount;
+    cursor.set(pl.p.id, (cursor.get(pl.p.id) || 0) + amount * pl.perLine);
+    left -= amount;
+  }
+
+  // Give each overdue chip a chance before filling the most urgent backlog.
+  const behind = plans.filter(pl => eligible(pl) && next(pl)?.slice.prio === 2)
+    .sort((a, b) => rank(next(b)!.slice) - rank(next(a)!.slice));
   for (const pl of behind) {
     if (left <= 1e-9) break;
-    if ((nextSlice(pl)?.prio || 0) < 2) continue;
-    const st = Math.min(STEP, left);
-    pl.auto += st;
-    cursor.set(pl.p.id, (cursor.get(pl.p.id) || 0) + st * pl.perLine);
-    left -= st;
+    assign(pl, Math.min(STEP, left));
   }
-  for (let guard = 0; left > 1e-9 && guard < 4000; guard++) {
-    let best: ChipPlan | null = null;
-    let bv = 0;
+  for (let round = 0; left > 1e-9 && (current || round < 4000); round++) {
+    let best: ChipPlan | undefined;
+    let bestPriority = 0, bestUrgency = 0, bestValue = 0;
+    const step = Math.min(STEP, left);
+    let amount = step;
     for (const pl of plans) {
       if (!eligible(pl)) continue;
-      const v = marginAt(pl);
-      if (v > bv) { bv = v; best = pl; }
+      const offer = next(pl);
+      if (!offer) continue;
+      const { slice, remaining } = offer;
+      const priority = slice.prio || 0;
+      const urgency = priority === 2 ? -(slice.ahead ?? 0) : 0;
+      const value = current ? Math.min(step * pl.perLine, remaining) * slice.margin : rank(slice);
+      if (priority < bestPriority || (priority === bestPriority &&
+        (urgency < bestUrgency || (urgency === bestUrgency && value <= bestValue)))) continue;
+      best = pl;
+      bestPriority = priority;
+      bestUrgency = urgency;
+      bestValue = value;
+      // A full step has constant value until this slice runs out. Rebid the
+      // last partial step separately. A pass consumes a slice or fills the pool.
+      const steps = Math.max(1, Math.floor(remaining / (pl.perLine * STEP)));
+      amount = current ? Math.min(left, steps * STEP) : step;
     }
-    if (!best || bv <= 0) break;
-    const st = Math.min(STEP, left);
-    best.auto += st;
-    cursor.set(best.p.id, (cursor.get(best.p.id) || 0) + st * best.perLine);
-    left -= st;
+    if (!best) break;
+    assign(best, amount);
   }
   // attribute lines to slices (pinned first, then auto) for the UI
   for (const pl of plans) {

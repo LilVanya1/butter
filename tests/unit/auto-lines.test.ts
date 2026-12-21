@@ -5,6 +5,7 @@ import { overheadDay } from '../../src/sim/economy/books';
 import { lineEconomics, planAuto } from '../../src/sim/production/auto';
 import { perLineGood } from '../../src/sim/production/alloc';
 import { deserialize } from '../../src/sim/save/codec';
+import { newGame } from '../../src/sim/tick/new-game';
 
 const load = () => deserialize(readFileSync(new URL('../fixtures/save-0.0.5b-lines-1985.json', import.meta.url), 'utf8')) as any;
 
@@ -31,6 +32,40 @@ function scene(contractUnitPrice: number, qPrice: number, must = false, qLines =
 }
 
 describe('profit line allocator', () => {
+  function retail() {
+    const { S, P, Q } = scene(0, 40);
+    S.setup = newGame({ seed: 777 }).setup;
+    S.contracts.active = [];
+    S.products = [P, Q];
+    S.x86 = undefined;
+    Object.assign(P, { status: 'sale', dpw: 10, price: 110, avgSales: 1e7 });
+    Q.avgSales = 1e7;
+    return { S, P, Q };
+  }
+
+  it.each([999, 1000, 1001, 1250, 1250.25])('assigns the full %i-line pool by return per line', free => {
+    const { S } = retail();
+    expect(planAuto(S, free, () => 0).map(p => p.auto)).toEqual([0, free]);
+  });
+
+  it('caps returns at remaining demand and breaks ties in stable order', () => {
+    const { S, P, Q } = retail();
+    Object.assign(P, { dpw: Q.dpw, price: Q.price });
+    expect(planAuto(S, 0.25, () => 0).map(p => p.auto)).toEqual([0.25, 0]);
+    Object.assign(P, { price: 150, avgSales: 1 });
+    expect(planAuto(S, 0.25, () => 0).map(p => p.auto)).toEqual([0, 0.25]);
+  });
+
+  it('charges only the wafer component at the foundry rate', () => {
+    const { S, P, Q } = retail();
+    S.foundry = { ...newGame({ seed: 52 }).foundry, bizModel: 'fabless' };
+    P.waferCost = 25;
+    Q.waferCost = 500;
+    Q.price = 11;
+    const plans = planAuto(S, 1, () => 0);
+    expect(plans[1].slices[0].margin).toBeLessThan(0);
+    expect(plans.map(p => p.auto)).toEqual([1, 0]);
+  });
   it('lines go to the more profitable consumer when the pool is scarce (retail wins)', () => {
     const { S, P, Q } = scene(12, 200, false, 10);
     const plans = planAuto(S, 2, () => 0);
