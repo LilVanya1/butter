@@ -1,0 +1,49 @@
+import { newGame, serialize, fmtMoney, quoteFoundry } from '../../src/sim';
+import { type Bridge, expect, openSave, test } from './guard';
+
+for (const lang of ['ru', 'en'] as const) {
+  test(`factory quote, partner switch and confirmations (${lang})`, async ({ page }) => {
+    const S = newGame({ seed: 8919 });
+    S.day = 54 * 365;
+    S.fab.lines = 286;
+    S.company.cash = 2e9;
+    S.researched.node['2nm'] = true;
+    await page.setViewportSize(lang === 'ru' ? { width: 1280, height: 800 } : { width: 1440, height: 900 });
+    await openSave(page, serialize(S));
+    await page.evaluate(l => (window as unknown as { __ctTest: Bridge }).__ctTest.setLang(l), lang);
+    const id = (name: string) => page.getByTestId(name);
+    const state = () => page.evaluate(() => {
+      const s = (window as unknown as { __ctTest: Bridge }).__ctTest.state();
+      return { cash: s.company.cash, lines: s.fab.lines, q: s.foundry.quotaLines, log: s.log.length };
+    });
+    await id('tab-factory').click();
+    const before = await state();
+    for (const button of ['biz-fabless', 'btn-spinoff-fabs']) {
+      await id(button).click();
+      await id('confirm-no').click();
+      expect(await state()).toEqual(before);
+    }
+    await id('btn-spinoff-fabs').click();
+    await id('confirm-yes').click();
+    await expect(id('foundry-quota')).toHaveValue('280');
+    await id('foundry-partner').selectOption('umc_like');
+    await id('confirm-no').click();
+    await expect(id('foundry-partner')).toHaveValue('glo_like');
+    await id('foundry-partner').selectOption('umc_like');
+    await id('confirm-yes').click();
+    await expect(id('foundry-quota')).toHaveValue('0');
+    await expect(id('quota-quote')).toContainText('+6');
+    const cash = (await state()).cash;
+    await id('foundry-quota').fill('400');
+    const expected = quoteFoundry(S, 200);
+    await expect(id('btn-order-foundry')).toContainText(fmtMoney(expected.deposit));
+    await expect(id('quota-quote')).toContainText('200');
+    await id('btn-order-foundry').click();
+    await expect(id('foundry-quota')).toHaveValue('200');
+    expect(await state()).toMatchObject({ cash: cash - expected.deposit, lines: 0, q: 200 });
+    await id('btn-order-foundry').click();
+    expect((await state()).cash).toBe(cash - expected.deposit);
+    expect(await id('main').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    if (process.env.CT_FAB_PREVIEW) await page.screenshot({ path: `tmp/reservation-${lang}.png` });
+  });
+}

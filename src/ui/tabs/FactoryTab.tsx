@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { getLang } from '../../i18n/lang';
+import { fmtDate } from '../display';
+import { FoundryOrder } from './FoundryOrder';
 import { t } from '../../i18n/t';
 import {
-  BIZ_MODEL_FROM, FOUNDRY_PARTNERS, capacity, gameYf, effectiveFoundryLines, fmtMoney, fmtNum, fmtPct,
+  BIZ_MODEL_FROM, quoteSale, quoteSpinoff, capacity, gameYf, effectiveFoundryLines, fmtMoney, fmtNum, fmtPct,
   initFoundry, isFoundryShortage, lineCost, lineOpex, waferSize,
 } from '../../sim';
-import type { BizModel, FoundryPartnerId } from '../../types/platform';
+import type { BizModel } from '../../types/platform';
 import { Bar, Card, Kpi, Kpis, Tip } from '../chrome/Kit';
 import { Icon } from '../chrome/Icons';
 import { dispatch } from '../game/engine';
@@ -18,7 +19,6 @@ export function FactoryTab() {
   const lc = lineCost(S);
   const [add, setAdd] = useState(2);
   const [sell, setSell] = useState(1);
-  const [quota, setQuota] = useState(Math.max(4, fd.quotaLines || 6));
   const [lease, setLease] = useState(fd.leasedOutLines || 0);
   const isFabless = fd.bizModel === 'fabless';
   const effLines = effectiveFoundryLines(S);
@@ -30,9 +30,12 @@ export function FactoryTab() {
   };
   const shortage = isFoundryShortage(S);
   const wsa = fd.wsaUntilDay !== undefined && S.day < fd.wsaUntilDay;
-  const quotaDelta = Math.max(0, Math.round(quota) - fd.quotaLines);
-  const quotaDeposit = Math.round(lc * 0.025 * quotaDelta);
-  const sellClamped = Math.min(Math.max(0, sell | 0), S.fab.lines);
+  const spin = quoteSpinoff(S);
+  const sale = quoteSale(S, sell);
+  const confirmSpin = () => ask(sh, t('spinDetails', {
+    n: spin.n, cash: fmtMoney(spin.proceeds), q: spin.quota, fee: fmtMoney(spin.monthly),
+    partner: spin.partner.nameEn.split(' ')[0], date: fmtDate(spin.until),
+  }), () => fail(sh, dispatch(S, { t: 'sellAllFabs' }), bump), bump);
 
   return (
     <>
@@ -48,8 +51,7 @@ export function FactoryTab() {
               disabled={yf < BIZ_MODEL_FROM[m]}
               onClick={() => {
                 if (m === 'fabless' && S.fab.lines > 0) {
-                  const cash = fmtMoney(Math.round(lc * S.fab.lines * 0.65));
-                  ask(sh, t('confirmSpinoffToFabless', { n: S.fab.lines, cash }), () => fail(sh, dispatch(S, { t: 'sellAllFabs' }), bump), bump);
+                  confirmSpin();
                 } else {
                   switchTo(m);
                 }
@@ -71,39 +73,17 @@ export function FactoryTab() {
               type="button"
               className="btn text-xs"
               data-testid="btn-spinoff-fabs"
-              onClick={() => fail(sh, dispatch(S, { t: 'sellAllFabs' }), bump)}
+              onClick={confirmSpin}
             >
-              {t('spinoffBtn', { cash: fmtMoney(Math.round(lc * S.fab.lines * 0.65)) })}
+              {t('spinoffBtn', { cash: fmtMoney(spin.proceeds) })}
             </button>
             <Tip text={t('spinoffHint')} />
           </div>
         ) : null}
-        {wsa ? <p className="text-good text-[11px]">✓ {t('wsaActive')}</p> : null}
-        {shortage ? <p className="text-warn text-[11px]">⚠ {t('shortageWarn')}</p> : null}
+        {wsa && isFabless ? <p className="text-good text-xs">{t('wsaActive')} · {fmtDate(fd.wsaUntilDay!)}</p> : null}
+        {shortage && isFabless && !wsa ? <p className="text-warn text-xs">{t('shortageWarn')}</p> : null}
         {isFabless ? (
-          <div className="flex gap-2 items-center flex-wrap mt-2 text-xs">
-            <span className="text-muted">{t('foundryPartner')}</span>
-            <select
-              className="field"
-              data-testid="foundry-partner"
-              value={fd.foundryPartner}
-              onChange={(e) => fail(sh, dispatch(S, { t: 'foundryPartner', partner: e.target.value as FoundryPartnerId }), bump)}
-            >
-              {FOUNDRY_PARTNERS.filter((p) => yf >= p.from || p.id === fd.foundryPartner).map((p) => (
-                <option key={p.id} value={p.id}>{getLang() === 'ru' ? p.name : p.nameEn}</option>
-              ))}
-            </select>
-            <span className="text-muted">{t('foundryQuota')}</span>
-            <input type="number" aria-label={t('foundryQuota')} min={0} max={400} className="field w-16" value={quota} onChange={(e) => setQuota(+e.target.value)} />
-            <button
-              type="button"
-              className="btn primary text-xs"
-              data-testid="btn-order-foundry"
-              onClick={() => fail(sh, dispatch(S, { t: 'orderFoundry', n: quota }), bump)}
-            >
-              {t('applyQuota', { cost: fmtMoney(quotaDeposit) })}
-            </button>
-          </div>
+          <FoundryOrder key={fd.foundryPartner + ':' + fd.quotaLines} />
         ) : S.fab.lines >= 2 ? (
           <div className="flex gap-2 items-center flex-wrap mt-2 text-xs">
             <span className="text-muted">{t('leaseLinesLbl')}</span>
@@ -130,14 +110,14 @@ export function FactoryTab() {
 
       <Card title={t('waferFab')}>
         <Kpis min={170}>
-          <Kpi label={t('prodLines')} value={isFabless ? `${effLines.toFixed(0)} (foundry)` : S.fab.lines} />
+          <Kpi label={t('prodLines')} value={+effLines.toFixed(2)} />
           <Kpi label={t('monthlyCap')} value={fmtNum(capacity(S)) + ' ' + t('wafersMo')} />
           <Kpi label={t('waferSize')} value={waferSize(S) + ' mm'} tip={t('waferNote')} />
           <Kpi label={t('dailyOpex')} value={fmtMoney(isFabless ? 0 : S.fab.lines * lineOpex(S))} />
           <Kpi
             label={t('utilization')}
-            value={fmtPct((S.fab.used || 0) / Math.max(1, isFabless ? effLines : S.fab.lines))}
-            sub={<Bar frac={(S.fab.used || 0) / Math.max(1, isFabless ? effLines : S.fab.lines)} tone="green" />}
+            value={fmtPct((S.fab.used || 0) / Math.max(1, effLines))}
+            sub={<Bar frac={(S.fab.used || 0) / Math.max(1, effLines)} tone="green" />}
           />
           <Kpi label={t('inventoryValue')} value={fmtMoney(S.inventoryValue || 0)} />
         </Kpis>
@@ -153,17 +133,25 @@ export function FactoryTab() {
           <b className="text-[13px] w-full">{t('sellLines')}</b>
           <span className="text-muted">{t('newLines')}</span>
           <input type="number" aria-label={t('sellLines')} min={1} max={Math.max(1, S.fab.lines)} className="field w-16" value={sell} onChange={(e) => setSell(+e.target.value)} />{' '}
-          <span className="text-muted">{t('recoup')}: {fmtMoney(lc * 0.35 * sellClamped)}</span>{' '}
+          <span className="text-muted">{t('recoup')}: {fmtMoney(sale.proceeds)}</span>{' '}
           <button
             type="button"
             className="btn ml-auto"
             data-testid="btn-sell-lines"
-            disabled={S.fab.lines <= 0}
+            disabled={!sale.n}
             onClick={() => fail(sh, dispatch(S, { t: 'sell', n: sell }), bump)}
           >
             {t('sell')}
           </button>
-          {S.fab.lines === 1 ? <Tip text={t('sellLastToFabless')} /> : null}
+          {sale.last && yf >= BIZ_MODEL_FROM.fabless && (
+            <div className="w-full text-xs space-y-1">
+              <b className="text-warn">{t('sellLastToFabless')}</b>
+              <div>{t('directSale', { cash: fmtMoney(sale.proceeds), q: sale.quota, fee: fmtMoney(sale.monthly) })}</div>
+              <button type="button" className="btn text-xs" onClick={confirmSpin}>
+                {t('spinSale', { cash: fmtMoney(spin.proceeds), q: spin.quota, fee: fmtMoney(spin.monthly) })}
+              </button>
+            </div>
+          )}
         </div>
         </div>
       </Card>
