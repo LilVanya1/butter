@@ -59,7 +59,13 @@ test('legacy model can be binned, scheduled and inspected on both sides',async (
   await dialog.getByLabel('MHz').fill('1.5');
   await dialog.getByText('Добавить градацию').click();
   await expect(dialog.locator('details')).toContainText('NOVA-5-1.5');
-  await dialog.getByLabel('Дата',{exact:true}).fill('1980-04-01');
+  const date = dialog.getByLabel('Дата',{exact:true});
+  await expect(dialog.getByText(/Итоговая оценка — 2030-01-01/)).toBeVisible();
+  await date.fill('2030-01-01');
+  await expect(dialog.getByText('Только при продолжении игры',{exact:true})).toHaveCount(0);
+  await date.fill('2030-01-02');
+  await expect(dialog.getByText('Только при продолжении игры',{exact:true})).toBeVisible();
+  await date.fill('1980-04-01');
   await dialog.getByText('Назначить цену').click();
   await dialog.getByText('Запланировать снятие').click();
   await expect(dialog.getByLabel('Удалить точку')).toHaveCount(2);

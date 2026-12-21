@@ -1,6 +1,8 @@
 import { END_YEAR, START_YEAR } from '../data/meta';
 
 const EPOCH = Date.UTC(START_YEAR, 0, 1);
+// The Jan 1 tick executes scheduled prices before yearEnd awards the final score.
+export const SCORING_DAY = (Date.UTC(END_YEAR, 0, 1) - EPOCH) / 86400000;
 export const LAST_DAY = (Date.UTC(END_YEAR + 1, 0, 1) - EPOCH) / 86400000 - 1;
 
 export function futureDay(day: number, today: number): boolean {

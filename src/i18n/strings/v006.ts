@@ -38,6 +38,8 @@ export const V006_STRINGS = {
   life_recalled:['Отозван','Recalled'],life_contract:['Только контракт','Contract only'],
   lifePrice:['Назначить цену','Schedule price'],lifeEnd:['Запланировать снятие','Schedule retirement'],
   lifeRemove:['Удалить точку','Remove entry'],lifeDay:['Дата','Date'],lifeCost:['Цена','Price'],
+  planScoring:['Итоговая оценка — {date}. Более поздние планы действуют только при продолжении игры.','Final score on {date}. Later plans apply only if you continue playing.'],
+  planAfterScore:['Только при продолжении игры','Only if you continue playing'],
   lifeWait:['Снятие отложено до завершения контрактов','Retirement deferred until contracts close'],
   nw_pricePlan:['{name} · Цена по плану — {price} USD.','{name} · Scheduled price is {price} USD.'],
   nw_eolPlan:['{name} · До снятия {days} дн. На складе {stock}, активных контрактов {count}.','{name} · Retirement in {days} days. Stock {stock}, active contracts {count}.'],

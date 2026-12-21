@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { NODES } from '../../data/nodes';
 import { techName } from '../../i18n/names';
 import { t } from '../../i18n/t';
@@ -6,11 +7,12 @@ import { LAST_DAY } from '../../sim/calendar';
 import { daysRemaining } from '../display';
 import { fail, useShell } from '../game/store';
 import { dispatch } from '../game/engine';
-import { dayFromDate,isoDay } from './Schedule';
+import { dayFromDate,isoDay,ScoringNote } from './Schedule';
 
 export function SeriesPlan({id,archived}:{id:number;archived:boolean}){
   const {sh,bump}=useShell();
   const S=sh.S!;
+  const [date, setDate] = useState('');
   const items = (S.seriesPlan ?? []).filter(x=>x.seriesId===id).sort((a,b)=>a.date-b.date);
   if (archived && !items.length) return null;
   return <details className="pb-2">
@@ -18,6 +20,7 @@ export function SeriesPlan({id,archived}:{id:number;archived:boolean}){
     {items.map(x=>
       <div key={x.id} className="py-2 border-b border-line">
         {isoDay(x.date)} · {x.name} {x.node} {x.targetMhz && fmtFreq(x.targetMhz)} {x.note}
+        <ScoringNote day={x.date} entry />
         {x.done?' ✓':<span className={x.date<S.day?'text-warn':'text-ink2'}> · {daysRemaining(x.date-S.day)}</span>}
         {!x.done && !archived && <button className="btn ml-2" onClick={()=>{
           const draft=defaultSpec(S);
@@ -34,10 +37,11 @@ export function SeriesPlan({id,archived}:{id:number;archived:boolean}){
       const f=new FormData(e.currentTarget);
       const val=(k:string)=>String(f.get(k)||'').trim();
       const r=dispatch(S,{t:'roadmap',seriesId:id,name:val('name'),date:dayFromDate(val('date')),node:val('node')||undefined,targetMhz:val('freq') ? Number(val('freq')) : undefined,note:val('note')});
-      if(r.ok) e.currentTarget.reset();
+      if(r.ok) { e.currentTarget.reset(); setDate(''); }
       fail(sh,r,bump);
     }}>
-      <input className="field" aria-label={t('lifeDay')} type="date" name="date" min={isoDay(S.day+1)} max={isoDay(LAST_DAY)} required/>
+      <div className="w-full"><ScoringNote day={dayFromDate(date)} /></div>
+      <input className="field" aria-label={t('lifeDay')} type="date" name="date" value={date} onChange={e=>setDate(e.target.value)} min={isoDay(S.day+1)} max={isoDay(LAST_DAY)} required/>
       <input className="field" aria-label={t('planModel')} placeholder={t('planModel')} name="name" maxLength={32} required/>
       <select className="field" aria-label={t('pv_node')} name="node">
         <option value="">{t('pv_node')}</option>
