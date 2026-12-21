@@ -138,9 +138,9 @@ export function setFoundryPartner(S: GameState, partner: FoundryPartnerId): { ok
   const def = FOUNDRY_PARTNERS.find((p) => p.id === partner);
   if (!def) return { ok: false };
   const current = S.setup?.economy === 2;
-  if (current && f.bizModel !== 'fabless') return { ok: false, reason: 'hasFabs' };
   const legacyPartner = !current && partner === 'glo_like' && f.wsaUntilDay !== undefined;
   if (gameYf(S) < def.from && !legacyPartner) return { ok: false, reason: 'eraPartner' };
+  if (current && f.bizModel !== 'fabless') return { ok: false, reason: 'hasFabs' };
   if (current && f.foundryPartner !== partner) {
     delete f.wsaUntilDay;
     f.quotaLines = 0;

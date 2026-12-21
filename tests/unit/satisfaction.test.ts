@@ -2,20 +2,20 @@
 // falls with heat and recalls; word of mouth moves the brand and the chip's demand a little, both ways.
 import { describe, expect, it } from 'vitest';
 import * as CT from '../../src/sim/index';
-import { CONSUMER_SEGS, consumerSegOf, satDemandMult, satisfactionMonthly, satParts, satScore } from '../../src/sim/market/satisfaction';
+import { CONSUMER_SEGS, consumerSegOf, eraFrontier, satDemandMult, satisfactionMonthly, satParts, satScore } from '../../src/sim/market/satisfaction';
 import type { GameState, Product } from '../../src/types/state';
 import { makeBot } from '../bot';
 import { segById } from '../../src/data/lookup';
 
-function played(until = 1984): GameState {
-  const S = CT.newGame({ difficulty: 'normal', seed: 12345, histRivals: true, name: 'S', founder: 'S' } as never) as GameState;
+function played(economy: 1 | 2, until = 1984): GameState {
+  const S = CT.newGame({ difficulty: 'normal', seed: 12345, histRivals: true, name: 'S', founder: 'S', economy });
   const act = makeBot(S as never, 'bot' as never);
   while (CT.gameYear(S) < until) { if (S.day % 30 === 1) act(); CT.step(S, 1); }
   return S;
 }
 
-describe('user satisfaction', () => {
-  const S = played();
+describe.each([1, 2] as const)('user satisfaction, economy %i', economy => {
+  const S = played(economy);
   const yf = CT.gameYf(S);
   const p0 = S.products.find((p) => p.status === 'sale' && p.sat !== undefined) as Product;
 
@@ -39,7 +39,12 @@ describe('user satisfaction', () => {
     const b = satParts(S, p0, seg, yf, p0.price * 1.5);
     expect(b.value).toBeGreaterThan(a.value);
     const anchor = CT.segAnchor(segById(seg), yf);
-    expect(satParts(S, p0, seg, yf, anchor * 2).fair).toBeGreaterThan(satParts(S, p0, seg, yf, anchor * 4).fair);
+    // The first surviving chip under economy 2 is old enough for both prices
+    // to hit zero. Keep the historical case and also check a class-average CPU.
+    const ref = economy === 1 ? p0 : { ...p0, perf: eraFrontier(yf) * segById(seg).perfRel };
+    const fair = (multiple: number) => satParts(S, ref, seg, yf, anchor * multiple).fair;
+    expect(fair(2)).toBeGreaterThan(fair(4));
+    if (economy === 2) expect([fair(1), fair(2), fair(4)]).toEqual([50, 20, 0]);
     expect(satScore(b, seg)).toBeGreaterThan(satScore(a, seg));
     expect(satParts(S, { ...p0, status: 'recalled' }, seg, yf).rel).toBe(0);
     for (const x of [a, b]) for (const v of Object.values(x)) { expect(v).toBeGreaterThanOrEqual(0); expect(v).toBeLessThanOrEqual(100); }
