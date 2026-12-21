@@ -1,5 +1,5 @@
 import { DEMAND } from '../../data/demand';
-import { hasShortageCrisis } from '../../data/crises';
+import { externalLines, hasWsa, isFoundryShortage } from './capacity';
 import { WAFERS_PER_LINE_MONTH } from '../../data/economy';
 import { NODES } from '../../data/nodes';
 import type { BizModel, FoundryPartnerId, FoundryState } from '../../types/platform';
@@ -45,26 +45,54 @@ export function partnerDef(id: FoundryPartnerId | undefined) {
   return FOUNDRY_PARTNERS.find((p) => p.id === id) || FOUNDRY_PARTNERS[0];
 }
 
-export function isFoundryShortage(S: GameState, yf = gameYf(S)): boolean {
-  return hasShortageCrisis(S) || (yf >= 2020.25 && yf < 2023.25) || (S.foundry?.shortageMult !== undefined && S.foundry.shortageMult < 1);
+export { effectiveFoundryLines, isFoundryShortage } from './capacity';
+
+function reservationFee(S: GameState, lines: number) {
+  return Math.round(lineCost(S) * 0.0015 * lines);
 }
 
-/** Effective virtual/physical production lines available for the player's own chips. */
-export function effectiveFoundryLines(S: GameState, yf = gameYf(S)): number {
-  const f = initFoundry(S);
-  if (f.bizModel !== 'fabless') return Math.max(0, S.fab.lines - f.leasedOutLines);
-  const wsaActive = f.wsaUntilDay !== undefined && S.day < f.wsaUntilDay;
-  const shortage = isFoundryShortage(S, yf);
-  const baseQuota = Math.max(2, f.quotaLines);
-  const cap = shortage ? (wsaActive ? baseQuota * 1.1 : baseQuota * 0.7) : Math.max(6, baseQuota * 1.35);
-  return Math.max(2, cap);
+export function quoteFoundry(S: GameState, lines: number) {
+  const limit = partnerDef(S.foundry?.foundryPartner).maxQuota;
+  const requested = Number.isFinite(lines) ? Math.round(lines) : 0;
+  const accepted = clamp(requested, 0, limit);
+  const extra = Math.max(0, accepted - (S.foundry?.quotaLines ?? 0));
+  const deposit = Math.round(lineCost(S) * 0.025 * extra);
+  const reason = requested > limit ? 'limit' : requested < 0 || !Number.isFinite(lines) ? 'invalid' : undefined;
+  const supply = externalLines(accepted, isFoundryShortage(S), hasWsa(S));
+  return { requested, accepted, limit, deposit, monthly: reservationFee(S, accepted), reason, ...supply };
+}
+
+/** Largest pool the partner can offer at today's cash and shortage level. */
+export function affordableFoundryLines(S: GameState) {
+  let lo = S.foundry?.quotaLines ?? 0;
+  let hi = partnerDef(S.foundry?.foundryPartner).maxQuota;
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    if (quoteFoundry(S, mid).deposit <= S.company.cash) lo = mid;
+    else hi = mid - 1;
+  }
+  return externalLines(lo, isFoundryShortage(S), hasWsa(S)).available;
+}
+
+export function partnerForSale(S: GameState) {
+  const yf = gameYf(S);
+  return partnerDef(yf >= 2009 ? 'glo_like' : yf >= 1987 ? 'tsmc_like' : 'umc_like');
+}
+
+export function quoteSpinoff(S: GameState) {
+  const partner = partnerForSale(S);
+  const n = S.fab.lines;
+  const proceeds = Math.round(lineCost(S) * n * 0.65);
+  const requested = Math.max(16, Math.round(n * 1.5));
+  const quota = S.setup?.economy === 2 ? Math.min(partner.maxQuota, requested) : requested;
+  return { n, proceeds, partner, quota, monthly: reservationFee(S, quota), until: S.day + 5 * 365 };
 }
 
 /** Multiplier over internal `p.waferCost` (`waferPrice * 0.45`) when purchasing external foundry wafers. */
 export function fablessWaferMult(S: GameState, _p: Product, yf = gameYf(S)): number {
   const f = initFoundry(S);
   const p = partnerDef(f.foundryPartner);
-  const wsaActive = f.wsaUntilDay !== undefined && S.day < f.wsaUntilDay;
+  const wsaActive = hasWsa(S);
   const wsaDisc = wsaActive ? 0.9 : 1;
   const eraFoundry = yf < 1987 ? 1.2 : yf < 1995 ? 1.02 : 0.86;
   const shortagePrem = isFoundryShortage(S, yf) && !wsaActive ? 1.3 : 1;
@@ -90,18 +118,17 @@ export function sellAllFabs(S: GameState): { ok: boolean; reason?: string; proce
   if (S.fab.lines <= 0) return { ok: false, reason: 'noFabs' };
   const yf = gameYf(S);
   if (yf < BIZ_MODEL_FROM.fabless) return { ok: false, reason: 'eraFabless' };
-  const n = S.fab.lines;
-  const proceeds = Math.round(lineCost(S) * n * 0.65);
+  const { n, proceeds, partner, quota, until } = quoteSpinoff(S);
   S.fab.lines = 0;
   S.fab.used = 0;
   credit(S, 'fabSale', proceeds);
   S.products.forEach((p) => { p.lines = 0; });
   f.bizModel = 'fabless';
   // the spin-off becomes the partner (AMD → GlobalFoundries, 2009); earlier the buyer is an existing wafer supplier
-  f.foundryPartner = yf >= 2009 ? 'glo_like' : yf >= 1987 ? 'tsmc_like' : 'umc_like';
+  f.foundryPartner = partner.id;
   f.leasedOutLines = 0;
-  f.quotaLines = Math.max(16, Math.round(n * 1.5));
-  f.wsaUntilDay = S.day + 5 * 365;
+  f.quotaLines = quota;
+  f.wsaUntilDay = until;
   news(S, 'fab_spinoff', { n, cash: fmtMoney(proceeds) }, 'info');
   return { ok: true, proceeds };
 }
@@ -110,24 +137,30 @@ export function setFoundryPartner(S: GameState, partner: FoundryPartnerId): { ok
   const f = initFoundry(S);
   const def = FOUNDRY_PARTNERS.find((p) => p.id === partner);
   if (!def) return { ok: false };
-  if (gameYf(S) < def.from && !(partner === 'glo_like' && f.wsaUntilDay !== undefined)) return { ok: false, reason: 'eraPartner' };
+  const current = S.setup?.economy === 2;
+  if (current && f.bizModel !== 'fabless') return { ok: false, reason: 'hasFabs' };
+  const legacyPartner = !current && partner === 'glo_like' && f.wsaUntilDay !== undefined;
+  if (gameYf(S) < def.from && !legacyPartner) return { ok: false, reason: 'eraPartner' };
+  if (current && f.foundryPartner !== partner) {
+    delete f.wsaUntilDay;
+    f.quotaLines = 0;
+  }
   f.foundryPartner = partner;
   return { ok: true };
 }
 
 export function orderFoundry(S: GameState, lines: number): { ok: boolean; reason?: string } {
   const f = initFoundry(S);
-  const yf = gameYf(S);
-  const pDef = partnerDef(f.foundryPartner);
-  const target = clamp(Math.round(Number(lines) || 0), 0, pDef.maxQuota);
+  if (S.setup?.economy === 2 && f.bizModel !== 'fabless') return { ok: false, reason: 'hasFabs' };
+  if (!Number.isFinite(lines)) return { ok: false, reason: 'limit' };
+  const { accepted: target, deposit } = quoteFoundry(S, lines);
   const delta = target - f.quotaLines;
   if (delta > 0) {
-    const deposit = Math.round(lineCost(S) * 0.025 * delta);
     if (S.company.cash < deposit) return { ok: false, reason: 'cash' };
     if (deposit > 0) spend(S, 'expansion', deposit);
   }
   f.quotaLines = target;
-  if (yf < 1987 && delta > 0) news(S, 'foundry_quota', { q: target }, 'info');
+  if (gameYf(S) < 1987 && delta > 0) news(S, 'foundry_quota', { q: target }, 'info');
   return { ok: true };
 }
 
@@ -173,8 +206,11 @@ export function foundryDay(S: GameState, yf: number): void {
 export function foundryMonthly(S: GameState, yf: number): void {
   const f = initFoundry(S);
   if (f.bizModel === 'fabless' && f.quotaLines > 0) {
-    const fee = Math.round(lineCost(S) * 0.0015 * f.quotaLines);
-    if (fee > 0 && S.company.cash > fee) spend(S, 'fab', fee);
+    const fee = reservationFee(S, f.quotaLines);
+    if (S.setup?.economy === 2 && S.company.cash < fee) {
+      news(S, 'quota_lapsed', { q: f.quotaLines, fee: fmtMoney(fee) }, 'warn');
+      f.quotaLines = 0;
+    } else if (fee > 0 && (S.company.cash > fee || S.setup?.economy === 2)) spend(S, 'fab', fee);
   }
   if (!f.ipPublished) return;
   const archDone = Object.keys(S.researched.arch).filter((k) => S.researched.arch[k]).length;

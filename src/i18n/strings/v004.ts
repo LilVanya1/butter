@@ -143,6 +143,7 @@ export const V004_STRINGS = {
   "confirmSpinoffToFabless": ["Для перехода в Fabless нужно избавиться от всех фабрик ({n} л.). Выделить их в партнёрский завод за {cash} + 5-летний WSA?","Switching to Fabless requires selling all physical fabs ({n} lines). Spin them off for {cash} + a 5-year WSA?"],
   "sellLastToFabless": ["Продажа последней линии переведёт компанию в Fabless.","Selling the last line switches the company to Fabless."],
   "nw_foundry_quota": ["Забронирована квота на внешнем заводе: {q} линий.","Reserved external foundry quota: {q} lines."],
+  "nw_quota_lapsed": ["Не хватило {fee} на ежемесячный платёж за {q} линий. Бронь снята, доступны разовые заказы.","Could not pay the {fee} monthly fee for {q} lines. Reservation released. Spot orders remain available."],
   "nw_ip_published": ["Открыта программа лицензирования архитектуры (модель ARM).","Launched architecture IP licensing program (ARM model)."],
   "hbmOpt": ["HBM-стек (ПСП ×2,2, наценка на корпус)","HBM stack (2.2× BW, +pkg)"],
   "npuOpt": ["NPU-блок (ИИ / мобильные +)","Neural NPU (AI / mobile +)"],

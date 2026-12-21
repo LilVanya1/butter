@@ -23,7 +23,7 @@ s.company.cash = 1;
 foundryMonthly(s, 1990);
 console.log('cash / quota after unpaid month', s.company.cash, s.foundry?.quotaLines);
 dispatch(s, { t: 'orderFoundry', n: 0 });
-console.log('zero quota: internal wafers / effective lines', capacity(s), effectiveFoundryLines(s));
+console.log('zero quota: available wafers / effective lines', capacity(s), effectiveFoundryLines(s));
 
 const base = deserialize(readFileSync(new URL('./fixtures/save-0.0.5b-lines-1985.json', import.meta.url), 'utf8'));
 base.setup = s.setup; // exercise current allocation with the fixture's product data

@@ -5,6 +5,7 @@ import { NODES } from '../../data/nodes';
 import type { ProcessNode } from '../../data/types';
 import type { GameState } from '../../types/state';
 import { gameYf } from '../calendar';
+import { effectiveFoundryLines } from '../foundry/capacity';
 import { logInterp } from '../math';
 import { waferPrice } from '../design/yield';
 
@@ -37,5 +38,5 @@ export function lineOpex(S: GameState): number {
 }
 
 export function capacity(S: GameState): number {
-  return S.fab.lines * WAFERS_PER_LINE_MONTH;
+  return effectiveFoundryLines(S) * WAFERS_PER_LINE_MONTH;
 }

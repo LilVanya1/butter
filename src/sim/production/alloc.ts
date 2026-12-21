@@ -5,7 +5,7 @@
 import { WAFERS_PER_LINE_MONTH } from '../../data/economy';
 import type { ActiveContract } from '../../types/contracts';
 import type { GameState, Product } from '../../types/state';
-import { effectiveFoundryLines } from '../foundry/actions';
+import { affordableFoundryLines, effectiveFoundryLines } from '../foundry/actions';
 import { lineCost } from '../economy/fab';
 
 export type AllocRef = { kind: 'product' | 'contract'; id: number };
@@ -147,10 +147,11 @@ export function tenderCapacity(S: GameState, unitsTotal: number, durationDays: n
     const pl = p ? perLineGood(p) : 0;
     if (pl > 0) committed += contractQuota(c) / pl;
   }
-  const pool = linePool(S);
+  const external = S.setup?.economy === 2 && S.foundry?.bizModel === 'fabless';
+  const pool = external ? effectiveFoundryLines(S) : linePool(S);
   const free = Math.max(0, pool - committed);
   const lc = lineCost(S);
-  const reach = pool + (lc > 0 ? Math.floor(Math.max(0, S.company.cash) / lc) : 0);
+  const reach = external ? affordableFoundryLines(S) : pool + (lc > 0 ? Math.floor(Math.max(0, S.company.cash) / lc) : 0);
   const level = linesNeeded + committed > Math.max(1, reach) * CAPACITY_BLOCK_MULT ? 'block' : linesNeeded > free ? 'warn' : 'ok';
   return { quota, perLine, linesNeeded, committed, pool, reach, freeUnits: free * perLine, level };
 }
