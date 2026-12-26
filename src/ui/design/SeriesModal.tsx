@@ -25,6 +25,7 @@ export function SeriesModal() {
   const [newLineName, setNewLineName] = useState('');
   const [retitle, setRetitle] = useState(false);
 
+  // A fresh request opens a draft. Worker snapshots replace S while the player is typing.
   useEffect(() => {
     if (!S || !req) return;
     if (editing) {
@@ -48,7 +49,7 @@ export function SeriesModal() {
       setRetitle(false);
     }
     setNewLineName('');
-  }, [req, editing?.id, S]);
+  }, [req]);
 
   if (!S || !req) return null;
   const close = () => { sh.seriesModal = null; bump(); };

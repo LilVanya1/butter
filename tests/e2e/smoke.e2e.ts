@@ -2,7 +2,7 @@
 // worker clock + __ctTest.step, all 10 tabs in ru/en, layout overflow, canvas/SVG rendering,
 // save/reload + JSON import, local fallback without Worker, and a migrated 0.0.3b save / regulator dialog.
 import type { Page } from '@playwright/test';
-import { expect, test } from './guard';
+import { expect, stepDays, test } from './guard';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -438,6 +438,11 @@ test('series overview and product sheet for parent and derivative', async ({page
   await expect(dialog).toHaveCount(0);
   await group.getByText('Переименование серии').click({timeout:5000});
   await page.getByTestId('series-name-input').fill('North');
+  await stepDays(page, 1);
+  await page.getByTestId('series-new-lineup-input').fill('Boreal');
+  await click('series-add-lineup');
+  await expect(page.getByTestId('series-name-input')).toHaveValue('North');
+  await expect(page.getByTestId('series-lineup-select').locator('option:checked')).toHaveText('Boreal');
   await click('series-save-btn');
   await expect(page.locator('summary').filter({hasText:'North'})).toBeVisible();
   await page.getByText('Список',{exact:true}).click();
