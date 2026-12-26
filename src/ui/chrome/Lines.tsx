@@ -9,6 +9,10 @@ export function LinePool({ S }: { S: GameState }) {
   const w = (n: number) => (b.pool > 0 ? (n / b.pool) * 100 : 0) + '%';
   const rr = b.retail.reduce((a, r) => a + r.lines, 0);
   const cc = b.contracts.reduce((a, r) => a + r.lines, 0);
+  // Round the load once. Two independently rounded half-lines add a phantom line.
+  const tenths = Math.round(b.auto * 10);
+  const auto = tenths / 10;
+  const idle = (b.free * 10 - tenths) / 10;
   return (
     <div className="card mb-0 py-2" data-testid="line-pool" data-tip={t('ln_poolTip')}>
       <div className="flex items-center gap-3 text-[12px] flex-wrap">
@@ -18,12 +22,12 @@ export function LinePool({ S }: { S: GameState }) {
           <div style={{ width: w(cc) }} className="bg-violet" />
           <div style={{ width: w(b.auto) }} className="bg-accent/70" />
         </div>
-        <span className="num" data-testid="line-pool-text">{t('ln_summary', { r: rr + cc, a: Math.round(b.auto), f: Math.max(0, Math.round(b.free - b.auto)), p: b.pool })}</span>
+        <span className="num" data-testid="line-pool-text">{t('ln_summary', { r: rr + cc, a: auto, f: idle, p: b.pool })}</span>
       </div>
       <div className="flex gap-3 text-[11px] text-muted mt-1">
         <span><i className="inline-block w-2 h-2 rounded-sm bg-blue mr-1" />{t('ln_pinnedRetail')} {rr}</span>
         <span><i className="inline-block w-2 h-2 rounded-sm bg-violet mr-1" />{t('ln_pinnedContract')} {cc}</span>
-        <span><i className="inline-block w-2 h-2 rounded-sm bg-accent/70 mr-1" />{t('ln_autoLbl')} {Math.round(b.auto)}</span>
+        <span><i className="inline-block w-2 h-2 rounded-sm bg-accent/70 mr-1" />{t('ln_autoLbl')} {auto}</span>
       </div>
     </div>
   );

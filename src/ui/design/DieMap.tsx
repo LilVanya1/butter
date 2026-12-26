@@ -1,6 +1,7 @@
 import { degrees, temperatureColor } from './Thermal';
 import { Frame, SiliconDefs, Surface } from './Silicon';
-import { useId, useRef } from 'react';
+import { useId, useMemo, useRef } from 'react';
+import { routeDie } from './routing';
 import { t } from '../../i18n/t';
 import type { DieModel, placeDie } from '../../sim/design/floorplan/layout';
 
@@ -33,14 +34,17 @@ export function DieMap({ lens, relative, temperature, model, layout, mode, selec
   const glass = useRef<SVGGElement>(null);
   const detail = useRef<SVGUseElement>(null);
   const drag = useRef('');
-  const scale = Math.min(404 / layout.width, 384 / layout.height);
-  const w = layout.width * scale, h = layout.height * scale;
-  const boxes = layout.blocks.map(b => ({
+  const order = layout.blocks.map(b => b.id).join('/');
+  const wiring = useMemo(() => mode === 'links' ? routeDie(model, order.split('/')) : null, [mode, model, order]);
+  const plane = wiring ?? layout;
+  const scale = Math.min(404 / plane.width, 384 / plane.height);
+  const w = plane.width * scale, h = plane.height * scale;
+  const boxes = (wiring?.boxes ?? layout.blocks).map(b => ({
     id: b.id, x: b.x * scale, y: b.y * scale, width: b.width * scale, height: b.height * scale,
     cx: (b.x + b.width / 2) * scale, cy: (b.y + b.height / 2) * scale,
     temp: temperature(b.id),
   }));
-  const edges = model.links.filter(l => !selected || l.from === selected || l.to === selected);
+  const edges = wiring?.routes.filter(l => !selected || l.from === selected || l.to === selected) ?? [];
   const linked = new Set(edges.flatMap(l => [l.from, l.to]));
   return (
     <svg viewBox="0 0 440 420" className="w-full h-full touch-none select-none" data-testid="die-map"
@@ -68,6 +72,7 @@ export function DieMap({ lens, relative, temperature, model, layout, mode, selec
       <g id={prefix + 'die'}>
       <g transform={`translate(${(440 - w) / 2} ${(420 - h) / 2})`}>
         <Frame prefix={prefix} w={w} h={h} />
+        {wiring && <rect width={w} height={h} fill="#07111c"/>}
         {boxes.map(b => {
           const active = selected === b.id;
           const color = blockTone(b.id, relative(b.id), mode === 'heat');
@@ -86,8 +91,13 @@ export function DieMap({ lens, relative, temperature, model, layout, mode, selec
             <title>{title}</title>
             <rect x={b.x} y={b.y} width={b.width} height={b.height} fill={color} stroke="#09131c" strokeWidth="1.5" />
             {mode === 'heat' && <rect x={b.x} y={b.y} width={b.width} height={b.height} fill={`url(#${prefix}heat)`}/>}
-            <g opacity={mode === 'links' ? .22 : mode === 'heat' ? .14 : 1} transform={`translate(${b.x} ${b.y})`}><Surface prefix={prefix} id={b.id} w={b.width} h={b.height}/></g>
-            {mode === 'links' && <rect x={b.x} y={b.y} width={b.width} height={b.height} fill="#071624" opacity=".6"/>}
+            {wiring ? <g transform={`translate(${b.x} ${b.y})`} pointerEvents="none">
+              <rect width={b.width} height={b.height} fill="#061321" fillOpacity=".64" stroke={color} strokeWidth="1.5"/>
+              {b.width > 68 && b.height > 54 && <g opacity=".24">
+                <Surface prefix={prefix} id={b.id} w={b.width} h={b.height}/>
+              </g>}
+            </g> :
+              <g opacity={mode === 'heat' ? .14 : 1} transform={`translate(${b.x} ${b.y})`}><Surface prefix={prefix} id={b.id} w={b.width} h={b.height}/></g>}
             <rect x={b.x + 2} y={b.y + 2} width={Math.max(0, b.width - 4)} height={Math.max(0, b.height - 4)}
               fill="none" stroke={active ? '#fff' : hover === b.id ? '#61ffda' : 'transparent'} strokeWidth={3}
               className="group-hover:stroke-white group-focus-visible:stroke-white" />
@@ -101,19 +111,33 @@ export function DieMap({ lens, relative, temperature, model, layout, mode, selec
               </g>}
           </g>;
         })}
-        {mode === 'links' && edges.map((l, i) => {
-          const a = boxes.find(b => b.id === l.from)!, b = boxes.find(b => b.id === l.to)!;
-          const mid = a.cx + (b.cx - a.cx) * (.35 + (i % 5) * .075);
-          const line = `M${a.cx} ${a.cy} H${mid} V${b.cy} H${b.cx}`;
-          return <g key={l.from + '-' + l.to} pointerEvents="none">
-            <path d={line} fill="none" stroke="#131a26" strokeWidth={2.2 + l.weight * .65}/>
-            <path d={line} fill="none" stroke="#ffda91" strokeWidth={0.6 + l.weight * 0.65} />
-            {[a,b].map(p => <circle key={p.id} cx={p.cx} cy={p.cy} r={3.5} fill="#ffe4ae" stroke="#523c1e" />)}
+        {edges.map(({ from, to, weight, points }) => {
+          const net = from + '-' + to;
+          const line = 'M' + points.map(p => p.x * scale + ' ' + p.y * scale).join('L');
+          const ink = selected ? '#83ffe3' : weight >= 3 ? '#ffcf83' : '#89c9f5';
+          const width = Math.min(scale * .55, .8 + weight * .36);
+          return <g key={net} data-net={net} pointerEvents="none" fill="none">
+            <path d={line} stroke="#07111c" strokeWidth={width + 1.6}/>
+            <path d={line} stroke={ink} strokeWidth={width}/>
+            {points.map(({ x, y }, i) => i === 0 || i === points.length - 1
+              ? <rect key={x+'-'+y} x={x*scale-1.7} y={y*scale-1.7} width="3.4" height="3.4" fill={ink}/>
+              : <circle key={x+'-'+y} cx={x*scale} cy={y*scale} r="1.4" stroke={ink} strokeWidth="1" fill="#07111c"/>)}
           </g>;
         })}
-        {labels && mode === 'links' && boxes.map(b => b.width > 39 && b.height > 18 && <text key={b.id}
-          x={b.cx} y={b.y + 14} textAnchor="middle" pointerEvents="none" paintOrder="stroke"
-          fill="white" stroke="#162335" strokeWidth="3" fontSize="13" fontWeight="bold">{b.id}</text>)}
+        {labels && wiring && boxes.map(b => {
+          const title = blockTitle(b.id);
+          const full = b.width > 30 + title.length * 8 && b.height > 76;
+          const textured = b.width > 68 && b.height > 54;
+          const size = Math.min(full ? 16 : 13, (b.width-4)/(b.id.length*.72));
+          const width = full ? 18 + title.length * 8 : 18 + size * .72 * b.id.length;
+          return <g key={b.id} transform={`translate(${b.cx} ${b.cy})`} pointerEvents="none"
+            fill="white" textAnchor="middle">
+            {textured && <rect x={-width/2} y={full ? -23 : -11} width={width} height={full ? 46 : 22}
+              fill="#081423" fillOpacity=".93" rx="2"/>}
+            <text y={full ? -6 : 0} dominantBaseline="central" fontSize={size} fontWeight="600">{b.id}</text>
+            {full && <text y="15" fontSize="12" fill="#c6d9e7">{title}</text>}
+          </g>;
+        })}
       </g>
       </g>
       {lens && <g ref={glass} transform="translate(-500 -500)" pointerEvents="none" aria-hidden="true" data-testid="die-glass">

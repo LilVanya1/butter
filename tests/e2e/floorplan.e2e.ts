@@ -1,5 +1,29 @@
 import { readFileSync } from 'node:fs';
+import { newGame, serialize } from '../../src/sim';
 import { expect, HTML_TEST, openSave, stepDays, test, type Bridge } from './guard';
+
+test('filtering nets preserves tracks and fractional fab use adds up after launch', async ({ page }) => {
+  const game = newGame({ seed: 8919, difficulty: 'normal', trait: 'physicist', histRivals: true, dynamicMarket: true });
+  await openSave(page, serialize(game));
+  const id = (key: string) => page.getByTestId(key);
+  for (const key of ['tab-design', 'floorplan-open', 'map-links']) {
+    await id(key).click();
+  }
+  const nets = () => id('die-map').locator('[data-net]').evaluateAll(nodes =>
+    nodes.map(n => [n.getAttribute('data-net'), n.querySelector('path')?.getAttribute('d')]));
+  const before = await nets();
+  expect(before).toHaveLength(3);
+  await id('part-REG').click();
+  expect(await nets()).toEqual(before.filter(([key]) => key?.includes('REG')));
+  await id('part-CTRL').click();
+  await id('layout-apply').click();
+  await id('design-start').click();
+  const days = await page.evaluate(() => (window as unknown as {__ctTest: Bridge}).__ctTest.state().projects.at(-1).days);
+  await stepDays(page, days + 35);
+  await id('tab-products').click();
+  const counts = (await id('line-pool-text').textContent())?.match(/\d+(?:[.,]\d+)?/g)?.map(s => Number(s.replace(',', '.')));
+  expect(counts).toEqual([0, 1.5, 2.5, 4]);
+});
 
 test('move a macro, undo, discard and ship the applied layout', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
