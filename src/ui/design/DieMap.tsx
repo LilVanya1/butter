@@ -76,8 +76,14 @@ export function DieMap({ lens, relative, temperature, model, layout, mode, selec
         {boxes.map(b => {
           const active = selected === b.id;
           const color = blockTone(b.id, relative(b.id), mode === 'heat');
-          const label = mode === 'heat' ? b.temp.toFixed(b.width >= 52 ? 1 : 0) + '°' : b.id;
-          const width = mode === 'heat' ? 8 + label.length * 7.5 : 13 + 8.5 * label.length;
+          const thermal = mode === 'heat';
+          const showName = thermal && b.height >= 43 && b.width >= b.id.length * 7 + 7;
+          const value = b.temp.toFixed(b.width >= (b.temp >= 100 ? 48 : 41) ? 1 : 0) + '°';
+          const inline = thermal && !showName && b.width >= (b.id.length + value.length + 1) * 7 + 9;
+          const label = !thermal ? b.id : inline ? b.id + ' ' + value : value;
+          const unit = thermal && !inline ? .61 : .7;
+          const font = Math.min(13, (b.width - 9) / (unit * label.length));
+          const width = Math.min(b.width - 4, Math.ceil(label.length * unit * font) + 10);
           const title = b.id + ' · ' + blockTitle(b.id) + ' · ≈ ' + degrees(b.temp);
           return <g key={b.id} data-macro={b.id} role="button" aria-label={title} aria-pressed={active}
             className="cursor-pointer outline-none group" tabIndex={0}
@@ -97,17 +103,16 @@ export function DieMap({ lens, relative, temperature, model, layout, mode, selec
                 <Surface prefix={prefix} id={b.id} w={b.width} h={b.height}/>
               </g>}
             </g> :
-              <g opacity={mode === 'heat' ? .14 : 1} transform={`translate(${b.x} ${b.y})`}><Surface prefix={prefix} id={b.id} w={b.width} h={b.height}/></g>}
+              <g opacity={thermal ? .12 : 1} transform={`translate(${b.x} ${b.y})`}><Surface prefix={prefix} id={b.id} w={b.width} h={b.height}/></g>}
             <rect x={b.x + 2} y={b.y + 2} width={Math.max(0, b.width - 4)} height={Math.max(0, b.height - 4)}
               fill="none" stroke={active ? '#fff' : hover === b.id ? '#61ffda' : 'transparent'} strokeWidth={3}
               className="group-hover:stroke-white group-focus-visible:stroke-white" />
-            {mode === 'heat' && labels && b.height > 64 && b.width > 44 &&
-              <text pointerEvents="none" x={b.cx} y={b.cy-18} textAnchor="middle" fill="white" paintOrder="stroke"
-                stroke="#101822" strokeWidth="2" fontSize="12" fontWeight="600">{b.id}</text>}
-            {labels && mode !== 'links' && b.width > width + 3 && b.height > 25 &&
-              <g pointerEvents="none">
-                <rect x={b.cx-width/2} y={b.cy-11} width={width} height="22" rx="2" fill={active ? '#f8fafc' : '#07101cef'}/>
-                <text x={b.cx} y={b.cy+4.5} textAnchor="middle" fontSize="13" fontWeight="600" fill={active ? '#111827' : 'white'}>{label}</text>
+            {labels && !wiring && font >= 10 && b.height >= 22 &&
+              <g pointerEvents="none" textAnchor="middle" transform={`translate(${b.cx} ${b.cy + (showName ? 8 : 0)})`}>
+                {showName && <text y="-15" fill="white" paintOrder="stroke" stroke="#101822" strokeWidth="2.5"
+                  fontSize="11" fontWeight="600">{b.id}</text>}
+                <rect x={-width/2} y="-10" width={width} height="20" rx="2" fill={active ? '#f8fafc' : '#07101cef'}/>
+                <text y={font*.33} fontSize={font} fontWeight="600" fill={active ? '#111827' : 'white'}>{label}</text>
               </g>}
           </g>;
         })}

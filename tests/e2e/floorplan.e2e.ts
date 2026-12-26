@@ -2,6 +2,38 @@ import { readFileSync } from 'node:fs';
 import { newGame, serialize } from '../../src/sim';
 import { expect, HTML_TEST, openSave, stepDays, test, type Bridge } from './guard';
 
+test('narrow execution blocks keep their names and thermal values on a 32-core MCM', async ({ page }) => {
+  const fixture = JSON.parse(readFileSync(new URL('../fixtures/save-0.0.5b-lines-1985.json', import.meta.url), 'utf8'));
+  const p = fixture.state.products.at(-1);
+  Object.assign(p.spec, {
+    node: '2nm', trans: 'GAA', pkg: 'MCM', area: 60, cores: 32, smt: true, l1: 64, l2: 256, l3: 32768,
+    arch: ['bp', 'ss', 'ooo', 'simd', 'mc', 'smt', 'x64', 'soc', 'het'], fpu: true, igpu: true, npu: true,
+  });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openSave(page, JSON.stringify(fixture));
+  const id = (key: string) => page.getByTestId(key);
+  await id('tab-products').click();
+  await id('product-' + p.id).locator('button.text-blue').click();
+  await page.locator('dialog[open]').getByText('Кристалл', { exact: true }).click();
+  for (const mode of ['blocks', 'heat']) {
+    await id('map-' + mode).click();
+    for (const name of ['ALU1', 'ALU2', 'ALU3', 'ALU4']) {
+      const block = id('die-map').locator('[data-macro="' + name + '"]');
+      await expect(block.locator('text').first()).toContainText(name);
+      if (mode === 'heat') await expect(block.locator('text').last()).toContainText('°');
+      expect(await block.evaluate(g => {
+        const bounds = g.querySelector('rect')!.getBoundingClientRect();
+        return [...g.querySelectorAll('text')].every(el => {
+          const r = el.getBoundingClientRect();
+          return r.left >= bounds.left && r.right <= bounds.right && r.top >= bounds.top && r.bottom <= bounds.bottom;
+        });
+      })).toBe(true);
+    }
+  }
+  await id('map-labels').uncheck();
+  await expect(id('die-map').locator('text')).toHaveCount(0);
+});
+
 test('filtering nets preserves tracks and fractional fab use adds up after launch', async ({ page }) => {
   const game = newGame({ seed: 8919, difficulty: 'normal', trait: 'physicist', histRivals: true, dynamicMarket: true });
   await openSave(page, serialize(game));

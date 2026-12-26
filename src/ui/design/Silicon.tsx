@@ -1,9 +1,7 @@
-// Schematic die textures. The placement model owns every outer dimension.
-const banks = ['REG', 'L1', 'L2', 'L3'];
-function cell(id: string) {
-  return banks.includes(id) ? 'ram' : id === 'GPU' || id === 'NPU' ? 'array'
-    : id === 'CTRL' || id === 'OOO' ? 'control' : 'lane';
-}
+// Illustrative substructures, independent of placement and of the routed nets.
+const memory = (id: string) => id.startsWith('L') || id === 'REG';
+const matrix = (id: string) => id === 'GPU' || id === 'NPU';
+const repeat = (n: number, draw: (i: number) => string) => Array.from({ length: n }, (_, i) => draw(i)).join('');
 
 export function SiliconDefs({ prefix }: { prefix: string }) {
   return <defs>
@@ -11,94 +9,105 @@ export function SiliconDefs({ prefix }: { prefix: string }) {
       <stop stopColor="#ffe8b7" stopOpacity=".09"/>
       <stop offset="1" stopColor="#091122" stopOpacity=".17"/>
     </linearGradient>
-    <linearGradient id={prefix + 'metal'} x2="0.85" y2="1">
-      <stop stopColor="#956437"/><stop offset=".23" stopColor="#ffde99"/>
-      <stop offset=".43" stopColor="#b8844c"/><stop offset=".75" stopColor="#ffe6aa"/>
-      <stop offset="1" stopColor="#8b673e"/>
+    <linearGradient id={prefix + 'metal'} x2=".75" y2="1">
+      <stop stopColor="#d7a364"/><stop offset=".18" stopColor="#ffe3a2"/>
+      <stop offset=".39" stopColor="#ab7954"/><stop offset=".74" stopColor="#edc484"/>
+      <stop offset="1" stopColor="#72513b"/>
     </linearGradient>
-    <linearGradient id={prefix + 'light'} x2="1" y2=".6">
-      <stop stopColor="#ffe5ae" stopOpacity=".16"/><stop offset=".5" stopColor="#fff" stopOpacity="0"/>
-      <stop offset="1" stopColor="#03091a" stopOpacity=".25"/>
+    <linearGradient id={prefix + 'light'} x2="1" y2=".65">
+      <stop stopColor="#fff5c8" stopOpacity=".18"/><stop offset=".42" stopColor="#ffc28e" stopOpacity=".02"/>
+      <stop offset=".7" stopColor="#478bca" stopOpacity=".11"/><stop offset="1" stopColor="#040818" stopOpacity=".34"/>
     </linearGradient>
-    <pattern id={prefix + 'ram'} patternUnits="userSpaceOnUse" width="38" height="23">
-      <path d="M0 0H38V23H0Z M2 2V21H18V2Z M20 2V21H36V2Z" fillRule="evenodd" fill="#060f18" opacity=".8"/>
-      <path d="M0 0H38 M19 0V23" stroke="#f6c37c" strokeWidth=".8"/>
-      {Array.from({ length: 9 }, (_, i) => <path key={i} d={`M2 ${3 + 2*i}h16m2 0h16`} stroke="#bce8dc" opacity=".48" strokeWidth=".7"/>)}
+    <pattern id={prefix + 'sram'} patternUnits="userSpaceOnUse" width="13" height="18">
+      <path d="M0 0H13V18H0Z" fill="#030f22" opacity=".34"/>
+      <path d={repeat(6, i => `M${1+i*2} 0v18`)} stroke="#baddf3" strokeWidth=".76" opacity=".54"/>
+      <path d="M0 1H13M0 10H13" stroke="#051422" strokeWidth=".85"/>
+      <path d="M0 0V18" stroke="#c5a583" strokeWidth=".9"/>
     </pattern>
-    <pattern id={prefix + 'lane'} patternUnits="userSpaceOnUse" width="30" height="52">
-      <path d="M1 0V52M27 0V52M0 4H30M0 46H30" stroke="#101323" strokeWidth="3"/>
-      <path d="M0 2H30M0 48H30M29 0V52M4 0V12L9 17V32L4 37V52" fill="none" stroke="#ffda91" strokeWidth=".9"/>
-      {[0, 1, 2, 3].map(i => <g key={i} transform={`translate(11 ${7+i*10})`}>
-        <rect width="14" height="8" fill="#081423" opacity=".66"/>
-        <path d="M1 2H13M1 4H13M1 6H13M4 0V8M10 0V8" stroke="#ffefcb" opacity=".55" strokeWidth=".8"/>
-      </g>)}
+    <pattern id={prefix + 'array'} patternUnits="userSpaceOnUse" width="23" height="30">
+      <rect x="1" y="1" width="21" height="28" fill="#041923" fillOpacity=".42" stroke="#89c4bb" strokeWidth=".65"/>
+      <path d="M2 5H21M2 25H21M11.5 2V28" stroke="#c8ac72" strokeWidth="1"/>
+      <path d={repeat(6, i => `M3 ${7+i*3}h7m3 0h7`)} stroke="#82ddc8" strokeWidth="1.25" opacity=".64"/>
+      <path d="M4 3H8M15 27H19" stroke="#fdd794" strokeWidth="1.4"/>
     </pattern>
-    <pattern id={prefix + 'array'} patternUnits="userSpaceOnUse" width="40" height="40">
-      <path d="M0 0H40V40H0Z M3 3V37H37V3Z" fillRule="evenodd" fill="#0c1724"/>
-      <path d="M1 0V40M0 1H40M20 3V37M3 20H37" stroke="#ecc589" strokeWidth="1.2"/>
-      {[4,22].flatMap(x => [4,22].map(y => <g key={x+'-'+y} transform={`translate(${x} ${y})`}>
-        <path d="M0 0H15V15H0Z" fill="#071624" opacity=".5"/>
-        <path d="M1 1H14V14H1Z M3 2V12H12V2" stroke="#92cdc1" strokeWidth=".65" fill="none"/>
-        <path d="M5 2V10M7 2V10M9 2V10M11 2V10" stroke="#ccede6" strokeWidth=".7" opacity=".64"/>
-        <path d="M2 4H5M10 8H14M7 10V15" stroke="#ffce88" strokeWidth=".75"/>
-        <circle cx="7" cy="10" r=".9" fill="#ffdb9a"/>
-      </g>))}
+    <pattern id={prefix + 'lane'} patternUnits="userSpaceOnUse" width="16" height="35">
+      <path d="M0 1H16M0 26H16M1 0V35" stroke="#251a20" strokeWidth="2"/>
+      <path d="M3 0V35M13 0V35M0 28H16" stroke="#ffe0a5" strokeWidth=".85"/>
+      <path d={repeat(5, i => `M4 ${4+i*4}h8`)} stroke="#130f1d" strokeWidth="2.6" opacity=".78"/>
+      <path d="M5 8h4V4h3M5 20V16h5M8 28v4h5" fill="none" stroke="#ffdfa5" strokeWidth="1"/>
+      <path d="M5 23H11M5 32H7" stroke="#41252a" strokeWidth="2"/>
     </pattern>
-    <pattern id={prefix + 'control'} patternUnits="userSpaceOnUse" width="63" height="48">
+    <pattern id={prefix + 'logic'} patternUnits="userSpaceOnUse" width="67" height="44">
       {Array.from({ length: 8 }, (_, i) => {
-        const x = (i * 17) % 42;
-        return <g key={i} transform={`translate(0 ${i*6})`}>
-          <path d={`M0 2H${x}l3 3h12l3 -3H63`} stroke="#fac68e" strokeWidth=".9" fill="none"/>
-          <path d={`M${x+4} 1h10M${(x+24)%48} 4h9`} stroke="#081123" strokeWidth="2"/>
-          <rect x={x} y="1" width="2" height="2" fill="#fff3cd"/>
+        const a = 3 + (17*i) % 22, b = 33 + (i*11) % 24;
+        return <g key={i} transform={`translate(0 ${i*5.5})`}>
+          <path d="M0 2.5H67" stroke="#0b1528" strokeWidth="3.6" opacity=".65"/>
+          <path d={`M0 2h${a}m3 0H${b}v2H67`} stroke="#e6c690" strokeWidth=".9" fill="none"/>
+          <path d={`M${a} 1v3h5M${b-3} 2v3`} stroke="#a9bfe6" strokeWidth=".8" fill="none"/>
+          <rect x={b-1} y="1" width="2" height="2" fill="#ffeac1"/>
         </g>;
       })}
+    </pattern>
+    <pattern id={prefix + 'decoder'} patternUnits="userSpaceOnUse" width="6" height="6">
+      <rect width="6" height="6" fill="#0c1a28"/>
+      <path d="M1 1h4M1 3h2" stroke="#c9aa76" strokeWidth=".85"/>
+      <path d="M4 2v3" stroke="#89acba"/>
     </pattern>
   </defs>;
 }
 
-// Bus corridors separate banks. Logic has uneven islands, arrays repeat in lockstep.
-function regions(id: string, w: number, h: number) {
-  const tiles: { x: number; y: number; w: number; h: number; kind: string }[] = [];
-  const kind = cell(id);
-  const regular = kind === 'array' || kind === 'ram';
-  const unit = regular ? 83 : 56;
-  const cols = Math.max(1, Math.round(w / unit));
-  const rows = Math.max(1, Math.round(h / unit));
+// Each bank has paired arrays, a decoder strip and a shared sense-amplifier row.
+function Banks({ prefix, w, h, registers }: { prefix: string; w: number; h: number; registers: boolean }) {
+  const cols = Math.max(1, Math.round(w / (registers ? 49 : 68)));
+  const rows = Math.max(1, Math.round(h / (registers ? 42 : 62)));
+  const cw = w / cols, rh = h / rows;
+  const cells = 'url(#' + prefix + 'sram)';
+  return <g>
+    {Array.from({length:cols*rows}, (_, i) =>
+      <g key={i} transform={`translate(${i%cols*cw} ${Math.floor(i/cols)*rh})`}>
+        <rect x="1" y="1" width={cw-2} height={rh-2} fill={cells} stroke="#051427" strokeWidth="1.6"/>
+        <rect x={cw/2-2} y="1" width="4" height={rh-2} fill={`url(#${prefix}decoder)`}/>
+        <rect x="1" y={rh/2-1.6} width={cw-2} height="3.2" fill="#0c1d31"/>
+        <path d={`M1 ${rh/2}H${cw-1}M1 1H${cw-1}`} stroke="#b1d3e2" strokeWidth=".65"/>
+        <path d={`M${cw/2-2.5} 1V${rh-1}M${cw/2+2.5} 1V${rh-1}`} stroke="#cfac76" strokeWidth=".7"/>
+      </g>)}
+  </g>;
+}
+
+function Logic({ prefix, id, w, h }: { prefix: string; id: string; w: number; h: number }) {
+  const array = matrix(id);
+  const control = id === 'CTRL' || id === 'OOO';
+  const cols = Math.max(1, Math.round(w / (array ? 79 : control ? 84 : 56)));
+  const rows = Math.max(1, Math.round(h / (array ? 76 : 64)));
+  const slices = [];
   for (let col = 0; col < cols; col++) {
-    let y = 0;
+    const cw = w / cols;
+    let top = 0;
     for (let row = 0; row < rows; row++) {
-      const n = (col * 7 + row * 3 + id.length) % 11;
-      const bottom = (row + 1) * h / rows + (regular || row === rows-1 ? 0 : (n - 5) * 2);
-      const x = col * w / cols;
-      const width = w / cols;
-      const height = bottom - y;
-      const split = !regular && height > 31 && width > 28;
-      const band = split ? Math.round(height * (n % 2 ? .29 : .4)) : 0;
-      tiles.push({ x, y, w: width, h: height-band, kind });
-      if (band) tiles.push({ x, y: bottom-band, w: width, h: band, kind: n % 3 ? 'ram' : kind === 'lane' ? 'control' : 'lane' });
-      y = bottom;
+      const phase = (col * 5 + row * 7 + id.length) % 9;
+      const bottom = (row+1) * h / rows + (array || row === rows-1 ? 0 : (phase-4) * 2);
+      const rh = bottom - top;
+      const band = rh > 33 ? Math.round(rh * (array ? .16 : control ? .3 : .20 + phase*.019)) : 0;
+      const texture = array ? 'array' : control ? 'logic' : 'lane';
+      const secondary = array ? 'sram' : control ? 'decoder' : 'logic';
+      slices.push(<g key={col+'-'+row} transform={`translate(${col*cw} ${top})`}>
+        <rect x="1" y="1" width={cw-2} height={rh-band-2} fill={`url(#${prefix}${texture})`} stroke="#111728" strokeWidth="2"/>
+        {band > 0 && <rect x="1" y={rh-band+1} width={cw-2} height={band-2}
+          fill={`url(#${prefix}${secondary})`} stroke="#101822" strokeWidth="1.6"/>}
+        <path d={`M1 ${rh-1}V1H${cw-1}`} stroke="#ffdb9d" strokeWidth=".9" fill="none"/>
+        {cw > 32 && <path d={`M${cw-3} 1V${rh-1}M${cw-5} 1V${rh-1}`} stroke="#f1bf79" strokeWidth=".7"/>}
+      </g>);
+      top = bottom;
     }
   }
-  return tiles;
+  return <g>{slices}</g>;
 }
 
 export function Surface({ prefix, id, w, h }: { prefix: string; id: string; w: number; h: number }) {
   if (w < 7 || h < 7) return null;
   return <g pointerEvents="none">
-    {regions(id, w, h).map((tile, i) => <g key={i} transform={`translate(${tile.x} ${tile.y})`}>
-      <rect x="1" y="1" width={tile.w-2} height={tile.h-2} fill={`url(#${prefix}${tile.kind})`} stroke="#10171f" strokeWidth="2"/>
-      <path d={`M0 ${tile.h}V0H${tile.w}`} fill="none" stroke="#fdd594" strokeWidth=".8"/>
-    </g>)}
-    {w > 110 && h > 90 && !banks.includes(id) && <g fill="none" strokeLinejoin="round">
-      {[0,1,2].map(i => {
-        const d = `M${w*.22+i*3} 0v${h*.21-i*3}l${Math.min(w,h)*.12} ${Math.min(w,h)*.12}V${h*.7-i*3}l${-Math.min(w,h)*.12} ${Math.min(w,h)*.12}V${h}`;
-        return <g key={i}>
-          <path d={d} stroke="#161616" strokeWidth="2.6"/>
-          <path d={d} stroke="#fbd394" strokeWidth="1.2"/>
-        </g>;
-      })}
-    </g>}
+    {memory(id) ? <Banks prefix={prefix} w={w} h={h} registers={id === 'REG'}/>
+      : <Logic prefix={prefix} id={id} w={w} h={h}/>}
     <rect width={w} height={h} fill={`url(#${prefix}light)`}/>
     <rect x="1.5" y="1.5" width={w-3} height={h-3} stroke={`url(#${prefix}metal)`} strokeWidth=".8" fill="none"/>
   </g>;
@@ -107,15 +116,19 @@ export function Surface({ prefix, id, w, h }: { prefix: string; id: string; w: n
 export function Frame({ prefix, w, h }: { prefix: string; w: number; h: number }) {
   const metal = `url(#${prefix}metal)`;
   return <g>
-    <rect x="-12" y="-12" width={w+24} height={h+24} fill="#302b28" stroke={metal} strokeWidth="2"/>
-    <rect x="-3" y="-3" width={w+6} height={h+6} fill="#080f17" stroke={metal}/>
+    <rect x="-12" y="-12" width={w+24} height={h+24} fill="#211e20" stroke={metal} strokeWidth="1.6"/>
+    <rect x="-3" y="-3" width={w+6} height={h+6} fill="#090f17" stroke={metal} strokeWidth=".8"/>
     {[0,1,2,3].map(i => {
       const length = i % 2 ? h : w;
-      const n = Math.round(length / 11);
+      const n = Math.floor((length-8) / 12);
       return <g key={i} transform={`translate(${i===1||i===2?w:0} ${i>=2?h:0}) rotate(${90*i})`}>
-        {Array.from({length:n}, (_, j) => <rect key={j} x={(j+.5)*length/n-3.5} y="-10" width="7" height="5" fill={metal}/>)}
+        {Array.from({length:n}, (_, j) => <g key={j} transform={`translate(${4+(j+.5)*(length-8)/n} 0)`}>
+          <rect x="-3" y="-10" width="6" height="5" fill={metal}/>
+          <path d="M-1 -5V0M1 -5V0" stroke="#d7af71" strokeWidth=".7"/>
+        </g>)}
+        <path d="M-9 -9h6v6h-6Z" fill="none" stroke={metal}/>
       </g>;
     })}
-    <path d="M-11 -11h9l-9 9Z" fill="#fff3c9"/>
+    <path d="M-10 -10h9l-9 9Z" fill="#fff3c9"/>
   </g>;
 }
