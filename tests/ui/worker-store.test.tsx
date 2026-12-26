@@ -2,7 +2,7 @@
 import { act, render } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GameState } from '../../src/types/state';
-import { newGame, serialize } from '../../src/sim';
+import { defaultSpec, dispatch, newGame, serialize, step } from '../../src/sim';
 
 class MockWorker {
   static instances: MockWorker[] = [];
@@ -20,8 +20,8 @@ class MockWorker {
   terminate() {
     this.terminated = true;
   }
-  emitSnap(S: GameState, events: unknown[], seq: number) {
-    this.onmessage?.({ data: { type: 'snap', S, events, seq } } as MessageEvent);
+  emitSnap(S: GameState, events: unknown[], seq: number, beforeDelete?: GameState) {
+    this.onmessage?.({ data: { type: 'snap', S, events, seq, beforeDelete } } as MessageEvent);
   }
 }
 
@@ -110,6 +110,29 @@ describe('worker-engine bridge and Zustand store', () => {
     expect(w.terminated).toBe(true);
     expect(engine.engineMode()).toBe('local');
     expect(await engine.engineStep(1)).toBe(false);
+  });
+
+  it('undo restores the worker day even when the displayed model was a day behind', () => {
+    const S = newGame({ difficulty: 'easy', seed: 11, histRivals: false, name: 'Lab', founder: 'Dev' });
+    expect(dispatch(S, { t: 'design', spec: { ...defaultSpec(S), name: 'North' } }).ok).toBe(true);
+    step(S, 400);
+    const pid = S.products[0].id;
+    expect(dispatch(S, { t: 'disc', pid }).ok).toBe(true);
+    engine.engineLoad(S);
+    const w = MockWorker.instances[0];
+    const before = structuredClone(S);
+    step(before, 1);
+    const after = structuredClone(before);
+    expect(dispatch(after, { t: 'delete', pid }).ok).toBe(true);
+    expect(engine.dispatch(S, { t: 'delete', pid }).ok).toBe(true);
+    expect(engine.undoLast(S)).toBeNull();
+    w.emitSnap(after, [], 2, before);
+    const restored = engine.undoLast(after);
+    expect(restored?.day).toBe(S.day + 1);
+    expect(restored?.company.cash).toBe(before.company.cash);
+    expect(restored?.products[0].id).toBe(pid);
+    w.emitSnap(after, [], 2, before);
+    expect(engine.undoLast(after)).toBeNull();
   });
 
   it('applyEvents handles regulator pause, annual autosave, and gameOver', () => {

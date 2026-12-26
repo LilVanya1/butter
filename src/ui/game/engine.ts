@@ -7,7 +7,7 @@ import type { Command } from '../../types/commands';
 import type { SimEvent } from '../../types/events';
 import type { GameState } from '../../types/state';
 
-type Snap = { type: 'snap'; S: GameState; events: SimEvent[]; seq: number };
+type Snap = { type: 'snap'; S: GameState; events: SimEvent[]; seq: number; beforeDelete?: GameState };
 
 let worker: Worker | null = null;
 let failed = false;
@@ -55,7 +55,10 @@ function ensure(): Worker | null {
       const m = e.data;
       if (m.type !== 'snap') return;
       // a snapshot taken before our latest command would undo it on screen — keep the mirror, take only the events
-      if (m.seq >= sentSeq) current = m.S;
+      if (m.seq >= sentSeq) {
+        current = m.S;
+        if (m.beforeDelete) undo = { before: m.beforeDelete, until: performance.now() + 10000 };
+      }
       onSnap?.(m.seq >= sentSeq ? m.S : null, m.events);
       flushWaiters(m.seq);
     };
@@ -107,7 +110,9 @@ export function engineStep(days: number): Promise<boolean> {
 export function dispatch(S: GameState, c: Command): CmdResult {
   const target=engineMode()==='worker' && current ? current : S;
   undo=null;
-  if(['disc','delete','cancel','incident','series.archive','rcancel'].includes(c.t)){
+  // The worker can be days ahead of the mirror. Wait for its pre-delete snapshot.
+  const workerDelete = c.t === 'delete' && engineMode() === 'worker' && current;
+  if(!workerDelete && ['disc','delete','cancel','incident','series.archive','rcancel'].includes(c.t)){
     undo={before:structuredClone(target),until:performance.now()+10000};
   }
   if (engineMode() !== 'worker' || !current) {
@@ -119,6 +124,7 @@ export function dispatch(S: GameState, c: Command): CmdResult {
   // always act on the newest mirror (a handler may hold an older snapshot from its render)
   const r = simDispatch(current, c);
   if(!r.ok) undo=null;
+  if (workerDelete && r.ok) engineRun(true, 0);
   worker!.postMessage({ type: 'cmd', cmd: copy, seq: ++sentSeq });
   return r;
 }

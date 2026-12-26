@@ -21,9 +21,9 @@ let last = performance.now();
 let lastPost = 0;
 let pending: SimEvent[] = [];
 
-function post(now: number) {
+function post(now: number, beforeDelete?: GameState) {
   if (!S) return;
-  (self as unknown as Worker).postMessage({ type: 'snap', S, events: pending, seq });
+  (self as unknown as Worker).postMessage({ type: 'snap', S, events: pending, seq, beforeDelete });
   pending = [];
   lastPost = now;
 }
@@ -34,10 +34,11 @@ self.onmessage = (e: MessageEvent<In>) => {
   if (m.type === 'load') { S = m.S; S._events = []; seq = m.seq; acc = 0; post(now); }
   else if (m.type === 'run') { paused = m.paused; speed = m.speed; }
   else if (m.type === 'cmd' && S) {
-    dispatch(S, m.cmd);
+    const beforeDelete = m.cmd.t === 'delete' ? structuredClone(S) : undefined;
+    const result = dispatch(S, m.cmd);
     if (S._events?.length) { pending.push(...S._events); S._events = []; }
     seq = m.seq;
-    post(now);
+    post(now, result.ok ? beforeDelete : undefined);
   }
   else if (m.type === 'step' && S) {
     const ev = step(S, m.days);
