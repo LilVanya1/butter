@@ -27,9 +27,15 @@ test('price fields, tiny grades, parent deletion and Undo keep the family intact
   const remove = base.getByTestId('delete-model');
   await expect(remove).toBeDisabled();
   await expect(remove).toHaveAttribute('title',/удалите все градации/);
+  const pause = page.getByTestId('btn-pause');
+  await page.getByTestId('btn-speed-10').click();
+  await grade.getByTestId('delete-model').click();
+  await page.getByTestId('confirm-no').click();
+  await expect(pause).not.toHaveClass(/primary/);
   await grade.getByTestId('delete-model').click();
   await page.getByTestId('confirm-yes').click();
   await expect(remove).toBeEnabled();
+  await expect(pause).toHaveClass(/primary/);
   await page.getByTestId('undo-action').click();
   await expect(grade).toBeVisible();
   await expect(remove).toBeDisabled();

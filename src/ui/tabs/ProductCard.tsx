@@ -20,7 +20,7 @@ import { SatBadge } from './Satisfaction';
 const SEG_COLORS = ['#4ea1ff', '#22c3a6', '#a78bfa', '#f5b942', '#3ddc84', '#ff8a65', '#ff5d5d', '#9fe6ff'];
 
 export function ProductCard({
-  S, p, econ, open, onChange, onRevise, ask: askFn, onFail,
+  S, p, econ, open, onChange, onRevise, onDelete, onFail,
 }: {
   S: GameState;
   econ: ReturnType<typeof lineEconomics>;
@@ -28,7 +28,7 @@ export function ProductCard({
   open: () => void;
   onChange: () => void;
   onRevise: () => void;
-  ask: (text: string, yes: () => void) => void;
+  onDelete: () => void;
   onFail: (r: { ok: boolean; reason?: string }) => void;
 }) {
   const [price, setP] = useState(String(Math.round(p.price * 100) / 100));
@@ -96,7 +96,7 @@ export function ProductCard({
             <button className="btn h-7" data-testid={'prod-resume-' + p.id} onClick={() => { dispatch(S, { t: 'resume', pid: p.id }); onChange(); }}>{p.status === 'contract' || p.retailHold ? t('resumeRetail') : t('resume')}</button>
           ) : null}
           {!active ? (
-            <button className="btn danger h-7 w-8 px-0" data-testid="delete-model" disabled={!!blocked} data-tip={deleteHint} title={deleteHint} aria-label={deleteHint} onClick={() => askFn(t('confirmDelete', { name: p.name }), () => { dispatch(S, { t: 'delete', pid: p.id }); onChange(); })}>
+            <button className="btn danger h-7 w-8 px-0" data-testid="delete-model" disabled={!!blocked} data-tip={deleteHint} title={deleteHint} aria-label={deleteHint} onClick={onDelete}>
               <Icon name="trash" size={14} />
             </button>
           ) : null}

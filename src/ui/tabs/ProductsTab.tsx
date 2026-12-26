@@ -36,6 +36,14 @@ export function ProductsTab() {
     .reverse();
 
   const current = list.find(p => p.id === selected);
+  function confirmDelete(p: Product) {
+    ask(sh, t('confirmDelete', { name: p.name }), () => {
+      const result = dispatch(S, { t: 'delete', pid: p.id });
+      // Undo restores a same-day snapshot. Never roll back later simulation days.
+      if (result.ok) sh.paused = true;
+      else fail(sh, result, bump);
+    }, bump);
+  }
   function startRevision(p: Product) {
     const sp = JSON.parse(JSON.stringify(p.spec));
     const fmax = maxFreq(nodeById(sp.node), transById(sp.trans));
@@ -133,7 +141,7 @@ export function ProductsTab() {
               p={p}
               onChange={bump}
               onRevise={() => startRevision(p)}
-              ask={(text, yes) => ask(sh, text, yes, bump)}
+              onDelete={() => confirmDelete(p)}
               onFail={(r) => fail(sh, r, bump)}
             />
           ))}

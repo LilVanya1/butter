@@ -40,7 +40,7 @@ export const MENU_STRINGS = {
   "noProjects": ["Нет активных проектов. Начните на вкладке «Проектирование».","No active projects. Start one in the “CPU Design” tab."],
   "confirmCancel": ["Отменить проект {name}? Потраченные деньги не вернутся.","Cancel project {name}? Spent money is lost."],
   "noProducts": ["Пока нет продуктов.","No products yet."],
-  "confirmDelete": ["Удалить {name} из списка?","Remove {name} from the list?"],
+  "confirmDelete": ["Удалить {name} из списка? Игра встанет на паузу. Удаление можно отменить в течение 10 секунд до следующего действия или хода дня.","Remove {name} from the list? The game will pause. You can undo for 10 seconds, until another action or the next game day."],
   "noData": ["Данных пока нет","No data yet"],
   "language": ["Язык","Language"],
   "autosave": ["Автосохранение раз в год","Autosave every year"],
