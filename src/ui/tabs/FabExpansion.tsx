@@ -7,6 +7,7 @@ import { t } from '../../i18n/t';
 import { fmtMoney } from '../../sim';
 import { compareGeneration, quoteExpansion } from '../../sim/factory/estimate';
 import { fmtNum } from '../display';
+import { CashPreview, cashWarning, previewCash } from '../chrome/CashPreview';
 import { dispatch } from '../game/engine';
 import { ask, fail, useShell } from '../game/store';
 
@@ -22,10 +23,14 @@ export function FabExpansion() {
   const [lines, setLines] = useState('2');
   const q = quoteExpansion(S, Number(lines));
   const external = S.foundry?.bizModel === 'fabless';
+  const preview = q.n ? previewCash(S, { kind: 'fab', n: q.n, total: q.total }) : null;
+  const capacity = S.fab.lines - (S.foundry?.leasedOutLines ?? 0);
+  const idle = !external && capacity > 0 && S.fab.used !== undefined && S.fab.used <= capacity / 2
+    ? t('cfIdle', { n: Math.round(100 * (1 - S.fab.used / capacity)) }) : '';
   const notice = external && S.setup?.economy === 2 ? t('fabReturnNote') : '';
   const purchase = () => {
     const text = t('fabConfirm', { n: q.n, node: label(q.node), cost: fmtMoney(q.total), upkeep: fmtMoney(q.upkeep30) });
-    ask(sh, [text, notice].join(' ').trim(), () => {
+    ask(sh, [text, notice, idle, preview && cashWarning(preview)].filter(Boolean).join(' '), () => {
       fail(sh, dispatch(S, { t: 'expand', n: q.n, revision: q.revision }), bump);
     }, bump);
   };
@@ -57,8 +62,10 @@ export function FabExpansion() {
           <span>{t('fabWafers')} · {fmtNum(q.wafersBefore)} → <b className="text-ink">{fmtNum(q.wafersAfter)}</b></span>
           <span>{t('fabMaintenance')} · +{fmtMoney(q.upkeep30)}</span>
           <span className={q.cashAfter < 0 ? 'text-bad' : ''}>{t('fabAfter')} · {fmtMoney(q.cashAfter)}</span>
+          {preview && q.cashAfter >= 0 && <CashPreview value={preview} compact />}
         </div>
         {notice && <div className="mt-2 text-warn">{notice}</div>}
+        {idle && q.cashAfter >= 0 && <div className="mt-1 text-warn">{idle}</div>}
         <details className="mt-2">
           <summary className="cursor-pointer text-accent" data-testid="fab-breakdown">{t('fabEstimate')}</summary>
           <div className="grid md:grid-cols-[2fr_3fr] gap-5 mt-3" data-testid="fab-costs">

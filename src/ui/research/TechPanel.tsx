@@ -9,6 +9,7 @@ import { dispatch } from '../game/engine';
 import type { TechCat } from '../../types/ids';
 import type { GameState } from '../../types/state';
 import { fail, useShell } from '../game/store';
+import { CashPreview, previewCash } from '../chrome/CashPreview';
 import { techEffect } from './effects';
 import type { Layout } from './layout';
 import { nodeView, STATE_STYLE } from './nodeState';
@@ -88,6 +89,7 @@ export function TechPanel({ S, L, sel, onSelect }: { S: GameState; L: Layout; se
           </table>
           {cat === 'node' && q.ahead > 0.05 ? <div className="text-warn mt-1">{t('rw_pioneer', { k: f2(1 + PIONEER_D0 * q.ahead), y: q.H })}</div> : null}
           {reasonTxt ? <div className="text-bad mt-1">{reasonTxt}</div> : null}
+          {inf.can && <CashPreview value={previewCash(S, { kind: 'tech', cat, id, quote: q })} />}
           <div className="flex flex-wrap gap-1.5 mt-2">
             <button className={'btn ' + (inf.can ? 'primary' : '')} data-testid="tech-start" disabled={!inf.can} onClick={() => run({ t: 'research', cat, id })}>{t('rw_start')}</button>
             {inf.queued
