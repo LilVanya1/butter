@@ -1,4 +1,5 @@
 export const FACTORY_STRINGS = {
+  cfQuick: ['Начать исследование «{name}»? Прогноз остатка через 90 дней — {cash} до налогов.', 'Start researching “{name}”? Estimated cash in 90 days is {cash} before tax.'],
   cfShort: ['Не хватает {n}', 'Short by {n}'],
   cfNegative: ['Риск уйти в минус через {n} дн.', 'Cash may turn negative in {n} days'],
   cfNoStaff: ['На эту тему не хватает инженеров. Проверьте штат и приоритеты.', 'No engineers available for this topic. Check staffing and priorities.'],

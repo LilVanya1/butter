@@ -2,10 +2,11 @@
 import { useMemo, useState } from 'react';
 import { techName } from '../../i18n/names';
 import { t } from '../../i18n/t';
-import { archList, bestTech, researchInfo, TECH_CATS, waferSize } from '../../sim';
+import { archList, bestTech, fmtMoney, researchInfo, TECH_CATS, waferSize } from '../../sim';
 import { dispatch } from '../game/engine';
 import type { TechCat } from '../../types/ids';
-import { fail, useShell } from '../game/store';
+import { ask, fail, useShell } from '../game/store';
+import { cashWarning, previewCash } from '../chrome/CashPreview';
 import { computeLayout } from '../research/layout';
 import { STATE_STYLE } from '../research/nodeState';
 import { StaffBar } from '../research/StaffBar';
@@ -37,7 +38,14 @@ export function ResearchTab() {
     setSel(k);
     const inf = researchInfo(S, cat, id);
     if (inf.done || inf.active) return;
-    fail(sh, dispatch(S, inf.can ? { t: 'research', cat, id } : { t: 'rqueue', cat, id }), bump);
+    if (!inf.can) return fail(sh, dispatch(S, { t: 'rqueue', cat, id }), bump);
+    const start = () => fail(sh, dispatch(S, { t: 'research', cat, id }), bump);
+    // Double-click skips the side panel. Give risky starts a chance to be cancelled.
+    const forecast = previewCash(S, { kind: 'tech', cat, id, quote: inf.quote });
+    const warning = cashWarning(forecast);
+    if (!warning) return start();
+    const prompt = t('cfQuick', { name: techName(cat, id), cash: fmtMoney(forecast.plan.cash90) });
+    ask(sh, prompt + ' ' + warning, start, bump);
   };
   return (
     <>
