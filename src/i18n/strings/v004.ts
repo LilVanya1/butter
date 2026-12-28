@@ -128,6 +128,8 @@ export const V004_STRINGS = {
   "loanTaken": ["Кредит {v} получен. Долг теперь {d}.","Loan of {v} taken. Debt is now {d}."],
   "loanRepaid": ["Погашено. Долг теперь {d}.","Repaid. Debt is now {d}."],
   "loanNoDebt": ["Долга нет — гасить нечего.","No debt to repay."],
+  "payoff": ["Погасить всё","Repay in full"],
+  "payoffConfirm": ["Погасить весь долг {debt}? Останется {cash}.","Repay the entire {debt} debt? Cash remaining would be {cash}."],
   "loanMax": ["Максимум","Max"],
   "loanMaxTip": ["Подставить весь свободный кредитный лимит","Fill in all of the remaining loan limit"],
   "startPaused": ["Игра на паузе. Пробел или ▶ — пуск, клавиши 1–5 — скорость.","The game is paused. Space or ▶ to run, keys 1–5 set the speed."],

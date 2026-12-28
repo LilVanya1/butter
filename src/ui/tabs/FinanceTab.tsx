@@ -10,7 +10,7 @@ import type { GameState, MonthRecord } from '../../types/state';
 import { DonutChart, LineChart } from '../charts/Charts';
 import { Card, Empty, Kpi, Kpis, Seg, Stack } from '../chrome/Kit';
 import { colorOf } from '../color';
-import { fail, pushToast, useShell } from '../game/store';
+import { ask, fail, pushToast, useShell } from '../game/store';
 
 function expenses(m: MonthRecord) {
   return m.detail?.expense ?? m.expenseTotals ?? { unclassified: m.expense };
@@ -23,6 +23,12 @@ export function FinanceTab() {
   const last = S.months[S.months.length - 1] || { income: 0, expense: 0, net: 0 };
   const rate = interestRate(S);
   const [amt, setAmt] = useState(1000000);
+  const repay = (v: number) => {
+    const r = dispatch(S, { t: 'repay', v });
+    if (r.ok) pushToast(sh, t('loanRepaid', { d: fmtMoney(c.debt) }), 'good');
+    else if (c.debt <= 0) pushToast(sh, t('loanNoDebt'), 'warn');
+    fail(sh, r, bump);
+  };
   const period = S.months.slice(sh.chartRange === 'year' ? -12 : sh.chartRange === 'five' ? -60 : 0);
   const recent = period.slice(-12).reverse();
   const exp: Record<string, number> = period.length ? {} : { ...S.month.expense };
@@ -81,15 +87,16 @@ export function FinanceTab() {
           <button
             className="btn"
             data-testid="btn-repay"
-            onClick={() => {
-              const r = dispatch(S, { t: 'repay', v: amt });
-              if (r.ok) pushToast(sh, t('loanRepaid', { d: fmtMoney(c.debt) }), 'good');
-              else if (c.debt <= 0) pushToast(sh, t('loanNoDebt'), 'warn');
-              fail(sh, r, bump);
-            }}
+            onClick={() => repay(amt)}
           >
             {t('repay')}
           </button>
+          {c.debt > 0 && <button className="btn" data-testid="payoff" disabled={c.cash < c.debt}
+            onClick={() => ask(sh, t('payoffConfirm', { debt: fmtMoney(c.debt), cash: fmtMoney(c.cash - c.debt) }),
+              // repayLoan accepts whole dollars and caps the payment at the exact outstanding debt.
+              () => repay(Math.ceil(c.debt)), bump)}>
+            {t('payoff')}
+          </button>}
           <span className="chip border-line text-muted num" data-tip={t('dailyInterest', { r: (rate * 100).toFixed(3), y: ((Math.pow(1 + rate, 365) - 1) * 100).toFixed(1) })}>
             APR {((Math.pow(1 + rate, 365) - 1) * 100).toFixed(1)}%
           </span>
