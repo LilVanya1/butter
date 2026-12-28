@@ -1,4 +1,5 @@
 import { ProfitBridge } from '../chrome/Returns';
+import { Relief } from './Relief';
 import { fmtNum } from '../display';
 import { useState } from 'react';
 import { t } from '../../i18n/t';
@@ -93,6 +94,7 @@ export function FinanceTab() {
             APR {((Math.pow(1 + rate, 365) - 1) * 100).toFixed(1)}%
           </span>
         </div>
+        <Relief />
       </Card>
       <div className="grid xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-3">
         <Card title={t('pnl')} className="mb-0">

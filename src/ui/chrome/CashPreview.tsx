@@ -1,7 +1,8 @@
 import { t } from '../../i18n/t';
 import { dateOf } from '../../sim/calendar';
 import { fmtMoney } from '../../sim/format';
-import { interestRate, overheadDay } from '../../sim/economy/books';
+import { overheadDay } from '../../sim/economy/books';
+import { serviceDebt } from '../../sim/finance/actions';
 import { lineOpex } from '../../sim/economy/fab';
 import { quoteFoundry } from '../../sim/foundry/actions';
 import { researchDay } from '../../sim/research/actions';
@@ -63,7 +64,7 @@ function scenario(S: GameState, trade: number, decision?: Decision) {
     }
     plan.projects = plan.projects.filter(p => p.waiting || p.progress < p.days);
     c.cash += trade - fixed - (external ? 0 : lines * lineOpex(plan));
-    if (c.debt) c.cash -= c.debt * interestRate(plan);
+    serviceDebt(plan);
     if (c.cash < 0 && deficit === null) deficit = d;
     if (d === 30) cash30 = c.cash;
     // Auto-hiring reads the last period's net and payroll. Never count the

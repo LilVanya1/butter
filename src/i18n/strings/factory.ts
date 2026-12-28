@@ -1,4 +1,13 @@
 export const FACTORY_STRINGS = {
+  reliefTitle: ["Реструктуризация долга","Restructure debt"],
+  reliefPlan: ["Антикризисный план","Cash recovery"],
+  reliefLoan: ["90 дней платите половину процентов. Вторая половина увеличит долг с комиссией 10% от отложенной суммы. Повторно через год.","Pay half the interest for 90 days. The rest increases debt with a 10% fee on deferred interest. Available once a year."],
+  reliefQuote: ["Сегодня сэкономите {save}, долг вырастет на {debt}.","Today you save {save} and add {debt} to debt."],
+  reliefNow: ["Сниженный платёж до {date} включительно","Reduced payments through {date}"],
+  reliefAgain: ["Снова доступно {date}","Available again on {date}"],
+  reliefCut: ["Вдвое сократить бюджет лаборатории и замедлить активные проекты до ×0,5. Экономия за день — {amount}. Сроки вырастут.","Halve the lab budget and cap active project funding at ×0.5. Save {amount} per day. Delivery will take longer."],
+  reliefReduce: ["Сократить расходы","Cut spending"],
+  reliefSell: ["Перейти к продаже линий","Go to line sales"],
   netChange: ["Изменение результата за месяц","Monthly result change"],
   netNote: ["Вклад каждой статьи в изменение результата за два закрытых месяца. Снижение расхода даёт плюс.","Contribution to the change between the last two closed months. Expense cuts add to the result."],
   netOther: ["Остальные статьи","Other items"],
