@@ -18,7 +18,8 @@ export type BotMode = 'bot' | 'fabless_pro' | 'oracle' | 'rusher' | 'follower' |
 export type ProductKind = 'flag' | 'budget' | 'laptop' | 'server' | 'mobile';
 const C = CT as any;
 
-export function makeBot(S: GameState, mode: BotMode, policy: 'current' | 'historical' = 'current'): () => void {
+export type Specialization = 'volume' | 'industrial' | 'premium' | 'foundry';
+export function makeBot(S: GameState, mode: BotMode, policy: 'current' | 'historical' = 'current', focus?: Specialization): () => void {
   const s = S as any;
   let lastDesign = -9999, lastExpand = -9999, lastShed = -9999, nvFlip = 0, lastCore = -9999, flip = 0;
   const D = (cmd: Command) => C.dispatch(S, cmd);
@@ -189,7 +190,7 @@ export function makeBot(S: GameState, mode: BotMode, policy: 'current' | 'histor
       if (it.id === 'SOI' || it.id === 'deeppipe') continue;
       if (it.id === 'risc' && (mode !== 'fabless_pro' || yf < 2005)) continue;
       const l = mode === 'rusher' && cat !== 'node' && cat !== 'arch' ? 0 : lead;
-      if (yf < it.year - l) continue;
+      if (yf < it.year - l + (focus === 'industrial' && cat === 'node' ? 3 : 0)) continue;
       const inf = C.researchInfo(S, cat, it.id);
       if (inf.can && s.company.cash > minCash(inf.cost)) out.push([cat, it.id, inf.cost]);
     }
@@ -304,7 +305,8 @@ export function makeBot(S: GameState, mode: BotMode, policy: 'current' | 'histor
     }
     const cands = researchCands((cost) => cost * 1.2 + 2.5e6);
     if (cands.length && !(mode === 'follower' && s.researching.length >= 2 && c.cash < 400e6)) D({ t: 'research', cat: cands[0][0], id: cands[0][1] });
-    const nextNode = NODES.find((n) => !s.researched.node[n.id] && !s.researching.some((r: any) => r.id === n.id) && yfNow >= n.year - lead);
+    const nodeDelay = focus === 'industrial' ? 3 : 0;
+    const nextNode = NODES.find((n) => !s.researched.node[n.id] && !s.researching.some((r: any) => r.id === n.id) && yfNow >= n.year - lead + nodeDelay);
     const saving = !!nextNode && !s.researching.length && c.cash < nextNode.cost * 1.2 + 2.5e6;
     if (saving && C.loanLimit(S) - c.debt > nextNode!.cost) {
       D({ t: 'loan', v: nextNode!.cost * 1.2 + 2.5e6 - c.cash });
@@ -330,7 +332,8 @@ export function makeBot(S: GameState, mode: BotMode, policy: 'current' | 'histor
     }
     const committed0 = s.projects.reduce((a: number, p: any) => a + Math.max(0, p.est.rdCost - p.spent), 0);
     if (plan && c.cash > committed0 * 0.3 && s.day % 90 < 30) {
-      const sp = bestDesign(plan[0], plan[1]);
+      const target = focus === 'volume' || focus === 'industrial' ? 'budget' : focus === 'premium' ? 'flag' : plan[0];
+      const sp = bestDesign(target, plan[1]);
       const rd = sp ? C.planDesign(S, { ...sp }).rdCost : 0;
       const committed = s.projects.reduce((a: number, p: any) => a + Math.max(0, p.est.rdCost - p.spent), 0);
       if (sp && c.cash < (rd + committed) * 0.3 + (saving ? nextNode!.cost * 0.5 : 0)) { /* save up */ }
@@ -338,7 +341,7 @@ export function makeBot(S: GameState, mode: BotMode, policy: 'current' | 'histor
     }
 
     if (s.foundry?.bizModel !== 'fabless' && s.fab.lines > 0) {
-      const util = (s.fab.used || 0) / s.fab.lines;
+      const util = (s.fab.used || 0) / (focus === 'foundry' ? Math.max(1, CT.effectiveFoundryLines(S)) : s.fab.lines);
       const minSellUtil = mode === 'follower' ? 0.2 : 0.45;
       if (util > 0.9 && s.fab.lines < 450 && c.cash > C.lineCost(S) * 4 + 10e6 + (saving ? nextNode!.cost * 1.2 : 0)) {
         const addN = Math.max(1, Math.min(40, Math.round(s.fab.lines * 0.2), Math.floor((c.cash * 0.3) / C.lineCost(S))));
@@ -351,7 +354,9 @@ export function makeBot(S: GameState, mode: BotMode, policy: 'current' | 'histor
     // 0.0.5b: unhappy buyers (satisfaction < 40) get a 7 % cheaper chip to win word of mouth back, never below cost × 1.15
     if (s.day % 90 < 30) s.products.forEach((p: any) => {
       if (p.status !== 'sale') return;
-      const best = C.bestPrice(S, p, p.price);
+      const factor = focus === 'volume' ? .72 : focus === 'premium' ? 1.18 : focus === 'industrial' ? .85 : 1;
+      const quote = C.bestPrice(S, p, p.price) * factor;
+      const best = focus ? Math.max(p.unitCost*1.15,quote) : quote;
       D({ t: 'price', pid: p.id, v: p.sat !== undefined && p.sat < 40 ? Math.max(p.unitCost * 1.15, best * 0.93) : best });
     });
     const sale = s.products.filter((p: any) => p.status === 'sale');
@@ -365,5 +370,10 @@ export function makeBot(S: GameState, mode: BotMode, policy: 'current' | 'histor
     s.projects.forEach((p: any) => { const v = c.cash < burn * 2 ? 0.5 : c.cash > burn * 36 ? hi : 1; if (p.invest !== v) D({ t: 'invest', pid: p.id, v }); });
     if (c.cash < Math.max(1.6e6, burn)) D({ t: 'loan', v: Math.min(C.loanLimit(S) - c.debt, Math.max(8e6, burn * 2)) });
     if (c.debt > 0 && c.cash > c.debt * 3) D({ t: 'repay', v: c.debt });
+    if (focus === 'foundry' && yfNow >= 1987 && S.fab.lines >= 2) {
+      if (S.foundry?.bizModel !== 'foundry') D({t:'bizModel',mode:'foundry'});
+      const reserve = Math.floor(S.fab.lines * .4);
+      if (S.foundry?.leasedOutLines !== reserve) D({t:'leaseLines',n:reserve});
+    }
   };
 }
