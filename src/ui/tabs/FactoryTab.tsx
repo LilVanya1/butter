@@ -2,10 +2,12 @@ import { useState } from 'react';
 import { fmtDate } from '../display';
 import { FoundryOrder } from './FoundryOrder';
 import { FabExpansion } from './FabExpansion';
+import { ToolBay } from './ToolBay';
+import { plantOpex } from '../../sim/factory/refit';
 import { t } from '../../i18n/t';
 import {
   BIZ_MODEL_FROM, quoteSale, quoteSpinoff, capacity, gameYf, effectiveFoundryLines, fmtMoney, fmtNum, fmtPct,
-  initFoundry, isFoundryShortage, lineOpex, waferSize,
+  initFoundry, isFoundryShortage, waferSize,
 } from '../../sim';
 import type { BizModel } from '../../types/platform';
 import { Bar, Card, Kpi, Tip } from '../chrome/Kit';
@@ -112,7 +114,7 @@ export function FactoryTab() {
           <Kpi label={t('prodLines')} value={+effLines.toFixed(2)} />
           <Kpi label={t('fabWafers')} value={fmtNum(capacity(S))} />
           <Kpi label={t('waferSize')} value={waferSize(S) + ' mm'} tip={t('waferNote')} />
-          <Kpi label={t('dailyOpex')} value={fmtMoney(isFabless ? 0 : S.fab.lines * lineOpex(S))} />
+          <Kpi label={t('dailyOpex')} value={fmtMoney(isFabless ? 0 : plantOpex(S))} />
           <Kpi
             label={t('utilization')}
             value={fmtPct((S.fab.used || 0) / Math.max(1, effLines))}
@@ -121,6 +123,7 @@ export function FactoryTab() {
           <Kpi label={t('inventoryValue')} value={fmtMoney(S.inventoryValue || 0)} />
         </div>
         <FabExpansion />
+        {!isFabless && S.fab.lines > 0 && <ToolBay />}
         {!isFabless && <div className="border-t border-line mt-2 px-3 pt-2 flex gap-2 items-center flex-wrap text-xs">
           <b className="text-[13px] mr-auto">{t('sellLines')}</b>
           <span className="text-muted">{t('fabLines')}</span>

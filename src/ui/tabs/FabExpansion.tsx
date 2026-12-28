@@ -5,14 +5,14 @@ import { PROCS } from '../../data/process';
 import type { ProcessNode } from '../../data/types';
 import { getLang } from '../../i18n/lang';
 import { t } from '../../i18n/t';
-import { fmtMoney } from '../../sim';
+import { fmtMoney, effectiveFoundryLines } from '../../sim';
 import { compareGeneration, quoteExpansion } from '../../sim/factory/estimate';
 import { fmtNum } from '../display';
 import { CashPreview, cashWarning, previewCash } from '../chrome/CashPreview';
 import { dispatch } from '../game/engine';
 import { ask, fail, useShell } from '../game/store';
 
-const toolNames = () => ({
+export const toolNames = () => ({
   contact: t('fabContact'), projection: t('fabProjection'), stepper: t('fabStepper'),
   iline: 'i-line', krf: 'KrF', arf: 'ArF', immersion: 'ArF immersion', euv: 'EUV + DUV',
 });
@@ -25,7 +25,7 @@ export function FabExpansion() {
   const q = quoteExpansion(S, Number(lines));
   const external = S.foundry?.bizModel === 'fabless';
   const preview = q.n ? previewCash(S, { kind: 'fab', n: q.n, total: q.total }) : null;
-  const capacity = S.fab.lines - (S.foundry?.leasedOutLines ?? 0);
+  const capacity = effectiveFoundryLines(S);
   const idle = !external && capacity > 0 && S.fab.used !== undefined && S.fab.used <= capacity / 2
     ? t('cfIdle', { n: Math.round(100 * (1 - S.fab.used / capacity)) }) : '';
   const notice = external && S.setup?.economy === 2 ? t('fabReturnNote') : '';

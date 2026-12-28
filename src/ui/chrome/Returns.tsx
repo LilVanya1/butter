@@ -37,7 +37,7 @@ export function ProfitBridge({ months }: { months: MonthRecord[] }) {
   </details>;
 }
 
-function contribution(S: GameState) {
+export function contribution(S: GameState) {
   const { retail, contract } = lineEconomics(S);
   return [...Object.values(retail), ...Object.values(contract)].reduce((sum, s) => sum + s.lines * s.perMonth, 0);
 }
