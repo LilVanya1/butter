@@ -1,4 +1,5 @@
 import { LaunchReview } from './LaunchReview';
+import { Templates } from './Templates';
 import { fmtNum } from '../display';
 // Design tab, left column: the spec form grouped as identity · silicon · core & cache · cooling & options.
 import type { ReactNode } from 'react';
@@ -52,6 +53,7 @@ export function DesignSpecForm({ c }: { c: DesignCtx }) {
   const revPreview = fmtRev(d.rev);
   return (
     <Card title={t('designNew')} right={<FloorplanButton c={c} />} className="mb-0">
+      <Templates c={c} />
       <Group title={t('d_specTitle')}>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <Field label={t('ser_series')}>
@@ -213,7 +215,7 @@ export function DesignSpecForm({ c }: { c: DesignCtx }) {
               ))}
             </select>
           </Field>
-          {F.risc || (!!d.feat && node.idx >= 2) ? (
+          {F.risc || (!!spec.feat && node.idx >= 2) ? (
             <Field label={t('isa')}>
               <select
                 className={sel}

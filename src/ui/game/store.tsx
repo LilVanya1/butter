@@ -41,6 +41,7 @@ export interface Shell {
   prodFilter: 'all' | 'sale' | 'off';
   marketSeg: string;
   draft: DesignSpec | null;
+  templates?: DesignSpec[];
   /** 0.0.6b: when true, changing clock/suffix updates draft.name from its series template automatically */
   draftAutoName: boolean;
   /** 0.0.6b: open Series creation / editing modal */
@@ -259,6 +260,9 @@ export function bootGame(g: Shell, S: GameState, bump: () => void) {
   g.S = S;
   g.toasts = [];
   g.draft = null;
+  g.templates = [];
+  g.seriesModal = null;
+  g.openProduct = undefined;
   g.tenderReq = null;
   g.readNews=new Set();
   g.prodSearch='';

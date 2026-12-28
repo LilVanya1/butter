@@ -1,4 +1,11 @@
 export const V008_STRINGS = {
+  tplLibrary: ["Шаблоны","Templates"],
+  tplKeep: ["Сохранить параметры","Save settings"],
+  tplNote: ["Черновики хранятся до загрузки другой партии или выхода. Выпущенные модели доступны в сохранении. При применении сохраняются имя и серия, создаётся новое ядро.","Drafts last until you load or exit. Released models stay in your save. Applying a template keeps your name and series and starts a fresh core."],
+  tplSaved: ["Черновики сеанса","Session drafts"],
+  tplModels: ["Выпущенные модели","Released models"],
+  tplUse: ["Применить","Apply"],
+  tplForget: ["Убрать черновик","Remove draft"],
   launchPace: ["К выходу ≈ {date}","At launch ≈ {date}"],
   launchVs: ["Относительно {model}","Compared with {model}"],
   launchRace: ["Ориентир эпохи сменится до выхода. Сейчас {a}%, к выпуску {b}%.","The benchmark changes before launch. From {a}% now to {b}% on release."],
