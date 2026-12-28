@@ -17,8 +17,13 @@ export function externalLines(quota: number, shortage: boolean, wsa: boolean) {
   return { available, spot: Math.max(0, available - quota), shortfall: Math.max(0, quota - available) };
 }
 
+export function offlineLines(S: GameState) {
+  const lot = S.fab.refit;
+  return lot && S.day < lot.ready ? lot.n : 0;
+}
+
 export function effectiveFoundryLines(S: GameState, yf = gameYf(S)): number {
   const f = S.foundry;
-  if (f?.bizModel !== 'fabless') return Math.max(0, S.fab.lines - (f?.leasedOutLines ?? 0));
+  if (f?.bizModel !== 'fabless') return Math.max(0, S.fab.lines - (f?.leasedOutLines ?? 0) - offlineLines(S));
   return externalLines(f.quotaLines, isFoundryShortage(S, yf), hasWsa(S)).available;
 }

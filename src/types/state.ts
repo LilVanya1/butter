@@ -272,7 +272,7 @@ export interface GameState {
   researched: Record<TechCat, Record<string, boolean>>;
   researching: ResearchJob[];
   rnd?: RndState;
-  fab: { lines: number; used?: number };
+  fab: { lines: number; used?: number; refit?: { node: string; n: number; started: number; ready: number } };
   projects: Project[];
   products: Product[];
   museum?: Product[];

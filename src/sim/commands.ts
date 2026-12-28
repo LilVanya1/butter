@@ -12,6 +12,7 @@ import { startDesign, setInvest, cancelProject } from './projects/actions';
 import { setPrice, setLines, discontinue, resume, deleteProduct } from './products/actions';
 import { startCampaign } from './marketing/actions';
 import { expandFab, sellFab } from './factory/actions';
+import { refit } from './factory/refit';
 import { takeLoan, repayLoan, refinance } from './finance/actions';
 import { licenseX86 } from './x86/player';
 import { newGame } from './tick/new-game';
@@ -90,6 +91,7 @@ function apply(S: GameState, c: Command): CmdResult {
     case 'delete': return deleteProduct(S, c.pid);
     case 'campaign': return startCampaign(S, c.id);
     case 'expand': return expandFab(S, c.n, c.revision);
+    case 'refit': return refit(S, c);
     case 'sell': return sellFab(S, c.n);
     case 'loan': return takeLoan(S, c.v);
     case 'repay': return repayLoan(S, c.v);
@@ -175,6 +177,7 @@ export function replay(setup: GameSetup, log: LogEntry[], untilDay?: number): Ga
 
 const NAMES: Record<Command['t'], string> = {
   refinance: 'reliefTitle',
+  refit: 'toolRefit',
   research: 'cmd_research', rdBudget: 'cmd_rdBudget', rqueue: 'cmd_rqueue', runqueue: 'cmd_runqueue', rmove: 'cmd_rmove', rcancel: 'cmd_rcancel', staff: 'cmd_staff', license: 'cmd_license', design: 'cmd_design', invest: 'cmd_invest', cancel: 'cmd_cancel',
   tutorial:'guide',
   roadmap:'planSeries', 'roadmap.remove':'removeMilestone',
