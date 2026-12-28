@@ -4,6 +4,7 @@ import { SCORING_DAY } from '../../sim/calendar';
 import { t } from '../../i18n/t';
 import { fmtDate, fmtMoney, fmtPerf, planDesign } from '../../sim';
 import type { DesignCtx } from './context';
+import { CashPreview, previewCash } from '../chrome/CashPreview';
 
 const delta = (a: number, b: number) => b > 0 ? ((a > b ? '+' : '') + ((a / b - 1) * 100).toFixed(1) + '%') : '—';
 
@@ -14,6 +15,8 @@ export function LaunchReview({ c }: { c: DesignCtx }) {
   const now = Math.round(100 * e.perf / fr);
   const projected = Math.round(100 * e.perf / relChip.mips);
   const risk = relChip.mips > fr && projected < now;
+  const sales = S.months.slice(-12).reduce((sum,m)=>sum+m.income,0);
+  const outlook = e.errors.length ? undefined : previewCash(S,{kind:'design',spec,estimate:e});
   const cache = spec.l1 + spec.l2 + spec.l3 > 0 && !parent
     ? planDesign(S, { ...spec, l1: 0, l2: 0, l3: 0, layout: undefined }) : undefined;
   const variants = (['cisc', 'cisc32', 'risc'] as const).filter(isa => isa !== 'risc' || F.risc);
@@ -31,7 +34,15 @@ export function LaunchReview({ c }: { c: DesignCtx }) {
       <b className={e.perf >= ref.perf ? 'text-good' : 'text-warn'}>{t('launchSpeed')} {delta(e.perf, ref.perf)}</b>
       <span>W {delta(e.power, ref.power)}</span><span>{t('launchUnit')} {delta(e.unitCost, ref.unitCost)}</span>
     </div>}
-    {(F.risc || c.node.idx >= 2 || cache) && <details className="mt-1">
+    {outlook && <details className="mt-1">
+      <summary className={'cursor-pointer ' + (outlook.plan.deficit !== null ? 'text-warn' : 'text-ink2')}>
+        {t('riskDaily',{v:fmtMoney(e.rdCost/e.rdDays)})} · {t('riskCash',{v:fmtMoney(outlook.plan.cash90)})}
+      </summary>
+      <CashPreview value={outlook}/>
+    </details>}
+    {S.company.cash < e.rdCost * .1 && <p className="text-warn">{t('riskStart',{v:fmtMoney(e.rdCost*.1)})}</p>}
+    {S.months.length>=12 && e.rdCost>sales && <p className="text-warn">{t('riskOverYear',{v:fmtMoney(sales)})}</p>}
+    {(F.risc || c.node.idx >= 2 || cache) && <details className="mt-1" data-testid="core-effect">
       <summary className="cursor-pointer text-accent">{t('launchWhy')} · {spec.isa === 'risc' ? 'RISC' : 'CISC'} / IPC {e.ipc.toFixed(2)}</summary>
       <p className="my-2">{t(spec.isa === 'risc' ? 'launchRisc' : spec.isa === 'cisc32' ? 'launch68' : 'launchCisc')}</p>
       {!parent && <table className="w-full text-right num">

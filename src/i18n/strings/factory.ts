@@ -1,4 +1,9 @@
 export const FACTORY_STRINGS = {
+  riskOverYear: ["Бюджет проекта выше выручки за 12 месяцев ({v}).","Project budget exceeds trailing 12-month revenue ({v})."],
+  riskDaily: ["При ×1 · {v} в день","At ×1 · {v} per day"],
+  riskStock: ["По сегодняшней загрузке свободно до {n} лин. Продажа даст {cash} и сократит содержание примерно на {v} за 30 дней. Проверьте будущие поставки.","Up to {n} lines spare at today’s load. Selling would raise {cash} and save about {v} per 30 days in upkeep. Check upcoming deliveries."],
+  riskCash: ["Остаток через 90 дн. · {v}","Cash in 90 days · {v}"],
+  riskStart: ["Для запуска нужно {v} на счёте.","Starting requires {v} in cash."],
   toolRefit: ["Переналадка линий","Retool lines"],
   toolTitle: ["Специализированный участок","Dedicated bay"],
   toolRemaining: ["Ресурс оснастки","Tool life left"],

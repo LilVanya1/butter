@@ -1,11 +1,25 @@
 import { expect, it } from 'vitest';
-import { newGame, researchInfo, step } from '../../src/sim';
+import { defaultSpec, dispatch, newGame, planDesign, researchInfo, step } from '../../src/sim';
 import { expandFab } from '../../src/sim/factory/actions';
 import { quoteExpansion } from '../../src/sim/factory/estimate';
 import { startResearch } from '../../src/sim/research/actions';
 import { previewCash } from '../../src/ui/chrome/CashPreview';
 
 const start = () => newGame({ seed: 8919, dynamicMarket: true, difficulty: 'normal' });
+
+it('projects design instalments without paying twice or creating a live project',()=>{
+  const S=start();
+  const spec=defaultSpec(S);
+  const estimate=planDesign(S,spec);
+  const preview=previewCash(S,{kind:'design',spec,estimate});
+  expect(S.projects).toHaveLength(0);
+  expect(preview.plan.now).toBe(S.company.cash);
+  expect(dispatch(S,{t:'design',spec}).ok).toBe(true);
+  step(S,30);
+  expect(preview.plan.cash30).toBeCloseTo(S.company.cash,2);
+  step(S,60);
+  expect(preview.plan.cash90).toBeCloseTo(S.company.cash,2);
+});
 function research(S: ReturnType<typeof start>) {
   const quote = researchInfo(S, 'node', '6um').quote;
   return previewCash(S, { kind: 'tech', cat: 'node', id: '6um', quote });

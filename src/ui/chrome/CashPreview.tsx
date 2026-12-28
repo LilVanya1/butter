@@ -11,8 +11,10 @@ import { designSpeed } from '../../sim/tick/progress';
 import { newMonth } from '../../sim/tick/month';
 import type { GameState } from '../../types/state';
 import type { TechCat } from '../../types/ids';
+import type { DesignEval, DesignSpec } from '../../types/design';
 
 type Decision = { kind: 'fab'; n: number; total: number }
+  | { kind: 'design'; spec: DesignSpec; estimate: DesignEval }
   | { kind: 'tech'; cat: TechCat; id: string; quote: TechQuote };
 
 // The last closed month's trading margin excludes capital purchases, funding,
@@ -41,6 +43,11 @@ function scenario(S: GameState, trade: number, decision?: Decision) {
   if (decision?.kind === 'tech') {
     const { cat, id, quote: q } = decision;
     plan.researching.push({ cat, id, progress: 0, days: q.days, nominal: q.nominal, mat: q.mat, risk: 1 });
+  }
+  if (decision?.kind === 'design') {
+    const {spec,estimate:est}=decision;
+    plan.projects.push({id:S.nextId,name:spec.name ?? '',brand:spec.brand ?? '',spec,est,
+      progress:0,days:est.rdDays,invest:1,spent:0,baseDaily:est.rdCost/est.rdDays,started:S.day});
   }
   const buying = decision?.kind === 'fab';
   const lines = S.fab.lines + (buying ? decision.n : 0);
