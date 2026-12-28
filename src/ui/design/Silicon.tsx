@@ -3,8 +3,14 @@ const memory = (id: string) => id.startsWith('L') || id === 'REG';
 const matrix = (id: string) => id === 'GPU' || id === 'NPU';
 const repeat = (n: number, draw: (i: number) => string) => Array.from({ length: n }, (_, i) => draw(i)).join('');
 
-export function SiliconDefs({ prefix }: { prefix: string }) {
+export function SiliconDefs({ prefix, nm }: { prefix: string; nm: number }) {
+  const scale = 'scale(' + Math.max(.64, Math.min(1.8, .64 + Math.log10(nm + 1) * .28)) + ')';
   return <defs>
+    <pattern id={prefix+'mesh'} patternUnits="userSpaceOnUse" width="38" height="32" patternTransform={scale}>
+      <path d="M4 0V32M6 0V32" stroke="#fff0bd" strokeWidth=".65" opacity=".58"/>
+      {nm <= 1500 && <path d="M0 10H38M0 12H38" stroke="#cbdeef" strokeWidth=".65" opacity=".68"/>}
+      {nm <= 350 && <path d="M3 9h2v2H3zM5 11h2v2H5z" fill="#ffdf94"/>}
+    </pattern>
     <linearGradient id={prefix + 'heat'} x2=".2" y2="1">
       <stop stopColor="#ffe8b7" stopOpacity=".09"/>
       <stop offset="1" stopColor="#091122" stopOpacity=".17"/>
@@ -18,7 +24,7 @@ export function SiliconDefs({ prefix }: { prefix: string }) {
       <stop stopColor="#fff5c8" stopOpacity=".18"/><stop offset=".42" stopColor="#ffc28e" stopOpacity=".02"/>
       <stop offset=".7" stopColor="#478bca" stopOpacity=".11"/><stop offset="1" stopColor="#040818" stopOpacity=".34"/>
     </linearGradient>
-    <pattern id={prefix + 'sram'} patternUnits="userSpaceOnUse" width="13" height="18">
+    <pattern id={prefix + 'sram'} patternUnits="userSpaceOnUse" width="13" height="18" patternTransform={scale}>
       <path d="M0 0H13V18H0Z" fill="#030f22" opacity=".34"/>
       <path d={repeat(6, i => `M${1+i*2} 0v18`)} stroke="#baddf3" strokeWidth=".76" opacity=".54"/>
       <path d="M0 1H13M0 10H13" stroke="#051422" strokeWidth=".85"/>
@@ -37,7 +43,7 @@ export function SiliconDefs({ prefix }: { prefix: string }) {
       <path d="M5 8h4V4h3M5 20V16h5M8 28v4h5" fill="none" stroke="#ffdfa5" strokeWidth="1"/>
       <path d="M5 23H11M5 32H7" stroke="#41252a" strokeWidth="2"/>
     </pattern>
-    <pattern id={prefix + 'logic'} patternUnits="userSpaceOnUse" width="67" height="44">
+    <pattern id={prefix + 'logic'} patternUnits="userSpaceOnUse" width="67" height="44" patternTransform={scale}>
       {Array.from({ length: 8 }, (_, i) => {
         const a = 3 + (17*i) % 22, b = 33 + (i*11) % 24;
         return <g key={i} transform={`translate(0 ${i*5.5})`}>
@@ -108,19 +114,20 @@ export function Surface({ prefix, id, w, h }: { prefix: string; id: string; w: n
   return <g pointerEvents="none">
     {memory(id) ? <Banks prefix={prefix} w={w} h={h} registers={id === 'REG'}/>
       : <Logic prefix={prefix} id={id} w={w} h={h}/>}
+    <rect width={w} height={h} fill={`url(#${prefix}mesh)`} opacity=".55"/>
     <rect width={w} height={h} fill={`url(#${prefix}light)`}/>
     <rect x="1.5" y="1.5" width={w-3} height={h-3} stroke={`url(#${prefix}metal)`} strokeWidth=".8" fill="none"/>
   </g>;
 }
 
-export function Frame({ prefix, w, h }: { prefix: string; w: number; h: number }) {
+export function Frame({ prefix, w, h, nm }: { prefix: string; w: number; h: number; nm: number }) {
   const metal = `url(#${prefix}metal)`;
   return <g>
     <rect x="-12" y="-12" width={w+24} height={h+24} fill="#211e20" stroke={metal} strokeWidth="1.6"/>
     <rect x="-3" y="-3" width={w+6} height={h+6} fill="#090f17" stroke={metal} strokeWidth=".8"/>
     {[0,1,2,3].map(i => {
       const length = i % 2 ? h : w;
-      const n = Math.floor((length-8) / 12);
+      const n = Math.floor((length-8) / (nm >= 2000 ? 37 : nm >= 180 ? 18 : 10));
       return <g key={i} transform={`translate(${i===1||i===2?w:0} ${i>=2?h:0}) rotate(${90*i})`}>
         {Array.from({length:n}, (_, j) => <g key={j} transform={`translate(${4+(j+.5)*(length-8)/n} 0)`}>
           <rect x="-3" y="-10" width="6" height="5" fill={metal}/>

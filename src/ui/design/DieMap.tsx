@@ -23,7 +23,8 @@ export function blockTone(id: string, value: number, heat: boolean) {
   return tones[id.startsWith('ALU') ? 'ALU' : id];
 }
 
-export function DieMap({ lens, relative, temperature, model, layout, mode, selected, pick, swap, labels, hover, highlight }: {
+export function DieMap({ nm, lens, relative, temperature, model, layout, mode, selected, pick, swap, labels, hover, highlight }: {
+  nm: number;
   lens: boolean; relative: (id: string) => number;
   temperature: (id: string) => number;
   model: DieModel; layout: Layout; mode: MapMode; selected: string;
@@ -68,10 +69,10 @@ export function DieMap({ lens, relative, temperature, model, layout, mode, selec
         if (from !== to && swap) swap(from, to);
         else pick(to);
       }}>
-      <SiliconDefs prefix={prefix} />
+      <SiliconDefs prefix={prefix} nm={nm} />
       <g id={prefix + 'die'}>
       <g transform={`translate(${(440 - w) / 2} ${(420 - h) / 2})`}>
-        <Frame prefix={prefix} w={w} h={h} />
+        <Frame prefix={prefix} w={w} h={h} nm={nm} />
         {wiring && <rect width={w} height={h} fill="#07111c"/>}
         {boxes.map(b => {
           const active = selected === b.id;

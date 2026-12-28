@@ -15,17 +15,22 @@ export function estimateLocal(temp: number, heat: number, basePeak: number) {
 export const degrees = (value: number) => value.toFixed(1) + ' °C';
 const ramp = ['#20457c', '#12769c', '#23978b', '#e0b549', '#f37a30', '#de3633', '#a81942'];
 
+// Keep the warning and dangerous bands at fixed temperatures across every layout.
+export function thermalLevel(temp: number) {
+  if (temp <= HEAT.l1) return Math.max(0, .5 * (temp-ambient)/(HEAT.l1-ambient));
+  return Math.min(1, .5 + .5 * (temp-HEAT.l1)/(HEAT.l3-HEAT.l1));
+}
+
 export function temperatureColor(relative: number) {
   const level = Math.min(6, Math.max(0, relative * 6));
   const i = Math.floor(level);
   return `color-mix(in srgb, ${ramp[i]}, ${ramp[Math.min(6,i+1)]} ${100 * (level-i)}%)`;
 }
 
-export function TemperatureScale({ low, high }: { low: number; high: number }) {
-  return <div className="flex items-center gap-2 text-xs num text-ink2">
-    {degrees(low)}
-    <span className="flex-1 h-1.5 rounded-xs" style={{ background: 'linear-gradient(to right,' + ramp.join(',') + ')' }}/>
-    {degrees(high)}
+export function TemperatureScale() {
+  return <div className="text-xs num text-ink2" data-testid="absolute-scale" title={t('fp_absolute',{t:HEAT.l1})}>
+    <div className="h-1.5 rounded-xs" style={{ background: 'linear-gradient(to right,' + ramp.join(',') + ')' }}/>
+    <div className="grid grid-cols-3 mt-1"><span>{ambient} °C</span><span className="text-center text-warn">{HEAT.l1} °C</span><span className="text-right">{HEAT.l3}+ °C</span></div>
   </div>;
 }
 

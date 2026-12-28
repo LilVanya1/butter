@@ -1,4 +1,6 @@
 export const FLOORPLAN_STRINGS = {
+  fp_scope: ["Микроскоп","Microscope"],
+  fp_absolute: ["Шкала от 25 °C. Предупреждение с {t} °C.","Scale starts at 25 °C. Warning at {t} °C."],
   fp_title: ['Компоновка кристалла', 'Die floorplan'],
   fp_base: ['Базовая', 'Default'],
   fp_custom: ['Своя схема', 'Custom layout'],

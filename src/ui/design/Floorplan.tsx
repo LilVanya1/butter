@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { degrees, estimateLocal, type OperatingPoint, Telemetry, TemperatureScale } from './Thermal';
+import { degrees, estimateLocal, type OperatingPoint, Telemetry, TemperatureScale, thermalLevel } from './Thermal';
+import { nodeById } from '../../data/lookup';
 import { t } from '../../i18n/t';
 import { techName } from '../../i18n/names';
 import { fmtPct } from '../../sim';
@@ -77,10 +78,8 @@ export function Floorplan({ point, spec, auto, close, apply }: {
   const hottest = layout.blocks.find(b => layout.metrics.hotspots.get(b.id) === layout.metrics.heat)!;
   const local = (heat: number) => estimateLocal(point.temp, heat, base.heat);
   const temperature = (id: string) => local(layout.metrics.hotspots.get(id)!);
-  // Use one range for both the original and the proposed layout.
-  const low = local(0);
-  const high = Math.max(point.temp, local(current.heat), local(layout.metrics.heat));
-  const relative = (id: string) => (temperature(id) - low) / (high - low || 1);
+  const relative = (id: string) => thermalLevel(temperature(id));
+  const [scope, inspect] = useState(false);
   const focused = hover || selected;
   const selectedPart = model.parts.find(p => p.id === focused);
   const expanded = model.parts.length <= 6;
@@ -114,20 +113,21 @@ export function Floorplan({ point, spec, auto, close, apply }: {
     <div className="grid md:grid-cols-[minmax(0,1.18fr)_minmax(310px,1fr)] gap-5">
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-1 mb-2">
-          {modes.map(m => <button key={m} className={'cursor-pointer px-3 py-1 border-b-2 font-semibold ' + (mode === m ? 'border-accent text-accent' : 'border-transparent text-muted hover:text-ink')}
-            data-testid={'map-' + m} aria-pressed={mode === m} onClick={() => view(m)}>{t('fp_' + m)}</button>)}
-          <button type="button" className={'ml-auto mr-2 btn ' + (lens ? 'primary' : 'ghost')} data-testid="die-lens"
-            aria-pressed={lens} onClick={() => magnify(!lens)}>{t('fp_lens')}</button>
+          {modes.map(m => <button key={m} className={'cursor-pointer px-3 py-1 border-b-2 font-semibold ' + (!scope && mode === m ? 'border-accent text-accent' : 'border-transparent text-muted hover:text-ink')}
+            data-testid={'map-' + m} aria-pressed={!scope && mode === m} onClick={() => {inspect(false);view(m);}}>{t('fp_' + m)}</button>)}
+          <button type="button" className={'ml-auto mr-2 btn ' + (lens || scope ? 'primary' : 'ghost')} data-testid="die-lens"
+            aria-pressed={lens || scope} onClick={() => {inspect(false);magnify(!(lens || scope));}}>{t('fp_lens')}</button>
           <label className="flex items-center gap-2 text-ink2 cursor-pointer">
-            <input type="checkbox" className="accent-accent" data-testid="map-labels" checked={labels} onChange={e => showLabels(e.target.checked)} />
+            <input type="checkbox" className="accent-accent" data-testid="map-labels" checked={!scope && labels} onChange={e => {inspect(false);showLabels(e.target.checked);}} />
             {t('fp_labels')}
           </label>
         </div>
-        <div className="bg-[#080f18] border border-line rounded h-[min(52vh,470px)]">
-          <DieMap lens={lens} relative={relative} temperature={temperature} labels={labels} hover={hover} highlight={highlight} model={model} layout={layout} mode={mode} selected={selected} pick={pick} swap={apply ? swap : undefined} />
+        <div className="bg-[#080f18] border border-line rounded h-[min(52vh,470px)] relative">
+          <DieMap nm={nodeById(spec.node).nm} lens={lens || scope} relative={relative} temperature={temperature} labels={!scope && labels} hover={hover} highlight={highlight} model={model} layout={layout} mode={scope ? 'blocks' : mode} selected={scope ? '' : selected} pick={scope ? () => {} : pick} swap={apply && !scope ? swap : undefined} />
         </div>
         <div className="mt-2 text-muted min-h-10" aria-live="polite">
-          {message ? t(message) : apply ? t(selected ? 'fp_target' : 'fp_swap') : t('fp_read')}
+          <button type="button" className={'float-right ml-2 btn sm ' + (scope ? 'primary' : '')} data-testid="microscope" aria-pressed={scope} onClick={()=>inspect(!scope)}>{t('fp_scope')}</button>
+          {scope ? t('fp_scope')+' ×3' : message ? t(message) : apply ? t(selected ? 'fp_target' : 'fp_swap') : t('fp_read')}
           <div className="flex flex-wrap gap-x-3">
             {selectedPart && <b className="text-ink">{blockTitle(focused)} · {selectedPart.area.toFixed(3)} mm² · ≈ {degrees(temperature(focused))}</b>}
             {note && <span className="text-warn">{note}</span>}
@@ -171,7 +171,7 @@ export function Floorplan({ point, spec, auto, close, apply }: {
             <span className="ml-auto text-ink2 num">{mode === 'heat' ? degrees(temperature(p.id)) : p.area.toFixed(2)}</span>
           </button>)}
         </div>
-        <div className="text-muted mt-2 text-xs">{mode === 'heat' ? <TemperatureScale low={low} high={high}/> : t('fp_macroArea') + ' · mm²'}</div>
+        <div className="text-muted mt-2 text-xs">{mode === 'heat' && !scope ? <TemperatureScale/> : t('fp_macroArea') + ' · mm²'}</div>
         <div className="mt-2 border-t border-line pt-2 text-ink2 leading-5 min-h-12">
           {selected ? t('fp_neighbors') + ' · ' + neighbors.join(', ')
             : mode === 'links' ? t('fp_wiring') : mode === 'heat' ? t('fp_thermalHint')
