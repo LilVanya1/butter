@@ -36,6 +36,35 @@ export function schedule(S:GameState,c:Extract<Command,{t:'schedule'}>){
   return {ok:true};
 }
 
+type Batch = Extract<Command, {t:'portfolio'}>;
+export function targetPrice(p:Product, target:number) {
+  return Math.ceil(p.unitCost * 100 / (1 - target / 100) - 1e-8) / 100;
+}
+
+export function portfolio(S:GameState, c:Batch) {
+  if (!Array.isArray(c.ids) || !c.ids.length || c.ids.length > S.products.length ||
+    !['margin','free','retire','watch','clear'].includes(c.action)) return {ok:false};
+  const ids = new Set(c.ids);
+  const group = S.products.filter(p => ids.has(p.id) && p.status === 'sale');
+  if (group.length !== c.ids.length) return {ok:false};
+  if (c.action === 'margin' && (c.target === undefined || !Number.isInteger(c.target) ||
+      c.target < 0 || c.target > 95 || group.some(p => !validPrice(targetPrice(p,c.target!))))) return {ok:false};
+  if (c.action === 'retire' && group.some(p => boundToContract(S,p.id) || stage(p) !== 'decline')) return {ok:false};
+  for (const p of group) {
+    switch (c.action) {
+      case 'margin':
+        p.marginTarget = c.target!;
+        setPrice(S,p.id,targetPrice(p,c.target!));
+        break;
+      case 'free': p.lines = 0; break;
+      case 'retire': discontinue(S,p.id); break;
+      case 'watch': p.retireOnDecline = true; break;
+      case 'clear': delete p.retireOnDecline; delete p.marginTarget; break;
+    }
+  }
+  return {ok:true};
+}
+
 export function executePlans(S:GameState){
   for(const item of S.seriesPlan??[]){
     const days=item.date-S.day;
@@ -43,9 +72,20 @@ export function executePlans(S:GameState){
   }
   for(const p of S.products){
     if(p.status!=='sale') continue;
+    if (p.marginTarget !== undefined && Number.isInteger(p.marginTarget) && p.marginTarget >= 0 && p.marginTarget <= 95) {
+      const price = targetPrice(p,p.marginTarget);
+      if (p.price !== price && validPrice(price)) setPrice(S,p.id,price);
+    }
     while(p.pricePlan?.length && p.pricePlan[0].day<=S.day){
+      delete p.marginTarget;
       setPrice(S,p.id,p.pricePlan.shift()!.price);
       news(S,'pricePlan',{name:p.name,price:p.price});
+    }
+    if (p.retireOnDecline === true && p.eolPlan === undefined && stage(p) === 'decline' &&
+        !boundToContract(S,p.id) && p.stock <= Math.max(0, p.avgSales * 7)) {
+      discontinue(S,p.id);
+      delete p.retireOnDecline;
+      continue;
     }
     if(p.eolPlan===undefined) continue;
     const remaining=p.eolPlan-S.day;

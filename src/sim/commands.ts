@@ -4,7 +4,7 @@ import { NODES } from '../data/nodes';
 import { futureDay } from './calendar';
 import { MAX_MODEL_NAME } from './series/naming';
 import { addGrade } from './production/grades';
-import { schedule } from './products/lifecycle';
+import { portfolio, schedule } from './products/lifecycle';
 import type { Command } from '../types/commands';
 import type { GameState, GameSetup, LogEntry } from '../types/state';
 import { cancelResearch, licenseTech, moveResearch, queueResearch, setRdBudget, setStaff, startResearch, unqueueResearch } from './research/actions';
@@ -78,7 +78,12 @@ function apply(S: GameState, c: Command): CmdResult {
     }
     case 'grade': return addGrade(S,c.pid,c.freq,c.price);
     case 'schedule': return schedule(S,c);
-    case 'price': return { ok: setPrice(S, c.pid, c.v) };
+    case 'portfolio': return portfolio(S, c);
+    case 'price': {
+      if (!setPrice(S, c.pid, c.v)) return {ok:false};
+      delete S.products.find(p => p.id === c.pid)!.marginTarget;
+      return {ok:true};
+    }
     case 'lines': setLines(S, c.pid, c.v); return { ok: true };
     case 'disc': discontinue(S, c.pid); return { ok: true };
     case 'resume': resume(S, c.pid); return { ok: true };
@@ -173,6 +178,7 @@ const NAMES: Record<Command['t'], string> = {
   roadmap:'planSeries', 'roadmap.remove':'removeMilestone',
   grade:'gradeAdd',
   schedule:'lifePlan',
+  portfolio:'portfolio',
   price: 'cmd_price', lines: 'cmd_lines', disc: 'cmd_disc', resume: 'cmd_resume', delete: 'cmd_delete', campaign: 'cmd_campaign',
   expand: 'cmd_expand', sell: 'cmd_sell', loan: 'cmd_loan', repay: 'cmd_repay', x86: 'cmd_x86', endless: 'cmd_endless', incident: 'cmd_incident',
   bidContract: 'cmd_bidContract', abandonContract: 'cmd_abandonContract', contractLines: 'cmd_contractLines', contractChip: 'cmd_contractChip',

@@ -142,6 +142,8 @@ export interface Product {
   launchRep?: number;
   gradeOf?: number;
   pricePlan?: PricePlanPoint[];
+  marginTarget?: number;
+  retireOnDecline?: boolean;
   eolPlan?: number;
   monthlyUnits?: number[];
   eolWarned?: boolean;

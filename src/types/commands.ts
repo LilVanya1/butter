@@ -63,6 +63,7 @@ export type Command =
   | { t:'roadmap'; seriesId:number; date:number; name:string; node?:string; targetMhz?:number; note?:string }
   | { t:'grade';pid:number;freq:number;price:number }
   | { t:'schedule'; pid:number; day:number; price?:number; remove?:boolean }
+  | { t:'portfolio'; ids:number[]; action:'margin'|'free'|'retire'|'watch'|'clear'; target?:number }
   | { t: 'product.moveSeries'; id: number; seriesId: number | null };
 
 export type CommandType = Command['t'];
