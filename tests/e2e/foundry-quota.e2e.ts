@@ -75,5 +75,9 @@ for (const lang of ['ru', 'en'] as const) {
     expect((await state()).cash).toBe(cash - expected.deposit);
     expect(await id('main').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
     if (process.env.CT_FAB_PREVIEW) await page.screenshot({ path: `tmp/reservation-${lang}.png` });
+    await id('tab-finance').click();
+    await id('relief').locator('summary').click();
+    await expect(id('spare-sale')).toHaveCount(0);
+    await expect(id('relief')).not.toContainText(lang === 'ru' ? 'По сегодняшней загрузке' : 'lines spare');
   });
 }

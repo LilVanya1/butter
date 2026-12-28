@@ -1,0 +1,72 @@
+import { newGame, serialize } from '../../src/sim';
+import { type Bridge, expect, openSave, stepDays, test } from './guard';
+
+for(const lang of ['ru','en'] as const) {
+  test('draft, launch, portfolio review and a refit on the same ledger in '+lang, async ({page})=>{
+    await page.setViewportSize(lang==='ru'?{width:1440,height:900}:{width:1280,height:800});
+    await openSave(page,serialize(newGame({seed:8919,difficulty:'normal',dynamicMarket:true,histRivals:true})));
+    await page.evaluate(l=>(window as unknown as {__ctTest:Bridge}).__ctTest.setLang(l),lang);
+    const id=(k:string)=>page.getByTestId(k);
+    const click=async(...keys:string[])=>{for(const key of keys) await id(key).click();};
+    const expand=async(k:string)=>{await id(k).locator('summary').first().click();};
+    const ledger=()=>page.evaluate(()=>{
+      const s=(window as unknown as {__ctTest:Bridge}).__ctTest.state();
+      return {day:s.day,cash:s.company.cash,count:s.log.length,margin:s.products[0]?.marginTarget,
+        debt:s.company.debt,lot:s.fab.refit?.n,relief:s.company.reliefStart};
+    });
+    await click('tab-design');
+    await expect(id('launch-review')).toContainText('1971');
+    await expand('launch-review');
+    await expect(id('launch-review').getByTestId('cash-preview')).toBeVisible();
+    await expand('launch-review');
+    await expand('templates');
+    await click('template-save','template-apply','floorplan-open','map-heat');
+    await expect(id('absolute-scale')).toContainText('90 °C');
+    await click('microscope');
+    await expect(id('die-map').locator('[data-macro] text')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await click('design-start');
+    await stepDays(page,400);
+    if(await id('cash-alert').isVisible()) await click('cash-alert-continue','btn-pause');
+    await click('tab-products');
+    await expand('museum');
+    await expect(id('exhibit')).toContainText('1971');
+    await expand('museum');
+    await expand('batch');
+    await id('batch-target').fill('96');
+    await expect(id('batch-apply')).toBeDisabled();
+    await id('batch-target').fill('65');
+    const before=await ledger();
+    await click('batch-apply','confirm-no');
+    expect(await ledger()).toEqual(before);
+    await click('batch-apply','confirm-yes');
+    expect((await ledger()).margin).toBe(65);
+    await click('tab-market');
+    await expand('press');
+    await expect(id('press-cover')).toContainText('1972');
+    await expect(id('press').locator('tbody tr')).toHaveCount(2);
+    await click('tab-finance');
+    await expand('profit-bridge');
+    await expect(id('profit-bridge')).toContainText('1972');
+    await click('btn-loan');
+    await expand('relief');
+    await expect(id('spare-sale')).toBeVisible();
+    await click('refinance','confirm-yes');
+    expect((await ledger()).relief).toBe(before.day);
+    await click('tab-factory');
+    await expect(id('line-return')).toBeVisible();
+    await expand('tool-bay');
+    const plant=await ledger();
+    await click('tool-start','confirm-no');
+    expect(await ledger()).toEqual(plant);
+    await click('tool-start','confirm-yes');
+    expect((await ledger()).lot).toBe(1);
+    expect((await ledger()).cash).toBeLessThan(plant.cash);
+    await stepDays(page,30);
+    await expect(id('tool-start')).toHaveCount(0);
+    await stepDays(page,1);
+    await expect(id('tool-start')).toBeVisible();
+    await click('tab-design');
+    await expect(id('generation-delta')).toBeVisible();
+  });
+}

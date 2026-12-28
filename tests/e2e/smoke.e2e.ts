@@ -108,7 +108,7 @@ test('worker mode, all 10 tabs (ru/en), research, design, charts, and responsive
   // Step ahead ~300 days: starter CPU launches onto Market and procedural tenders open
   await page.evaluate(() => (window as unknown as { __ctTest: CtTestBridge }).__ctTest.step(300));
   await page.getByTestId('tab-market').click();
-  const wsSummary = page.locator('details summary').first();
+  const wsSummary = page.locator('details summary[data-tip]').first();
   await expect(wsSummary).toBeVisible();
   await wsSummary.click();
 
