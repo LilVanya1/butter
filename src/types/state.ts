@@ -274,6 +274,7 @@ export interface GameState {
   fab: { lines: number; used?: number };
   projects: Project[];
   products: Product[];
+  museum?: Product[];
   rivals: Rival[];
   campaign: Campaign | null;
   month: MonthBucket;

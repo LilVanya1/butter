@@ -13,6 +13,7 @@ import { ask, fail, useShell } from '../game/store';
 import { ProductCard } from './ProductCard';
 import { ProductSheet } from './ProductSheet';
 import { Portfolio } from './Portfolio';
+import { Museum } from './Museum';
 
 export function ProductsTab() {
   const { sh, bump } = useShell();
@@ -64,6 +65,7 @@ export function ProductsTab() {
   return (
       <>
       <LinePool S={S} />
+      <Museum S={S} />
       {current && <ProductSheet revise={startRevision} p={current} list={list} select={select} />}
       <Card
         title={t('tab_products')}

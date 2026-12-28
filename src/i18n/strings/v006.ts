@@ -1,5 +1,11 @@
 // 0.0.6b strings: glossary, series, product sheet, catalog, dashboard, undo, tutorial, settings.
 export const V006_STRINGS = {
+  msTitle: ["Музей компании","Company museum"],
+  msArchive: ["Архив","Archive"],
+  msReleases: ["Выпуски","Releases"],
+  msDates: ["Хронология достижений","Achievement timeline"],
+  msPreview: ["Экспонат","Exhibit"],
+  msNoAward: ["Пока нет достижений","No achievements yet"],
   portfolio: ["Управление группой","Batch controls"],
   batchMargin: ["Держать валовую маржу","Target gross margin"],
   batchFree: ["Автораспределение линий","Auto-allocate lines"],

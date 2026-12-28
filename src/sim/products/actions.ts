@@ -87,6 +87,9 @@ export function deletionBlock(S: GameState, id: number) {
 export function deleteProduct(S: GameState, id: number) {
   const reason = deletionBlock(S, id);
   if (reason) return { ok: false, reason };
+  // Keep the exhibit out of all active model lookups and drop its trading history.
+  const removed = prodById(S,id)!;
+  (S.museum ??= []).push({ ...removed, monthlyUnits: undefined, segWant: undefined, pricePlan: undefined });
   S.products = S.products.filter(x => x.id !== id);
   if (S.platform?.patchedIds) S.platform.patchedIds = S.platform.patchedIds.filter(pid => pid !== id);
   // Shipped derivatives remain independent products. Keep completed milestones as history.
