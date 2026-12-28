@@ -1,5 +1,17 @@
 // 0.0.6b strings: glossary, series, product sheet, catalog, dashboard, undo, tutorial, settings.
 export const V006_STRINGS = {
+  portfolio: ["Управление группой","Batch controls"],
+  batchMargin: ["Держать валовую маржу","Target gross margin"],
+  batchFree: ["Автораспределение линий","Auto-allocate lines"],
+  batchStop: ["Снять модели на спаде","Retire declining models"],
+  batchWatch: ["Снять после распродажи","Retire after sell-through"],
+  batchClear: ["Отключить правила","Disable rules"],
+  batchGo: ["Применить · {n} шт.","Apply · {n}"],
+  batchNote: ["Все продажи по фильтру, включая другие страницы. Контрактные линии сохраняются. Ручная или плановая цена отменяет целевую маржу.","All retail matches across pages. Contract pins stay. Manual and scheduled prices override margin rules."],
+  batchRetire: ["Спад — два месяца ниже половины пика. Автоснятие ждёт остатка до 7 дней продаж, окончания контрактов и соблюдает заданную дату снятия.","Decline means two months below half the peak. Auto-retirement waits for ≤7 days of stock and completed contracts. Fixed retirement dates take precedence."],
+  batchAsk: ["{action} · {n} шт. Подтвердить?","{action} · {n} models. Proceed?"],
+  batchFail: ["Состав группы или цена изменились. Проверьте выбор.","Models or prices changed. Review the selection."],
+  batchOk: ["Обновлено моделей — {n}","Updated {n} models"],
   faceTop:['Вид сверху','Top view'],faceBottom:['Вид снизу','Underside'],peerCompare:['Сравнить с современниками','Compare contemporaries'],
   slotTitle:['Имя слота','Slot name'],dropSlot:['Удалить сохранение №{n}?','Delete save {n}?'],
   futureSave:['Нужна более новая версия игры','A newer game version is required'],

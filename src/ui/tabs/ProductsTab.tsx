@@ -12,6 +12,7 @@ import { Card, Empty, RevBadge, Seg } from '../chrome/Kit';
 import { ask, fail, useShell } from '../game/store';
 import { ProductCard } from './ProductCard';
 import { ProductSheet } from './ProductSheet';
+import { Portfolio } from './Portfolio';
 
 export function ProductsTab() {
   const { sh, bump } = useShell();
@@ -94,6 +95,7 @@ export function ProductsTab() {
           <input type="search" className="flex-1 min-w-32" aria-label={t('pv_find')} placeholder={t('pv_find')}
             value={sh.prodSearch} onChange={e => { sh.prodSearch = e.target.value; bump(); }} />
         </div>
+        <Portfolio list={list} />
         {sh.prodView === 'series' ? groups.filter(g=>sh.prodSeriesFilter==='all'||g.key===sh.prodSeriesFilter).slice(0,limit).map(({ key, title, series }) => {
           const models = list.filter(p => seriesKey(p) === key);
           if (!models.length && (query || segment || sh.prodFilter !== 'all' || (sh.prodSeriesFilter !== 'all' && sh.prodSeriesFilter !== key))) return null;
