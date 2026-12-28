@@ -22,6 +22,7 @@ export interface Company {
   trait?: string;
   cash: number;
   debt: number;
+  reliefStart?: number;
   brand: number;
   rdBudget: number;
 }

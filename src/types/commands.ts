@@ -30,6 +30,7 @@ export type Command =
   | { t: 'sell'; n: number }
   | { t: 'loan'; v: number }
   | { t: 'repay'; v: number }
+  | { t: 'refinance' }
   | { t: 'x86' }
   | { t: 'endless' }
   | { t: 'incident'; c: string }

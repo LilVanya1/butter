@@ -12,7 +12,7 @@ import { startDesign, setInvest, cancelProject } from './projects/actions';
 import { setPrice, setLines, discontinue, resume, deleteProduct } from './products/actions';
 import { startCampaign } from './marketing/actions';
 import { expandFab, sellFab } from './factory/actions';
-import { takeLoan, repayLoan } from './finance/actions';
+import { takeLoan, repayLoan, refinance } from './finance/actions';
 import { licenseX86 } from './x86/player';
 import { newGame } from './tick/new-game';
 import { step } from './tick/day';
@@ -93,6 +93,7 @@ function apply(S: GameState, c: Command): CmdResult {
     case 'sell': return sellFab(S, c.n);
     case 'loan': return takeLoan(S, c.v);
     case 'repay': return repayLoan(S, c.v);
+    case 'refinance': return refinance(S);
     case 'x86': return licenseX86(S);
     case 'endless': S.endless = true; unlock(S, 'endless'); return { ok: true };
     case 'incident': return resolveIncident(S, c.c);
@@ -173,6 +174,7 @@ export function replay(setup: GameSetup, log: LogEntry[], untilDay?: number): Ga
 }
 
 const NAMES: Record<Command['t'], string> = {
+  refinance: 'reliefTitle',
   research: 'cmd_research', rdBudget: 'cmd_rdBudget', rqueue: 'cmd_rqueue', runqueue: 'cmd_runqueue', rmove: 'cmd_rmove', rcancel: 'cmd_rcancel', staff: 'cmd_staff', license: 'cmd_license', design: 'cmd_design', invest: 'cmd_invest', cancel: 'cmd_cancel',
   tutorial:'guide',
   roadmap:'planSeries', 'roadmap.remove':'removeMilestone',

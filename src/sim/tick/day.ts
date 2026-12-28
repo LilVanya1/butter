@@ -4,9 +4,8 @@ import { FLAVOUR, FLAVOUR_YEARS } from '../../data/world';
 import type { GameState } from '../../types/state';
 import type { SimEvent } from '../../types/events';
 import { dateOf, gameYf } from '../calendar';
-import { interestRate } from '../economy/books';
+import { serviceDebt } from '../finance/actions';
 import { score } from '../economy/books';
-import { spend } from '../economy/spend';
 import { rand } from '../math';
 import { marketDay } from '../market/day';
 import { productionDay } from '../production/day';
@@ -31,7 +30,7 @@ function tick(S: GameState): void {
   contractsDay(S, yf);
   marketDay(S, yf);
   rivalsDay(S, yf);
-  if (c.debt > 0) spend(S, 'interest', c.debt * interestRate(S));
+  serviceDebt(S);
   S.products.forEach((p) => {
     if (p.status === 'sale' && p.noSaleDays > 120 && S.day - p.launch > 180) {
       // T-28 (audit 058 #3): an empty shelf because a contract takes the output is not "no demand": keep the chip
