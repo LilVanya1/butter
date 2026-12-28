@@ -5,6 +5,7 @@ import { MEMGENS } from '../../data/memgen';
 import type { DesignSpec } from '../../types/design';
 import type { Shell } from '../game/store';
 import { ensure, syncDraftName } from './draft';
+import { allocate, designSpeed, jobEta, yearFrac } from '../../sim';
 
 export function designCtx(sh: Shell, bump: () => void) {
   const S = sh.S!;
@@ -25,7 +26,11 @@ export function designCtx(sh: Shell, bump: () => void) {
   const frChip = frontierChip(yf);
   const fr = frChip.mips;
   // 0.0.2b: a 3–4 year project is judged against the market at release, not today.
-  const relYf = yf + e.rdDays / 365;
+  const job = S.researching.findIndex(j => j.cat === 'node' && j.id === d.node);
+  const eta = job < 0 ? 0 : jobEta(S, S.researching[job], allocate(S)[job]);
+  const duration = Math.ceil(e.rdDays / designSpeed(S, 1, S.day));
+  const release = Number.isFinite(eta) ? S.day + Math.max(duration, eta) : null;
+  const relYf = yearFrac(release ?? S.day + duration);
   const relChip = frontierChip(relYf);
   const F = S.researched.feat || {};
   // newest first; a derivative starts from the parent's spec
@@ -40,7 +45,7 @@ export function designCtx(sh: Shell, bump: () => void) {
     else if (sh.draftAutoName) syncDraftName(sh, S, d);
     bump();
   };
-  return { S, sh, bump, d, spec, e, node, tr, pk, fmax, cache, arch, am, yf, frChip, fr, relYf, relChip, F, parents, parent, mem, sug, waitNode, set };
+  return { S, sh, bump, d, spec, e, node, tr, pk, fmax, cache, arch, am, yf, frChip, fr, relYf, relChip, F, parents, parent, mem, sug, waitNode, set, release, duration };
 }
 
 export type DesignCtx = ReturnType<typeof designCtx>;

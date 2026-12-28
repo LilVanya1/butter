@@ -1,3 +1,4 @@
+import { LaunchReview } from './LaunchReview';
 import { fmtNum } from '../display';
 // Design tab, left column: the spec form grouped as identity · silicon · core & cache · cooling & options.
 import type { ReactNode } from 'react';
@@ -241,6 +242,7 @@ export function DesignSpecForm({ c }: { c: DesignCtx }) {
         </div>
         {waitNode ? <p className="text-warn text-[11px] mt-1 mb-0">⏳ {t('coDevHint', { n: techName('node', d.node) })}</p> : null}
         {S.researched.arch.x64 && <CoreWidth c={c} />}
+        <LaunchReview c={c} />
       </Group>
 
       <Group title={t('frequency') + ' · ' + t('cores') + ' · ' + t('l1').split(' ')[0]}>

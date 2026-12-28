@@ -68,12 +68,12 @@ export function DesignEstimate({ c }: { c: DesignCtx }) {
         <Kpi label={t('rdCost')} value={fmtMoney(e.rdCost)} />
         <Kpi
           label={t('rdTime')}
-          value={`${e.rdDays} ${t('days')}`}
+          value={`${c.duration} ${t('days')}`}
           sub={
             e.derivative ? (
               <span className="text-good" data-testid="design-deriv-badge">{t(e.minorRev ? 'revBadge' : 'derivBadge')}</span>
             ) : (
-              `≈ ${(e.rdDays / 365).toFixed(1)} ${t('yearsShort')}`
+              `≈ ${(c.duration / 365).toFixed(1)} ${t('yearsShort')}`
             )
           }
         />
