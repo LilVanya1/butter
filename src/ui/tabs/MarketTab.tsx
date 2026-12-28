@@ -1,4 +1,5 @@
 import { ModelLink } from './ModelLink';
+import { Press } from './Press';
 import { fmtNum } from '../display';
 import { activeSegments, SEGMENTS } from '../../data/segments';
 import { companyName, segName } from '../../i18n/names';
@@ -29,6 +30,7 @@ export function MarketTab() {
   const segs = activeSegments(yf);
   return (
     <>
+      <Press S={S} offers={list} />
       <div className="grid lg:grid-cols-2 gap-3">
         {segs.map((seg) => (
           <SegCard key={seg.id} S={S} seg={seg} rows={list.map((o) => ({ o, w: Math.pow(attract(seg, o, yf), SHARP) })).sort((a, b) => b.w - a.w)} yf={yf} />
@@ -137,7 +139,8 @@ function Rivals({ S }: { S: GameState }) {
                         <i className="inline-block w-2 h-2 rounded-full mr-1" style={{ background: r.color }} />
                       )}{' '}
                       {r.name}{' '}
-                      {r.response && <small className="block text-accent">{t('response_' + r.response)}</small>}
+                      <small className="block text-muted">{segName(r.focus)} · {t(r.style==='perf'?'pressPerf':r.style==='balanced'?'pressBalanced':'pressLow')}</small>
+                      {r.response && (r.responseUntil ?? 0) > S.day && <small className="block text-accent">{t('response_' + r.response)}</small>}
                       {r.hist ? (
                         <span className="text-[11px]">
                           {Math.floor(r.enter || 0)}–{r.exit && r.exit < 9000 ? Math.floor(r.exit) : ''}
