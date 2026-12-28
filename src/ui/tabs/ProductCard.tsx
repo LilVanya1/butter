@@ -1,4 +1,5 @@
 import { fmtNum } from '../display';
+import { ModelReturn } from '../chrome/Returns';
 import { stage } from '../../sim/products/lifecycle';
 import { deletionBlock } from '../../sim/products/actions';
 import { MAX_CHIP_PRICE, validPrice } from '../../sim/products/limits';
@@ -111,7 +112,7 @@ export function ProductCard({
           sub={<span className={margin < 0 ? 'text-bad' : 'text-good'}>{margin < 0 ? '▼' : '▲'} {t('margin')} {fmtPct(margin)}</span>}
         />
         <Cell k={t('salesDay')} v={fmtNum(p.avgSales)} sub={<span className={p.invWarn ? 'text-warn' : ''}>{t('stock')} {fmtNum(p.stock)}{p.invWarn ? ' !' : ''}</span>} tip={p.invWarn ? t('invWarn') : undefined} />
-        <Cell k={t('profit')} v={fmtMoney(p.profit)} tone={p.profit < 0 ? 'text-bad' : 'text-good'} sub={`${t('p_sold')} ${fmtNum(p.sold)} · ${fmtMoney(p.revenue)}`} />
+        <Cell k={t('grossUnit')} v={fmtMoney(p.profit)} tone={p.profit < 0 ? 'text-bad' : 'text-good'} sub={<>{t('p_sold')} {fmtNum(p.sold)} · {fmtMoney(p.revenue)}<ModelReturn p={p} /></>} />
         <Cell
           k={`${t('yield')} · ${t('power')}`}
           v={<><span className={p.yield < 0.4 ? 'text-bad' : ''}>{fmtPct(p.yield)}</span> · {p.power.toFixed(1)} W</>}

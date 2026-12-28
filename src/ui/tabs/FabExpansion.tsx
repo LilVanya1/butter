@@ -1,3 +1,4 @@
+import { LineReturn } from '../chrome/Returns';
 import { useState } from 'react';
 import { NODES } from '../../data/nodes';
 import { PROCS } from '../../data/process';
@@ -64,6 +65,7 @@ export function FabExpansion() {
           <span className={q.cashAfter < 0 ? 'text-bad' : ''}>{t('fabAfter')} · {fmtMoney(q.cashAfter)}</span>
           {preview && q.cashAfter >= 0 && <CashPreview value={preview} compact />}
         </div>
+        <LineReturn S={S} q={q} />
         {notice && <div className="mt-2 text-warn">{notice}</div>}
         {idle && q.cashAfter >= 0 && <div className="mt-1 text-warn">{idle}</div>}
         <details className="mt-2">

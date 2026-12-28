@@ -1,3 +1,4 @@
+import { ProfitBridge } from '../chrome/Returns';
 import { fmtNum } from '../display';
 import { useState } from 'react';
 import { t } from '../../i18n/t';
@@ -49,6 +50,7 @@ export function FinanceTab() {
           <Kpi label={t('monthlyNet')} value={(last.net < 0 ? '▼ ' : '▲ ') + fmtMoney(Math.abs(last.net))} tone={last.net < 0 ? 'neg' : 'pos'} sub={last.income > 0 ? `${t('margin')} ${fmtPct(last.net / last.income)}` : undefined} />
           <Kpi label={t('totalRevenue')} value={fmtMoney(S.stats.totalRevenue)} sub={`${t('cpusSold')} ${fmtNum(S.stats.cpusSold)}`} />
         </Kpis>
+        <ProfitBridge months={S.months} />
         <div className="flex gap-2 items-center flex-wrap mt-2 pt-2.5 border-t border-line/70">
           <b className="text-[13px] mr-1">{t('bankLoan')}</b>
           <input type="number" data-testid="loan-amount" aria-label={t('bankLoan')} min={0} step={100000} className="field w-[140px] num" value={amt} onChange={(e) => setAmt(+e.target.value)} />
