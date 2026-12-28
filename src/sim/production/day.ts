@@ -3,7 +3,7 @@ import { crisisHoldingMult } from '../../data/crises';
 import { WAFERS_PER_LINE_MONTH } from '../../data/economy';
 import type { GameState } from '../../types/state';
 import { gameYf } from '../calendar';
-import { lineOpex } from '../economy/fab';
+import { plantOpex } from '../factory/refit';
 import { overheadDay } from '../economy/books';
 import { spend } from '../economy/spend';
 import { isLegacyAuto, planAuto } from './auto';
@@ -82,7 +82,7 @@ export function productionDay(S: GameState): void {
     if(share!==undefined) p.stock+=(shared.get(p.gradeOf??p.id)??0)*share;
   }
   S.fab.used = used;
-  if (S.fab.lines > 0 && !isFabless) spend(S, 'fab', S.fab.lines * lineOpex(S));
+  if (S.fab.lines > 0 && !isFabless) spend(S, 'fab', plantOpex(S));
   foundryDay(S, yf);
   spend(S, 'overhead', overheadDay(S));
   let inv = 0;

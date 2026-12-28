@@ -1,5 +1,5 @@
 import { DEMAND } from '../../data/demand';
-import { externalLines, hasWsa, isFoundryShortage } from './capacity';
+import { externalLines, hasWsa, isFoundryShortage, offlineLines } from './capacity';
 import { WAFERS_PER_LINE_MONTH } from '../../data/economy';
 import { NODES } from '../../data/nodes';
 import type { BizModel, FoundryPartnerId, FoundryState } from '../../types/platform';
@@ -114,12 +114,14 @@ export function setBizModel(S: GameState, mode: BizModel): { ok: boolean; reason
 
 /** Spins off all fabs into an independent foundry partner (AMD -> GlobalFoundries model). */
 export function sellAllFabs(S: GameState): { ok: boolean; reason?: string; proceeds?: number } {
+  if (offlineLines(S)) return {ok:false,reason:'toolBusy'};
   const f = initFoundry(S);
   if (S.fab.lines <= 0) return { ok: false, reason: 'noFabs' };
   const yf = gameYf(S);
   if (yf < BIZ_MODEL_FROM.fabless) return { ok: false, reason: 'eraFabless' };
   const { n, proceeds, partner, quota, until } = quoteSpinoff(S);
   S.fab.lines = 0;
+  delete S.fab.refit;
   S.fab.used = 0;
   credit(S, 'fabSale', proceeds);
   S.products.forEach((p) => { p.lines = 0; });
@@ -165,6 +167,7 @@ export function orderFoundry(S: GameState, lines: number): { ok: boolean; reason
 }
 
 export function leaseLines(S: GameState, lines: number): { ok: boolean; reason?: string } {
+  if (offlineLines(S) && Math.round(lines) > S.fab.lines-offlineLines(S)) return {ok:false,reason:'toolBusy'};
   const f = initFoundry(S);
   if (S.fab.lines <= 1) return { ok: false, reason: 'fewFabs' };
   f.leasedOutLines = clamp(Math.round(Number(lines) || 0), 0, Math.max(0, S.fab.lines - 1));

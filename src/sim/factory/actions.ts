@@ -7,6 +7,7 @@ import { news } from '../tick/news';
 import { BIZ_MODEL_FROM, initFoundry, partnerForSale, quoteFoundry } from '../foundry/actions';
 import { gameYf } from '../calendar';
 import { quoteExpansion } from './estimate';
+import { offlineLines } from '../foundry/capacity';
 
 export function expandFab(S: GameState, n: number, revision?: string): { ok: boolean; reason?: string } {
   if (S.setup?.economy !== 2) n = n | 0;
@@ -41,10 +42,15 @@ export function sellFab(S: GameState, n: number): { ok: boolean; reason?: string
   const sale = quoteSale(S, S.setup?.economy === 2 ? n : n | 0);
   n = sale.n;
   if (n <= 0) return { ok: false };
+  if (offlineLines(S) && S.fab.lines - n < offlineLines(S) + (S.foundry?.leasedOutLines ?? 0)) return {ok:false,reason:'toolBusy'};
   // T-28 (audit 058 #13): before the first fabless companies (1984) there is nobody to buy wafers from
   if (n >= S.fab.lines && gameYf(S) < BIZ_MODEL_FROM.fabless) return { ok: false, reason: 'eraFabless' };
   const r = sale.proceeds;
   S.fab.lines -= n;
+  if (S.fab.refit && S.fab.refit.n > S.fab.lines) {
+    if (S.fab.lines) S.fab.refit.n = S.fab.lines;
+    else delete S.fab.refit;
+  }
   credit(S, 'fabSale', r);
   S.products.forEach((p) => { if (p.lines > S.fab.lines) p.lines = S.fab.lines; });
   const f = initFoundry(S);

@@ -3,7 +3,7 @@ import { dateOf } from '../../sim/calendar';
 import { fmtMoney } from '../../sim/format';
 import { overheadDay } from '../../sim/economy/books';
 import { serviceDebt } from '../../sim/finance/actions';
-import { lineOpex } from '../../sim/economy/fab';
+import { plantOpex } from '../../sim/factory/refit';
 import { quoteFoundry } from '../../sim/foundry/actions';
 import { researchDay } from '../../sim/research/actions';
 import type { TechQuote } from '../../sim/research/model';
@@ -63,7 +63,7 @@ function scenario(S: GameState, trade: number, decision?: Decision) {
       if (p.progress >= p.days) p.waiting = !plan.researched.node[p.spec.node];
     }
     plan.projects = plan.projects.filter(p => p.waiting || p.progress < p.days);
-    c.cash += trade - fixed - (external ? 0 : lines * lineOpex(plan));
+    c.cash += trade - fixed - (external ? 0 : plantOpex(plan,lines));
     serviceDebt(plan);
     if (c.cash < 0 && deficit === null) deficit = d;
     if (d === 30) cash30 = c.cash;
