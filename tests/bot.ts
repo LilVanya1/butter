@@ -19,10 +19,15 @@ export type ProductKind = 'flag' | 'budget' | 'laptop' | 'server' | 'mobile';
 const C = CT as any;
 
 export type Specialization = 'volume' | 'industrial' | 'premium' | 'foundry';
-export function makeBot(S: GameState, mode: BotMode, policy: 'current' | 'historical' = 'current', focus?: Specialization): () => void {
+export type DecisionLog = (command: Command, reason: string, accepted: boolean) => void;
+export function makeBot(S: GameState, mode: BotMode, policy: 'current' | 'historical' = 'current', focus?: Specialization, trace?: DecisionLog): () => void {
   const s = S as any;
   let lastDesign = -9999, lastExpand = -9999, lastShed = -9999, nvFlip = 0, lastCore = -9999, flip = 0;
-  const D = (cmd: Command) => C.dispatch(S, cmd);
+  const D = (cmd: Command, reason?: string) => {
+    const result = C.dispatch(S, cmd);
+    if (reason) trace?.(cmd, reason, result.ok);
+    return result;
+  };
 
   function bestDesign(kind: ProductKind, derivOnly = false) {
     const yf = CT.gameYf(S), b = { ...C.bestTech(S) }, w = C.waferSize(S);
@@ -154,7 +159,7 @@ export function makeBot(S: GameState, mode: BotMode, policy: 'current' | 'histor
             if (unitPrice < matchingProd.unitCost * 1.1) continue;
             const bid = { tenderId: tender.id, targetType: 'product' as const, targetId: matchingProd.id, unitPrice, nreShare: 0, strictSla: sla };
             const eb = CT.evaluateBid(S, tender, matchingProd.spec, prodEval, bid);
-            if (eb.wins) { D({ t: 'bidContract', bid }); return; }
+            if (eb.wins) { D({ t: 'bidContract', bid }, 'reuse shipping model'); return; }
           }
         }
       }
@@ -177,7 +182,7 @@ export function makeBot(S: GameState, mode: BotMode, policy: 'current' | 'histor
         cand.spec.name = (tender.templateId ? tender.clientId.toUpperCase() : 'CTR') + '-' + (s.stats.cpusDeveloped + s.projects.length + 1);
         const bid = { tenderId: tender.id, targetType: 'new' as const, spec: cand.spec, unitPrice, nreShare: nre, strictSla: sla };
         const eb = CT.evaluateBid(S, tender, cand.spec, cand.eval, bid);
-        if (eb.wins) { D({ t: 'bidContract', bid }); return; }
+        if (eb.wins) { D({ t: 'bidContract', bid }, 'custom design, R&D ' + Math.round(cand.eval.rdCost)); return; }
       }
     }
   }
@@ -337,7 +342,7 @@ export function makeBot(S: GameState, mode: BotMode, policy: 'current' | 'histor
       const rd = sp ? C.planDesign(S, { ...sp }).rdCost : 0;
       const committed = s.projects.reduce((a: number, p: any) => a + Math.max(0, p.est.rdCost - p.spent), 0);
       if (sp && c.cash < (rd + committed) * 0.3 + (saving ? nextNode!.cost * 0.5 : 0)) { /* save up */ }
-      else if (sp) { sp.name = 'NOVA-' + (s.stats.cpusDeveloped + s.projects.length + 1); const r = D({ t: 'design', spec: sp }); if (r.ok) { lastDesign = s.day; if (!plan[1]) lastCore = s.day; } }
+      else if (sp) { sp.name = 'NOVA-' + (s.stats.cpusDeveloped + s.projects.length + 1); const r = D({ t: 'design', spec: sp }, target + ' R&D ' + Math.round(rd)); if (r.ok) { lastDesign = s.day; if (!plan[1]) lastCore = s.day; } }
     }
 
     if (s.foundry?.bizModel !== 'fabless' && s.fab.lines > 0) {
@@ -345,9 +350,9 @@ export function makeBot(S: GameState, mode: BotMode, policy: 'current' | 'histor
       const minSellUtil = mode === 'follower' ? 0.2 : 0.45;
       if (util > 0.9 && s.fab.lines < 450 && c.cash > C.lineCost(S) * 4 + 10e6 + (saving ? nextNode!.cost * 1.2 : 0)) {
         const addN = Math.max(1, Math.min(40, Math.round(s.fab.lines * 0.2), Math.floor((c.cash * 0.3) / C.lineCost(S))));
-        D({ t: 'expand', n: addN });
+        D({ t: 'expand', n: addN }, 'utilisation above 90%');
       } else if (util < minSellUtil && s.fab.lines > 6 && s.day > 2000 && !(s.contracts?.active?.length)) {
-        D({ t: 'sell', n: Math.floor(s.fab.lines * 0.15) });
+        D({ t: 'sell', n: Math.floor(s.fab.lines * 0.15) }, 'low utilisation without active contracts');
       }
     }
 
@@ -357,7 +362,9 @@ export function makeBot(S: GameState, mode: BotMode, policy: 'current' | 'histor
       const factor = focus === 'volume' ? .72 : focus === 'premium' ? 1.18 : focus === 'industrial' ? .85 : 1;
       const quote = C.bestPrice(S, p, p.price) * factor;
       const best = focus ? Math.max(p.unitCost*1.15,quote) : quote;
-      D({ t: 'price', pid: p.id, v: p.sat !== undefined && p.sat < 40 ? Math.max(p.unitCost * 1.15, best * 0.93) : best });
+      const unhappy = p.sat !== undefined && p.sat < 40;
+      D({ t: 'price', pid: p.id, v: unhappy ? Math.max(p.unitCost * 1.15, best * 0.93) : best },
+        'factor ' + factor + (unhappy ? ', low satisfaction' : '') + ', cost ' + p.unitCost);
     });
     const sale = s.products.filter((p: any) => p.status === 'sale');
     if (sale.length > (mode === 'follower' ? 4 : 5)) D({ t: 'disc', pid: sale[0].id });
