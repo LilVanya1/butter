@@ -64,7 +64,7 @@ export function Floorplan({ point, spec, auto, close, apply }: {
   const [initial] = useState(() => validLayout(model, spec.layout) ? spec.layout.order : model.order);
   const [history, record] = useState([initial]);
   const [index, go] = useState(0);
-  const [mode, view] = useState<MapMode>('blocks');
+  const [tab, view] = useState<MapMode>('blocks');
   const [lens, magnify] = useState(false);
   const [labels, showLabels] = useState(true);
   const [hover, highlight] = useState('');
@@ -80,6 +80,7 @@ export function Floorplan({ point, spec, auto, close, apply }: {
   const temperature = (id: string) => local(layout.metrics.hotspots.get(id)!);
   const relative = (id: string) => thermalLevel(temperature(id));
   const [scope, inspect] = useState(false);
+  const mode = scope ? 'blocks' : tab;
   const focused = hover || selected;
   const selectedPart = model.parts.find(p => p.id === focused);
   const expanded = model.parts.length <= 6;
@@ -123,7 +124,7 @@ export function Floorplan({ point, spec, auto, close, apply }: {
           </label>
         </div>
         <div className="bg-[#080f18] border border-line rounded h-[min(52vh,470px)] relative">
-          <DieMap nm={nodeById(spec.node).nm} lens={lens || scope} relative={relative} temperature={temperature} labels={!scope && labels} hover={hover} highlight={highlight} model={model} layout={layout} mode={scope ? 'blocks' : mode} selected={scope ? '' : selected} pick={scope ? () => {} : pick} swap={apply && !scope ? swap : undefined} />
+          <DieMap nm={nodeById(spec.node).nm} lens={lens || scope} relative={relative} temperature={temperature} labels={!scope && labels} hover={hover} highlight={highlight} model={model} layout={layout} mode={mode} scope={scope} selected={scope ? '' : selected} pick={scope ? () => {} : pick} swap={apply && !scope ? swap : undefined} />
         </div>
         <div className="mt-2 text-muted min-h-10" aria-live="polite">
           <button type="button" className={'float-right ml-2 btn sm ' + (scope ? 'primary' : '')} data-testid="microscope" aria-pressed={scope} onClick={()=>inspect(!scope)}>{t('fp_scope')}</button>
@@ -153,7 +154,7 @@ export function Floorplan({ point, spec, auto, close, apply }: {
         <p className="text-muted text-xs leading-4 my-2">{t('fp_units')}</p>
         <div className="flex justify-between border-t border-line pt-2 mb-2">
           <b>{t(mode === 'heat' ? 'fp_local' : 'fp_blocks')} · {model.parts.length}</b>
-          <button className="cursor-pointer text-warn hover:underline" onClick={() => { view('heat'); select(hottest.id); notify(''); }}>
+          <button className="cursor-pointer text-warn hover:underline" onClick={() => { inspect(false); view('heat'); select(hottest.id); notify(''); }}>
             {t('fp_hot')} · {hottest.id} ≈ {degrees(temperature(hottest.id))}
           </button>
         </div>
@@ -171,7 +172,7 @@ export function Floorplan({ point, spec, auto, close, apply }: {
             <span className="ml-auto text-ink2 num">{mode === 'heat' ? degrees(temperature(p.id)) : p.area.toFixed(2)}</span>
           </button>)}
         </div>
-        <div className="text-muted mt-2 text-xs">{mode === 'heat' && !scope ? <TemperatureScale/> : t('fp_macroArea') + ' · mm²'}</div>
+        <div className="text-muted mt-2 text-xs">{mode === 'heat' ? <TemperatureScale/> : t('fp_macroArea') + ' · mm²'}</div>
         <div className="mt-2 border-t border-line pt-2 text-ink2 leading-5 min-h-12">
           {selected ? t('fp_neighbors') + ' · ' + neighbors.join(', ')
             : mode === 'links' ? t('fp_wiring') : mode === 'heat' ? t('fp_thermalHint')

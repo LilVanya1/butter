@@ -68,9 +68,19 @@ test('move a macro, undo, discard and ship the applied layout', async ({ page })
   await id('floorplan-open').click();
   const chip = await id('die-temp').textContent() ?? '';
   expect(Math.round(Number.parseFloat(chip)) + ' °C').toEqual(draftTemp);
+  const alu = id('die-map').locator('[data-macro="ALU"]');
+  const area = (await id('part-ALU').locator('span.num').textContent()) + ' mm²';
+  await expect(alu.locator('text').last()).toHaveText(area);
+  await expect(id('die-map').locator('pattern')).toHaveCount(0);
   await id('map-heat').click();
   await expect(id('part-ALU')).toContainText(chip);
   await expect(id('part-REG')).toContainText('°C');
+  await expect(alu.locator('text').last()).toHaveText(chip.replace(' ', ''));
+  await id('microscope').click();
+  await expect(id('die-map').locator('text')).toHaveCount(0);
+  await expect(id('part-ALU')).not.toContainText('°C');
+  await id('microscope').click();
+  await expect(id('part-ALU')).toContainText(chip);
   await id('map-blocks').click();
   await expect(id('layout-profile')).toHaveCount(0);
   const order = () => id('die-map').locator('[data-macro]').evaluateAll(els => els.map(e => e.getAttribute('data-macro')));
@@ -79,6 +89,7 @@ test('move a macro, undo, discard and ship the applied layout', async ({ page })
   expect(await order()).toEqual(base);
   await page.locator('[data-macro="ALU"]').dragTo(page.locator('[data-macro="CTRL"]'));
   expect(await order()).toEqual(swapped);
+  await expect(alu.locator('text').last()).toHaveText(area);
   await page.getByText('Отменить ход', { exact: true }).click();
   expect(await order()).toEqual(base);
   await page.getByText('Повторить', { exact: true }).click();
