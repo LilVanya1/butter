@@ -296,6 +296,35 @@ describe('UI integration (App, tabs, research, design, saves, regulators, i18n)'
     expect(screen.queryByTestId('regulator')).not.toBeInTheDocument();
   });
 
+  it('quotes remaining spend, revises the funding gap and charges only standby while waiting for a node', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByTestId('menu-new'));
+    await user.click(screen.getByTestId('new-start'));
+    await user.click(screen.getByTestId('tab-design'));
+    await user.click(screen.getByTestId('design-start'));
+    const S = (globalThis as unknown as { __ctTest: CtBridge }).__ctTest.state()!;
+    const p = S.projects[0];
+    S.company.cash = 1;
+    await user.click(screen.getByTestId('tab-progress'));
+    const amount = () => screen.getByTestId('proj-remaining-' + p.id).textContent;
+    expect(screen.getByTestId('project-gap')).toBeVisible();
+    const initial = amount();
+    fireEvent.change(screen.getByTestId('proj-invest-' + p.id), { target: { value: '3' } });
+    const days = Math.ceil((p.days - p.progress) / CT.designSpeed(S, 3, p.started));
+    expect(amount()).toContain(CT.fmtMoney(days * p.baseDaily * 3));
+    expect(amount()).not.toBe(initial);
+    await user.click(screen.getByTestId('tab-finance'));
+    p.progress = p.days;
+    p.waiting = true;
+    p.spec.node = '6um';
+    await user.click(screen.getByTestId('tab-progress'));
+    expect(amount()).toContain(CT.fmtMoney(p.baseDaily * .2));
+    expect(screen.queryByTestId('proj-invest-' + p.id)).toBeNull();
+    expect(screen.queryByTestId('proj-eta-' + p.id)).toBeNull();
+    expect(screen.queryByTestId('project-gap')).toBeNull();
+  });
+
   it('scales ProgressTab top-10% crunch speed monotonically, shows contract SKUs in Sale filter, and revises shipped CPUs', async () => {
     const user = userEvent.setup();
     render(<App />);

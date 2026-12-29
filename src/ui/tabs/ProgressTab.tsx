@@ -1,6 +1,7 @@
 import { t } from '../../i18n/t';
 import { techName } from '../../i18n/names';
-import { designSpeed, fmtFreq, fmtMoney, fmtPct, fmtPerf } from '../../sim';
+import { fmtFreq, fmtMoney, fmtPct, fmtPerf } from '../../sim';
+import { FundingGap, remainingDesign } from '../chrome/ProjectSpend';
 import { dispatch } from '../game/engine';
 import { Badge, Bar, Card, Kpi, RevBadge } from '../chrome/Kit';
 import { Icon } from '../chrome/Icons';
@@ -19,8 +20,9 @@ export function ProgressTab() {
     // CI fix: auto-fit (not auto-fill) lets a single project stretch over the full width, and 720 px keeps two
     // projects side by side only on very wide screens, so the five KPI labels («СЕБЕСТОИМОСТЬ») never get a ~105 px column.
     <div className="grid gap-3" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,720px),1fr))' }}>
+      <div className="col-span-full empty:hidden"><FundingGap S={S}/></div>
       {S.projects.map((p) => {
-        const speed = designSpeed(S, p.invest, p.started);
+        const { speed, daily, days, remaining } = remainingDesign(S, p);
         const e = p.est;
         const frac = p.progress / p.days;
         return (
@@ -50,8 +52,11 @@ export function ProgressTab() {
               <Bar frac={frac} />
               <b className="num text-[15px] text-accent w-12 text-right">{Math.floor(frac * 100)}%</b>
             </div>
-            <div className="num flex justify-between text-[11px] text-muted mt-0.5">
-              <span>⏱ {t('eta', { d: Math.max(1, Math.ceil((p.days - p.progress) / speed)) })}</span>
+            <div className="num flex flex-wrap gap-2 justify-between text-[11px] text-muted mt-0.5">
+              {!p.waiting && <span data-testid={'proj-eta-' + p.id}>{t('eta', { d: days })}</span>}
+              <span data-testid={'proj-remaining-' + p.id} className="text-ink2">
+                {p.waiting ? t('projectStandby', { cost: fmtMoney(daily) }) : t('projectLeft', { cost: fmtMoney(remaining) })}
+              </span>
               <span>{t('spent')}: {fmtMoney(p.spent)}</span>
             </div>
             <div className="grid grid-cols-5 gap-1.5 my-2">
@@ -61,7 +66,7 @@ export function ProgressTab() {
               <Kpi sm label={t('yield')} value={fmtPct(e.yield)} />
               <Kpi sm label={t('unitCost')} value={fmtMoney(e.unitCost)} />
             </div>
-            <div className="grid grid-cols-[120px_1fr_auto] gap-3 items-center text-[12px]">
+            {!p.waiting && <div className="grid grid-cols-[120px_1fr_auto] gap-3 items-center text-[12px]">
               <span className="text-ink2" data-tip={t('invest')}>{t('crunch')}</span>
               <input
                 type="range"
@@ -75,9 +80,9 @@ export function ProgressTab() {
                 onChange={(ev) => { dispatch(S, { t: 'invest', pid: p.id, v: +ev.target.value }); bump(); }}
               />
               <span className="text-accent num text-right text-[11px]" data-testid={'proj-speed-' + p.id}>
-                {t('investHint', { m: p.invest.toFixed(2), c: fmtMoney(p.baseDaily * p.invest), s: speed.toFixed(2) })}
+                {t('investHint', { m: p.invest.toFixed(2), c: fmtMoney(daily), s: speed.toFixed(2) })}
               </span>
-            </div>
+            </div>}
           </Card>
         );
       })}

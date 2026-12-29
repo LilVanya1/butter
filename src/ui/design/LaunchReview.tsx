@@ -5,6 +5,7 @@ import { t } from '../../i18n/t';
 import { fmtDate, fmtMoney, fmtPerf, planDesign } from '../../sim';
 import type { DesignCtx } from './context';
 import { CashPreview, previewCash } from '../chrome/CashPreview';
+import { FundingGap } from '../chrome/ProjectSpend';
 
 const delta = (a: number, b: number) => b > 0 ? ((a > b ? '+' : '') + ((a / b - 1) * 100).toFixed(1) + '%') : '—';
 
@@ -40,6 +41,7 @@ export function LaunchReview({ c }: { c: DesignCtx }) {
       </summary>
       <CashPreview value={outlook}/>
     </details>}
+    {outlook && <FundingGap S={S} draft={e}/>}
     {S.company.cash < e.rdCost * .1 && <p className="text-warn">{t('riskStart',{v:fmtMoney(e.rdCost*.1)})}</p>}
     {S.months.length>=12 && e.rdCost>sales && <p className="text-warn">{t('riskOverYear',{v:fmtMoney(sales)})}</p>}
     {(F.risc || c.node.idx >= 2 || cache) && <details className="mt-1" data-testid="core-effect">
