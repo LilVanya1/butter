@@ -7,8 +7,16 @@ import { newGame, step, gameYear } from '../src/sim/index.ts';
 import { makeBot, type DecisionLog, type Specialization } from './bot.ts';
 import type { GameState } from '../src/types/state.ts';
 
-const policies = ['volume','rusher','fabless_pro','foundry','industrial','premium'] as const;
-type Policy = typeof policies[number];
+const controls = ['volume','rusher','fabless_pro','foundry','industrial','premium'] as const;
+const alternatives = ['volume_value','industrial_stock'] as const;
+const pricing = ['volume_stock'] as const;
+type Policy = typeof controls[number] | typeof alternatives[number] | typeof pricing[number];
+const suites = { controls, alternatives, pricing, paired: [...controls,...alternatives] };
+const suite = process.argv[3] ?? 'controls';
+if (suite !== 'controls' && suite !== 'alternatives' && suite !== 'paired' && suite !== 'pricing') throw Error('Invalid suite');
+const policies: readonly Policy[] = suites[suite];
+const offset = Number(process.argv[4] ?? 0);
+if (!Number.isSafeInteger(offset) || offset<0 || offset>100000) throw Error('Invalid seed offset');
 const report = new URL('../reports/',import.meta.url);
 function monitor(S:GameState, policy:string, seed:number) {
   const months:object[] = [], decisions:object[] = [];
@@ -58,15 +66,17 @@ function play(policy:Policy, seed:number) {
   if (!S.gameOver || !Number.isFinite(S.gameOver.score)) throw Error('Incomplete campaign');
   history?.save();
   return {seed,policy,reason:S.gameOver.reason,score:S.gameOver.score,rank:S.gameOver.pos,year:gameYear(S),
-    units:S.stats.cpusSold,revenue:S.stats.totalRevenue,leases,external};
+    units:S.stats.cpusSold,revenue:S.stats.totalRevenue,leases,external,
+    ...(suite === 'controls' ? {} : {net:S.months.reduce((sum,m)=>sum+m.net,0),
+      direct:S.stats.contractRevenue ?? 0,contractProfit:S.stats.contractProfit ?? 0})};
 }
 
 const n = Number(process.argv[2] ?? 2);
 if (!Number.isInteger(n) || n<1 || n>100) throw Error('Provide 1 to 100 seeds');
-if (process.argv[3] === '--child') {
-  const index = Number(process.argv[4]);
+if (process.argv[5] === '--child') {
+  const index = Number(process.argv[6]);
   const policy = policies[index%policies.length];
-  const seed = 1000+7919*Math.floor(index/policies.length);
+  const seed = 1000+7919*(offset+Math.floor(index/policies.length));
   console.log(JSON.stringify(play(policy,seed)));
 } else {
   const results: ReturnType<typeof play>[] = [];
@@ -74,7 +84,7 @@ if (process.argv[3] === '--child') {
   const worker = async()=>{
     while (cursor<n*policies.length) {
       const job = cursor++;
-      const args = [...process.execArgv,fileURLToPath(import.meta.url),String(n),'--child',String(job)];
+      const args = [...process.execArgv,fileURLToPath(import.meta.url),String(n),suite,String(offset),'--child',String(job)];
       const {stdout} = await promisify(execFile)(process.execPath,args,{windowsHide:true});
       const result = JSON.parse(stdout);
       results[job]=result;
@@ -83,7 +93,8 @@ if (process.argv[3] === '--child') {
   };
   await Promise.all([worker(),worker(),worker()]);
   mkdirSync(report,{recursive:true});
-  writeFileSync(new URL('strategies.json',report),JSON.stringify(results,null,2));
+  const suffix = suite==='controls' && !offset ? '' : '-'+suite+'-'+offset;
+  writeFileSync(new URL('strategies'+suffix+'.json',report),JSON.stringify(results,null,2));
   for (const policy of policies) {
     const rows = results.filter(r=>r.policy===policy);
     const scores = rows.map(r=>r.score).sort((a,b)=>a-b);

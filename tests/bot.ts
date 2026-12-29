@@ -11,6 +11,7 @@ import type { GameState } from '../src/types/state.ts';
 import type { Command } from '../src/types/commands.ts';
 import type { Tender, TenderReq } from '../src/types/contracts.ts';
 import type { CoolingId } from '../src/types/platform.ts';
+import { dealContribution, type Niche, retailScore, volumeFactor } from './budget.ts';
 
 declare const process: { env: { BOT_GAP?: string; BOT_INV?: string } };
 
@@ -18,10 +19,14 @@ export type BotMode = 'bot' | 'fabless_pro' | 'oracle' | 'rusher' | 'follower' |
 export type ProductKind = 'flag' | 'budget' | 'laptop' | 'server' | 'mobile';
 const C = CT as any;
 
-export type Specialization = 'volume' | 'industrial' | 'premium' | 'foundry';
+export type Specialization = 'volume' | 'industrial' | 'premium' | 'foundry' | Niche;
 export type DecisionLog = (command: Command, reason: string, accepted: boolean) => void;
 export function makeBot(S: GameState, mode: BotMode, policy: 'current' | 'historical' = 'current', focus?: Specialization, trace?: DecisionLog): () => void {
   const s = S as any;
+  const niche = focus === 'volume_value' || focus === 'volume_stock' || focus === 'industrial_stock' ? focus : undefined;
+  const volume = focus === 'volume' || focus === 'volume_value' || focus === 'volume_stock';
+  const industrial = focus === 'industrial' || focus === 'industrial_stock';
+  const nodeDelay = focus === 'industrial_stock' ? 1.5 : industrial ? 3 : 0;
   let lastDesign = -9999, lastExpand = -9999, lastShed = -9999, nvFlip = 0, lastCore = -9999, flip = 0;
   const D = (cmd: Command, reason?: string) => {
     const result = C.dispatch(S, cmd);
@@ -40,6 +45,7 @@ export function makeBot(S: GameState, mode: BotMode, policy: 'current' | 'histor
     const l2s = f.cachectl && s.researched.node[NODES[L2_MIN_NODE].id] ? [0, 256, 1024] : [0];
     const l3s = s.researched.node[NODES[L3_MIN_NODE].id] ? [0, 8192, 32768] : [0];
     const fr = C.frontier(yf);
+    const later = niche ? C.frontier(yf + 2) : fr;
     const fmax0 = C.maxFreq(b.node, b.trans);
     const unlockedPkgs = PACKAGES.filter((p) => s.researched.pkg[p.id]);
     const pkgs = kind === 'laptop' || kind === 'mobile'
@@ -76,7 +82,8 @@ export function makeBot(S: GameState, mode: BotMode, policy: 'current' | 'histor
           if (kind === 'mobile' && e.power > (yf >= 2010 ? 15 : 8)) continue;
           if (kind === 'laptop' && e.power > 45) continue;
           let sc = 0;
-          if (kind === 'budget') sc = Math.min(e.perf / (fr * 0.25), 1.5) / e.unitCost;
+          if (kind === 'budget') sc = niche ? retailScore(niche, e.perf, e.unitCost, fr, later)
+            : Math.min(e.perf / (fr * 0.25), 1.5) / e.unitCost;
           else if (kind === 'mobile' || kind === 'laptop') {
             const ref = fr * (kind === 'mobile' ? 0.25 : 0.45);
             sc = (Math.min(e.perf / ref, 1.8) * Math.pow(1 / Math.max(0.8, e.power), 0.35)) / Math.pow(e.unitCost, 0.35);
@@ -151,12 +158,14 @@ export function makeBot(S: GameState, mode: BotMode, policy: 'current' | 'histor
         ? s.products.find((p: any) => p.status === 'sale' && p.contractId === undefined && CT.specFitsReq(p.spec, C.evalDesign(p.spec, CT.gameYf(S), C.waferSize(S)), tender.req).ok)
         : undefined;
       if (matchingProd) {
+        if (niche && CT.tenderCapacity(S, tender.unitsTotal, tender.durationDays, matchingProd).level !== 'ok') continue;
         const capDay = availLines * (100 / 30) * matchingProd.dpw * matchingProd.yield * 0.75;
         if (capDay >= dailyReq * 0.95) {
           const prodEval = C.evalDesign(matchingProd.spec, CT.gameYf(S), C.waferSize(S));
           for (const sla of [false, true]) for (const mult of [1, 0.92, 0.85]) {
             const unitPrice = CT.snapBid(S, tender, Math.max(matchingProd.unitCost * 1.12, CT.tenderRef(tender) * mult));
             if (unitPrice < matchingProd.unitCost * 1.1) continue;
+            if (niche && dealContribution(tender, matchingProd.unitCost, unitPrice) <= 0) continue;
             const bid = { tenderId: tender.id, targetType: 'product' as const, targetId: matchingProd.id, unitPrice, nreShare: 0, strictSla: sla };
             const eb = CT.evaluateBid(S, tender, matchingProd.spec, prodEval, bid);
             if (eb.wins) { D({ t: 'bidContract', bid }, 'reuse shipping model'); return; }
@@ -164,13 +173,14 @@ export function makeBot(S: GameState, mode: BotMode, policy: 'current' | 'histor
         }
       }
       // 2) Design bespoke/new chip ONLY when free project capacity & wafer throughput handle it safely
-      if (mode === 'follower' || mode === 'novice') continue;
+      if (mode === 'follower' || mode === 'novice' || niche === 'industrial_stock') continue;
       const contractProjs = s.projects.filter((p: any) => p.contractId !== undefined).length;
       if (contractProjs >= 1 && tender.templateId !== 'ibn_pc_1980') continue;
       const maxSlots = tender.templateId === 'ibn_pc_1980' ? PROJECT_SLOTS : PROJECT_SLOTS - 1;
       if (s.projects.length >= maxSlots) continue;
       const cand = tenderSpec(tender.req, tender.devDays);
       if (!cand) continue;
+      if (niche && CT.tenderCapacity(S, tender.unitsTotal, tender.durationDays, cand.eval).level !== 'ok') continue;
       const estCapDay = Math.max(availLines, 6) * (100 / 30) * cand.eval.dpw * cand.eval.yield * 0.8;
       if (tender.templateId !== 'ibn_pc_1980' && estCapDay < dailyReq * 0.9) continue;
       const needCash = cand.eval.rdCost * 0.14;
@@ -179,6 +189,7 @@ export function makeBot(S: GameState, mode: BotMode, policy: 'current' | 'histor
       for (const sla of [false, true]) for (const nre of [Math.min(0.25, tender.maxNreShare * 0.5), 0]) for (const mult of [0.97, 0.9, 0.82]) {
         const unitPrice = CT.snapBid(S, tender, Math.max(cand.eval.unitCost * 1.14, CT.tenderRef(tender) * mult));
         if (tender.kind !== 'cost_plus' && unitPrice < cand.eval.unitCost * 1.12) continue;
+        if (niche && dealContribution(tender, cand.eval.unitCost, unitPrice, cand.eval.rdCost, nre) <= 0) continue;
         cand.spec.name = (tender.templateId ? tender.clientId.toUpperCase() : 'CTR') + '-' + (s.stats.cpusDeveloped + s.projects.length + 1);
         const bid = { tenderId: tender.id, targetType: 'new' as const, spec: cand.spec, unitPrice, nreShare: nre, strictSla: sla };
         const eb = CT.evaluateBid(S, tender, cand.spec, cand.eval, bid);
@@ -195,7 +206,7 @@ export function makeBot(S: GameState, mode: BotMode, policy: 'current' | 'histor
       if (it.id === 'SOI' || it.id === 'deeppipe') continue;
       if (it.id === 'risc' && (mode !== 'fabless_pro' || yf < 2005)) continue;
       const l = mode === 'rusher' && cat !== 'node' && cat !== 'arch' ? 0 : lead;
-      if (yf < it.year - l + (focus === 'industrial' && cat === 'node' ? 3 : 0)) continue;
+      if (yf < it.year - l + (cat === 'node' ? nodeDelay : 0)) continue;
       const inf = C.researchInfo(S, cat, it.id);
       if (inf.can && s.company.cash > minCash(inf.cost)) out.push([cat, it.id, inf.cost]);
     }
@@ -310,7 +321,6 @@ export function makeBot(S: GameState, mode: BotMode, policy: 'current' | 'histor
     }
     const cands = researchCands((cost) => cost * 1.2 + 2.5e6);
     if (cands.length && !(mode === 'follower' && s.researching.length >= 2 && c.cash < 400e6)) D({ t: 'research', cat: cands[0][0], id: cands[0][1] });
-    const nodeDelay = focus === 'industrial' ? 3 : 0;
     const nextNode = NODES.find((n) => !s.researched.node[n.id] && !s.researching.some((r: any) => r.id === n.id) && yfNow >= n.year - lead + nodeDelay);
     const saving = !!nextNode && !s.researching.length && c.cash < nextNode.cost * 1.2 + 2.5e6;
     if (saving && C.loanLimit(S) - c.debt > nextNode!.cost) {
@@ -337,7 +347,7 @@ export function makeBot(S: GameState, mode: BotMode, policy: 'current' | 'histor
     }
     const committed0 = s.projects.reduce((a: number, p: any) => a + Math.max(0, p.est.rdCost - p.spent), 0);
     if (plan && c.cash > committed0 * 0.3 && s.day % 90 < 30) {
-      const target = focus === 'volume' || focus === 'industrial' ? 'budget' : focus === 'premium' ? 'flag' : plan[0];
+      const target = volume || industrial ? 'budget' : focus === 'premium' ? 'flag' : plan[0];
       const sp = bestDesign(target, plan[1]);
       const rd = sp ? C.planDesign(S, { ...sp }).rdCost : 0;
       const committed = s.projects.reduce((a: number, p: any) => a + Math.max(0, p.est.rdCost - p.spent), 0);
@@ -359,7 +369,8 @@ export function makeBot(S: GameState, mode: BotMode, policy: 'current' | 'histor
     // 0.0.5b: unhappy buyers (satisfaction < 40) get a 7 % cheaper chip to win word of mouth back, never below cost × 1.15
     if (s.day % 90 < 30) s.products.forEach((p: any) => {
       if (p.status !== 'sale') return;
-      const factor = focus === 'volume' ? .72 : focus === 'premium' ? 1.18 : focus === 'industrial' ? .85 : 1;
+      const factor = focus === 'volume_stock' ? volumeFactor(p.stock, p.avgSales)
+        : volume ? .72 : focus === 'premium' ? 1.18 : industrial ? .85 : 1;
       const quote = C.bestPrice(S, p, p.price) * factor;
       const best = focus ? Math.max(p.unitCost*1.15,quote) : quote;
       const unhappy = p.sat !== undefined && p.sat < 40;
