@@ -38,6 +38,7 @@ export function ProductCard({
   const y = gameYear(S);
   const maxLines = maxLinesFor(S, { kind: 'product', id: p.id });
   const active = p.status === 'sale' || p.status === 'contract';
+  const retail = p.status === 'sale' && canSellRetail(S,p);
   const segs = activeSegments(gameYf(S));
   const heat = p.temp / HEAT.l3;
   const needsPatch = p.status === 'sale' && S.platform?.secWaveFired && !S.platform.patchedIds.includes(p.id);
@@ -111,7 +112,10 @@ export function ProductCard({
           v={`${fmtMoney(p.price)} / ${fmtMoney(p.unitCost)}`}
           sub={<span className={margin < 0 ? 'text-bad' : 'text-good'}>{margin < 0 ? '▼' : '▲'} {t('margin')} {fmtPct(margin)}</span>}
         />
-        <Cell k={t('salesDay')} v={fmtNum(p.avgSales)} sub={<span className={p.invWarn ? 'text-warn' : ''}>{t('stock')} {fmtNum(p.stock)}{p.invWarn ? ' !' : ''}</span>} tip={p.invWarn ? t('invWarn') : undefined} />
+        <Cell k={t(retail ? 'retailPair' : 'monthUnits')}
+          v={retail ? <span data-testid={'retail-' + p.id}>{p.dayUnits == null ? '—' : fmtNum(p.dayUnits)} / {fmtNum(p.avgSales)}</span> : fmtNum(p.monthSold)}
+          sub={<span className={p.invWarn ? 'text-warn' : ''}>{t('stock')} {fmtNum(p.stock)}{p.invWarn ? ' !' : ''}</span>}
+          tip={[retail && t('retailHelp'),p.invWarn && t('invWarn')].filter(Boolean).join(' ') || undefined} />
         <Cell k={t('grossUnit')} v={fmtMoney(p.profit)} tone={p.profit < 0 ? 'text-bad' : 'text-good'} sub={<>{t('p_sold')} {fmtNum(p.sold)} · {fmtMoney(p.revenue)}<ModelReturn p={p} /></>} />
         <Cell
           k={`${t('yield')} · ${t('power')}`}

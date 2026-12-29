@@ -36,7 +36,8 @@ export function OverviewTab() {
     if(p.avgSales>0 && p.stock<p.avgSales) attention.push(['products',p.name+' · '+t(p.prodLines?'lowStock':'noCapacity')]);
   }
   for(const c of S.contracts?.active??[]) if(c.status==='active'&&c.unitsDelivered<c.unitsTotal && c.endDay-S.day<=90) attention.push(['contracts',c.clientName+' · '+daysRemaining(c.endDay-S.day)]);
-  const best = sale.slice().sort((a, b) => b.avgSales * b.price - a.avgSales * a.price)[0];
+  const best = sale.filter(p=>!p.retailHold && (p.dayUnits ?? 0)>0)
+    .sort((a, b) => (b.dayUnits ?? 0) - (a.dayUnits ?? 0))[0];
   const tot: Record<string, number> = {};
   SEGMENTS.forEach((seg) => {
     const s = S.lastShares[seg.id] || {};
@@ -114,12 +115,12 @@ export function OverviewTab() {
           {best ? (
             <div>
               <div className="flex items-center gap-1.5 flex-wrap">
-                <b className="text-blue text-[15px]">{best.name}</b> <RevBadge rev={best.rev} /> <Badges S={S} p={best} />
+                <b className="text-blue text-[15px]" data-testid="retail-leader">{best.name}</b> <RevBadge rev={best.rev} /> <Badges S={S} p={best} />
               </div>
               <div className="grid grid-cols-3 gap-2 mt-2">
                 <Kpi sm label={t('perf')} value={fmtPerf(best.perf)} />
                 <Kpi sm label={t('price')} value={fmtMoney(best.price)} />
-                <Kpi sm label={t('salesDay')} value={fmtNum(best.avgSales)} />
+                <Kpi sm label={t('salesDay')} value={fmtNum(best.dayUnits ?? 0)} />
               </div>
             </div>
           ) : (

@@ -168,7 +168,7 @@ export function FactoryTab() {
           <table className="tbl">
             <thead>
               <tr>
-                {[t('product'), t('lines'), '', t('stock'), t('salesDay'), t('yield'), t('dpw')].map((h, i) => (
+                {[t('product'), t('lines'), '', t('stock'), t('salesDay'), t('dailyDemand'), t('yield'), t('dpw')].map((h, i) => (
                   <th key={i}>{h}</th>
                 ))}
               </tr>
@@ -182,7 +182,8 @@ export function FactoryTab() {
                     <td className="num">{p.lines ? p.lines : t('auto') + ' · ' + (p.prodLines || 0).toFixed(1)}</td>
                     <td className="w-[22%]"><div className="flex"><Bar frac={(p.prodLines || 0) / Math.max(1, S.fab.used || 1)} /></div></td>
                     <td>{fmtNum(p.stock)}</td>
-                    <td>{fmtNum(p.avgSales)}</td>
+                    <td data-testid={'sold-' + p.id}>{p.dayUnits == null || p.retailHold ? '—' : fmtNum(p.dayUnits)}</td>
+                    <td data-testid={'demand-' + p.id}>{p.retailHold ? '—' : fmtNum(p.avgSales)}</td>
                     <td>{fmtPct(p.yield)}</td>
                     <td>{fmtNum(p.dpw)}</td>
                   </tr>
