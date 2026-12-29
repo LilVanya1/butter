@@ -1,5 +1,8 @@
 // 0.0.5b interface strings (sidebar groups, HUD, ticker, hotkeys, compact cards).
 export const V005_STRINGS = {
+  cutVolume: ['Чтобы сохранить валовую прибыль в рознице, нужно продать на {growth}% больше.', 'To keep retail gross profit unchanged, sell {growth}% more units.'],
+  cutLoss: ['Цена на уровне себестоимости или ниже. Увеличение продаж не даст прибыли.', 'Price is at or below cost. More sales cannot generate a profit.'],
+  cutStock: ['На складе меньше дневного спроса.', 'Stock covers less than one day of demand.'],
   "nav_hq": ["Штаб","HQ"],
   "nav_rnd": ["R&D и продукты","R&D & products"],
   "nav_deals": ["Рынок и сделки","Market & deals"],
@@ -106,7 +109,7 @@ export const V005_STRINGS = {
   "ct_swapTip": ["До первых поставок — свободно. После — на чип не хуже нынешнего без потерь; на более медленный, но подходящий под ТЗ — заказчик снижает цену пропорционально квадрату отношения скоростей (не ниже 25%). Снятый с эксклюзива серийный чип возвращается в розницу.","Free before the first delivery. After that, a same-or-better chip swaps at no cost; a slower chip that still meets the spec makes the client cut the price by the square of the speed ratio (floor 25%). A retail chip freed from an exclusive deal returns to the shelf."],
   "ct_swapNone": ["Заменить CPU: нет другого чипа, подходящего под ТЗ. Выпустите подходящий — и сможете вернуть этот в розницу.","Change CPU: no other chip meets the spec. Release one and you can return this chip to retail."],
   "ct_swapCut": ["цена −{p}%","price −{p}%"],
-  "ct_exclLeavesRetail": ["{name} уйдёт из розницы на весь срок контракта (~{y} г.): сейчас продаётся ≈{u} шт/день, {s}% выручки. Заменить чип можно на карточке контракта.","{name} leaves retail for the whole deal (~{y} yr): it now sells ≈{u}/day, {s}% of revenue. You can change the chip on the contract card."],
+  "ct_exclLeavesRetail": ["{name} уйдёт из розницы на весь срок контракта (~{y} г.). Спрос ≈{u} шт. в день, оценка доли выручки {s}%. Заменить чип можно на карточке контракта.","{name} leaves retail for the whole deal (~{y} yr). Estimated demand is {u} units/day and estimated revenue share is {s}%. You can change the chip on the contract card."],
   "ct_exclNote": ["Эксклюзив: выбранный чип не продаётся в рознице, пока идёт контракт.","Exclusive: the chosen chip is off retail while the deal runs."],
   "cmd_contractChip": ["Замена CPU на контракте","Swap contract CPU"],
 } as const;

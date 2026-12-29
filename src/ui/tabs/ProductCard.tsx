@@ -39,6 +39,7 @@ export function ProductCard({
   const maxLines = maxLinesFor(S, { kind: 'product', id: p.id });
   const active = p.status === 'sale' || p.status === 'contract';
   const retail = p.status === 'sale' && canSellRetail(S,p);
+  const discount = retail && validPrice(+price) && +price < Math.round(p.price * 100) / 100;
   const segs = activeSegments(gameYf(S));
   const heat = p.temp / HEAT.l3;
   const needsPatch = p.status === 'sale' && S.platform?.secWaveFired && !S.platform.patchedIds.includes(p.id);
@@ -105,6 +106,12 @@ export function ProductCard({
         </div>
       </div>
 
+      {discount && <p className="mt-1 text-xs text-right num" data-testid={'price-impact-' + p.id} aria-live="polite">
+        {+price <= p.unitCost ? <span className="text-bad">{t('cutLoss')}</span> : <>
+          {t('cutVolume', { growth: Math.ceil(100 * (p.price - +price) / (+price - p.unitCost)) })}
+          {p.avgSales > 0 && p.stock < p.avgSales && <span className="text-warn"> {t('cutStock')}</span>}
+        </>}
+      </p>}
       <div className="grid gap-x-4 gap-y-1 mt-2 text-[12px]" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))' }}>
         <Cell k={t('perf')} v={fmtPerf(p.perf)} sub={`${fmtFreq(p.spec.freq)} · ${p.spec.cores}C${p.spec.smt ? '+SMT' : ''} · ${techName('node', p.spec.node)} · ${p.spec.pkg}`} />
         <Cell
