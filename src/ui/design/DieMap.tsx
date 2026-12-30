@@ -1,13 +1,13 @@
 import { degrees, temperatureColor } from './Thermal';
 import { Frame, SiliconDefs, Surface } from './Silicon';
 import { useId, useMemo, useRef } from 'react';
-import { BlockLabel } from './BlockLabel';
+import { BlockLabel, type MapMode } from './BlockLabel';
 import { routeDie } from './routing';
 import { t } from '../../i18n/t';
 import type { DieModel, placeDie } from '../../sim/design/floorplan/layout';
 
 type Layout = ReturnType<typeof placeDie>;
-export type MapMode = 'blocks' | 'links' | 'heat';
+export type { MapMode };
 
 const tones: Record<string, string> = {
   ALU: '#f1b56c', CTRL: '#a6a4ff', REG: '#59d5c6', OOO: '#db94c6', SIMD: '#e5cc7e',

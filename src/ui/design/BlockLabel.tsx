@@ -1,4 +1,4 @@
-import type { MapMode } from './DieMap';
+export type MapMode = 'blocks' | 'links' | 'heat';
 
 // Single-stroke symbols on a 32-unit grid, shared by every size of a macro.
 const symbols: Record<string, string> = {
