@@ -335,6 +335,8 @@ export interface GameSetup {
   /** Absent in pre-0.1 economies. Preserve their order and allocation rules on replay. */
   economy?: 2;
   rivalCosts?: true;
+  /** Absent in older dynamic campaigns. Their launch dates and automatic prices must replay unchanged. */
+  marketRules?: 2;
   dynamicMarket?: boolean;
   seed: number;
   difficulty: DifficultyId;

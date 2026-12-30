@@ -113,6 +113,9 @@ export function staffNeed(S: GameState): number {
 /** Maturity of a finished tech: 'proto' | 'pilot' | 'volume' (legacy and starting techs count as volume). */
 export function maturity(S: GameState, cat: TechCat, id: string): 'proto' | 'pilot' | 'volume' {
   const d = rnd(S).done[techKey(cat, id)];
+  // Co-development can start before the process has a completion date. It still needs bring-up.
+  if (d === undefined && S.setup?.marketRules === 2 && cat === 'node'
+      && S.researching.some(job => job.cat === cat && job.id === id)) return 'proto';
   if (d === undefined) return 'volume';
   const age = (S.day - d) / 365;
   return age < PROTO_YEARS ? 'proto' : age < PILOT_YEARS ? 'pilot' : 'volume';
