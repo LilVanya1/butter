@@ -90,7 +90,10 @@ export function monthEnd(S: GameState, prev: { y: number; m: number }): void {
     Object.keys(p.seg || {}).forEach((k) => { if (p.seg[k] > best) best = p.seg[k]; });
     if (p.status === 'sale') p.peakShare = Math.max(p.peakShare, best);
     if (p.status === 'sale' && best >= LEGEND_SHARE) p.domMonths = (p.domMonths || 0) + 1;
-    p.pop = clamp(p.pop * 0.9 + (0.7 + best * 2) * 0.1, 0.5, 1.6);
+    // A share of potential orders alone cannot create word of mouth. A new
+    // model builds up to a full month's exposure as units reach customers.
+    const exposure = S.setup?.marketRules === 2 ? Math.min(1, p.monthSold / Math.max(1, p.avgSales * 30)) : 1;
+    p.pop = clamp(p.pop * 0.9 + (0.7 + best * 2 * exposure) * 0.1, 0.5, 1.6);
     if(p.status==='sale'||p.status==='contract') (p.monthlyUnits ??= []).push(p.monthSold);
     p.monthRev = p.monthSold * p.price;
   });

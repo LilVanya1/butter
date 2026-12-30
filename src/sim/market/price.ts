@@ -11,13 +11,9 @@ const SHARP = 2.2;
 
 type DemandProbe = { perf: number; price: number; power: number; temp: number; id?: number; spec?: DesignSpec };
 
-export function estimateDemand(S: GameState, prod: DemandProbe, exclude?: { id?: number } | Product): number {
-  const yf = gameYf(S);
-  const list = offers(S, yf);
-  let total = 0;
-  const skip = exclude || prod;
+function launchOffer(S: GameState, prod: DemandProbe, yf: number) {
   const factors = prod.spec ? specOfferFactors(S, prod.spec, prod.id, yf) : null;
-  const me = {
+  return {
     perf: prod.perf, price: prod.price, power: prod.power, temp: prod.temp, brand: S.company.brand,
     age: 0, pop: 1, rep: 1, boost: S.campaign ? S.campaign.boost : 0,
     x86: factors ? factors.x86 : x86Mult(S, x86Share(S, 'you'), yf),
@@ -27,6 +23,14 @@ export function estimateDemand(S: GameState, prod: DemandProbe, exclude?: { id?:
     ecoFx: factors?.ecoFx,
     relFx: factors?.relFx,
   };
+}
+
+export function estimateDemand(S: GameState, prod: DemandProbe, exclude?: { id?: number } | Product): number {
+  const yf = gameYf(S);
+  const list = offers(S, yf);
+  let total = 0;
+  const skip = exclude || prod;
+  const me = launchOffer(S, prod, yf);
   activeSegments(yf).forEach((seg) => {
     let W = 0;
     list.forEach((o) => { if (o.p !== skip) W += Math.pow(attract(seg, o, yf), SHARP); });
@@ -45,16 +49,47 @@ export function optimalPrice(S: GameState, d: { perf: number; power: number; tem
   return bestPrice(S, { id: -1, perf: d.perf, power: d.power, temp: d.temp, unitCost: d.unitCost, spec: d.spec } as unknown as Product);
 }
 
+// Compare quotes at the same launch conditions. Baking this week's popularity
+// into the next price would reinforce a short-lived surge in market share.
+// For close substitutes (within a factor of two in speed), count half of the
+// margin at risk since the alternative may sell out or be retired.
+function portfolioProfit(S: GameState, prod: Product, yf: number) {
+  const shelf = offers(S, yf);
+  const me = launchOffer(S, prod, yf);
+  const rows = activeSegments(yf).map(seg => {
+    let weight = 0, margin = 0;
+    for (const o of shelf) {
+      if (o.p === prod) continue;
+      const w = Math.pow(attract(seg, o, yf), SHARP);
+      weight += w;
+      if (o.p && Math.max(prod.perf, o.perf) < 2 * Math.min(prod.perf, o.perf)) {
+        margin += w * (o.price - o.p.unitCost);
+      }
+    }
+    const other = weight + 0.6;
+    return { seg, other, displaced: margin / other * 0.5, units: segDemand(S, seg, yf) };
+  });
+  return (price: number) => {
+    const offer = { ...me, price };
+    let profit = 0;
+    for (const row of rows) {
+      const w = Math.pow(attract(row.seg, offer, yf), SHARP);
+      profit += row.units * w / (row.other + w) * (price - prod.unitCost - row.displaced);
+    }
+    return profit;
+  };
+}
+
 export function bestPrice(S: GameState, prod: Product, fallback?: number): number {
   const yf = gameYf(S);
   const lo = Math.max(0.05, prod.unitCost * 1.15);
   const hi = Math.max(lo * 1.01, logInterp(PRICE_REF, yf) * 3);
-  const evalProfit = (pr: number) => {
+  const evalProfit = S.setup?.marketRules === 2 ? portfolioProfit(S, prod, yf) : (pr: number) => {
     const tmp = { perf: prod.perf, price: pr, power: prod.power, temp: prod.temp, id: prod.id, spec: prod.spec };
     return (pr - prod.unitCost) * estimateDemand(S, tmp, prod);
   };
   let best = fallback || lo;
-  let bestV = -1;
+  let bestV = -Infinity;
   let bestI = 0;
   const n = 36;
   const grid: number[] = [];

@@ -48,9 +48,10 @@ export function makeBot(S: GameState, mode: BotMode, policy: 'current' | 'histor
     const later = niche ? C.frontier(yf + 2) : fr;
     const fmax0 = C.maxFreq(b.node, b.trans);
     const unlockedPkgs = PACKAGES.filter((p) => s.researched.pkg[p.id]);
+    // A 60 mm² budget die still fits a monolithic package after MCM and 3D unlock.
     const pkgs = kind === 'laptop' || kind === 'mobile'
       ? [...unlockedPkgs.filter((p) => p.id === 'BGA' || p.id === 'PLCC'), ...unlockedPkgs.slice(-2)].filter((v, i, a) => a.indexOf(v) === i)
-      : unlockedPkgs.slice(-2);
+      : kind === 'budget' && niche ? unlockedPkgs.filter(p => !p.chiplet).slice(-2) : unlockedPkgs.slice(-2);
     const fpu = !!f.fpu && (kind !== 'budget' || yf >= 1991);
     const igpu = !!f.igpu && (kind === 'budget' || kind === 'laptop' || kind === 'mobile');
     const hbm = !!f.hbm && (kind === 'server' || kind === 'flag') && yf >= 2016;
@@ -82,9 +83,12 @@ export function makeBot(S: GameState, mode: BotMode, policy: 'current' | 'histor
           if (kind === 'mobile' && e.power > (yf >= 2010 ? 15 : 8)) continue;
           if (kind === 'laptop' && e.power > 45) continue;
           let sc = 0;
-          if (kind === 'budget') sc = niche ? retailScore(niche, e.perf, e.unitCost, fr, later)
-            : Math.min(e.perf / (fr * 0.25), 1.5) / e.unitCost;
-          else if (kind === 'mobile' || kind === 'laptop') {
+          if (kind === 'budget') {
+            sc = niche ? retailScore(niche, e.perf, e.unitCost, fr, later)
+              : Math.min(e.perf / (fr * 0.25), 1.5) / e.unitCost;
+            // Prefer a lower cooling load for industrial installations.
+            if (niche === 'industrial_stock' && yf >= 1995) sc /= Math.pow(1 + e.power / 15, 0.3);
+          } else if (kind === 'mobile' || kind === 'laptop') {
             const ref = fr * (kind === 'mobile' ? 0.25 : 0.45);
             sc = (Math.min(e.perf / ref, 1.8) * Math.pow(1 / Math.max(0.8, e.power), 0.35)) / Math.pow(e.unitCost, 0.35);
           } else if (kind === 'server') {

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SEGMENTS } from '../../src/data/segments';
 import { attract, attractParts, segDemand } from '../../src/sim/market/demand';
 import { marketDay } from '../../src/sim/market/day';
+import { monthEnd } from '../../src/sim/tick/month';
 import { bestPrice, estimateDemand, optimalPrice } from '../../src/sim/market/price';
 import { newGame } from '../../src/sim/tick/new-game';
 import { dispatch } from '../../src/sim/commands';
@@ -22,6 +23,39 @@ function makeProduct(S: ReturnType<typeof newGame>, price = 400): Product {
 }
 
 describe('market demand, pricing, and daily clearing', () => {
+  it('protects the margin of similar models without double-counting the chip being repriced', () => {
+    const S = newGame({ seed: 1, dynamicMarket: true });
+    const p = makeProduct(S, 120);
+    const sibling = makeProduct(S, 120);
+    S.products.push(sibling);
+    const quote = optimalPrice(S, p);
+    S.products.push(p);
+    expect(bestPrice(S, p)).toBeCloseTo(quote, 6);
+    sibling.unitCost = sibling.price;
+    expect(bestPrice(S, p)).toBeLessThan(quote);
+    sibling.perf = p.perf * 3;
+    const differentTier = bestPrice(S, p);
+    sibling.unitCost = 40;
+    expect(bestPrice(S, p)).toBe(differentTier);
+  });
+
+  it('does not turn a stockout into positive word of mouth on the dynamic market', () => {
+    const exposure = (sold: number, marketRules: 1 | 2) => {
+      const S = newGame({ seed: 1, dynamicMarket: true, marketRules });
+      const p = makeProduct(S);
+      p.seg.low = 0.8;
+      p.monthSold = sold;
+      p.stock = 0;
+      S.products.push(p);
+      monthEnd(S, { y: 1971, m: 1 });
+      return p.pop;
+    };
+    expect(exposure(0, 2)).toBeLessThan(1);
+    expect(exposure(750, 2)).toBeCloseTo(1.05);
+    expect(exposure(1500, 2)).toBe(exposure(0, 1));
+    expect(exposure(3000, 2)).toBe(exposure(1500, 2));
+  });
+
   it('attractParts reflects over-spec cap, heat penalty, and x86 emb dampening', () => {
     const low = SEGMENTS.find((s) => s.id === 'low')!;
     const high = SEGMENTS.find((s) => s.id === 'high')!;
