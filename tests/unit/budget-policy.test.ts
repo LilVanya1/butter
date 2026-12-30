@@ -7,6 +7,8 @@ it('reserves the 28% volume discount for slow-moving stock', () => {
   expect(volumeFactor(75, 2)).toBeCloseTo(.86);
   expect(volumeFactor(60, 1)).toBeCloseTo(.72);
   expect(volumeFactor(60, 0)).toBeCloseTo(.72);
+  expect(volumeFactor(0, 5, .15)).toBe(1);
+  expect(volumeFactor(120, 2, .15)).toBeCloseTo(.85);
 });
 
 const bid = {

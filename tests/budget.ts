@@ -7,9 +7,9 @@ export type Niche = 'volume_value' | 'industrial_stock' | 'volume_stock';
 
 // Automatic production aims at a buffer. Discounting a sold-out chip only
 // gives up margin, so reserve the deepest discount for a two-month surplus.
-export function volumeFactor(stock: number, dailyDemand: number) {
+export function volumeFactor(stock: number, dailyDemand: number, maxDiscount = .28) {
   const days = dailyDemand > 0 ? stock / dailyDemand : stock > 0 ? 60 : 0;
-  return 1 - .28 * Math.min(1, Math.max(0, (days - 15) / 45));
+  return 1 - maxDiscount * Math.min(1, Math.max(0, (days - 15) / 45));
 }
 
 export function retailScore(mode: Niche, perf: number, cost: number, today: number, inTwoYears: number) {

@@ -323,7 +323,8 @@ export function makeBot(S: GameState, mode: BotMode, policy: 'current' | 'histor
     if (cands.length && !(mode === 'follower' && s.researching.length >= 2 && c.cash < 400e6)) D({ t: 'research', cat: cands[0][0], id: cands[0][1] });
     const nextNode = NODES.find((n) => !s.researched.node[n.id] && !s.researching.some((r: any) => r.id === n.id) && yfNow >= n.year - lead + nodeDelay);
     const saving = !!nextNode && !s.researching.length && c.cash < nextNode.cost * 1.2 + 2.5e6;
-    if (saving && C.loanLimit(S) - c.debt > nextNode!.cost) {
+    // Mature-node production can wait for cash. Keep credit for working capital.
+    if (focus !== 'industrial_stock' && saving && C.loanLimit(S) - c.debt > nextNode!.cost) {
       D({ t: 'loan', v: nextNode!.cost * 1.2 + 2.5e6 - c.cash });
       const r2 = researchCands((cost) => cost * 1.05);
       const nn = r2.find((x) => x[0] === 'node' && x[1] === nextNode!.id);
@@ -355,10 +356,12 @@ export function makeBot(S: GameState, mode: BotMode, policy: 'current' | 'histor
       else if (sp) { sp.name = 'NOVA-' + (s.stats.cpusDeveloped + s.projects.length + 1); const r = D({ t: 'design', spec: sp }, target + ' R&D ' + Math.round(rd)); if (r.ok) { lastDesign = s.day; if (!plan[1]) lastCore = s.day; } }
     }
 
+    const discretionary = focus !== 'industrial_stock' || c.cash > c.debt + committed0;
     if (s.foundry?.bizModel !== 'fabless' && s.fab.lines > 0) {
       const util = (s.fab.used || 0) / (focus === 'foundry' ? Math.max(1, CT.effectiveFoundryLines(S)) : s.fab.lines);
       const minSellUtil = mode === 'follower' ? 0.2 : 0.45;
-      if (util > 0.9 && s.fab.lines < 450 && c.cash > C.lineCost(S) * 4 + 10e6 + (saving ? nextNode!.cost * 1.2 : 0)) {
+      const profitable = focus !== 'industrial_stock' || S.months.slice(-12).reduce((sum,m)=>sum+m.net,0) > 0;
+      if (profitable && discretionary && util > 0.9 && s.fab.lines < 450 && c.cash > C.lineCost(S) * 4 + 10e6 + (saving ? nextNode!.cost * 1.2 : 0)) {
         const addN = Math.max(1, Math.min(40, Math.round(s.fab.lines * 0.2), Math.floor((c.cash * 0.3) / C.lineCost(S))));
         D({ t: 'expand', n: addN }, 'utilisation above 90%');
       } else if (util < minSellUtil && s.fab.lines > 6 && s.day > 2000 && !(s.contracts?.active?.length)) {
@@ -370,6 +373,7 @@ export function makeBot(S: GameState, mode: BotMode, policy: 'current' | 'histor
     if (s.day % 90 < 30) s.products.forEach((p: any) => {
       if (p.status !== 'sale') return;
       const factor = focus === 'volume_stock' ? volumeFactor(p.stock, p.avgSales)
+        : focus === 'industrial_stock' ? volumeFactor(p.stock, p.avgSales, .15)
         : volume ? .72 : focus === 'premium' ? 1.18 : industrial ? .85 : 1;
       const quote = C.bestPrice(S, p, p.price) * factor;
       const best = focus ? Math.max(p.unitCost*1.15,quote) : quote;
@@ -379,7 +383,7 @@ export function makeBot(S: GameState, mode: BotMode, policy: 'current' | 'histor
     });
     const sale = s.products.filter((p: any) => p.status === 'sale');
     if (sale.length > (mode === 'follower' ? 4 : 5)) D({ t: 'disc', pid: sale[0].id });
-    if (!s.campaign && c.cash > 40e6) {
+    if (discretionary && !s.campaign && c.cash > 40e6) {
       const ms = MARKETING.filter((m: any) => CT.gameYear(S) >= m.year && C.campaignCost(S, m) < c.cash * 0.05);
       if (ms.length) D({ t: 'campaign', id: ms[ms.length - 1].id });
     }

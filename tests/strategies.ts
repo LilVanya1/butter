@@ -3,7 +3,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { newGame, step, gameYear } from '../src/sim/index.ts';
+import { newGame, step, gameYear, rivalActive, rivalValuation, valuation } from '../src/sim/index.ts';
 import { makeBot, type DecisionLog, type Specialization } from './bot.ts';
 import type { GameState } from '../src/types/state.ts';
 
@@ -11,9 +11,10 @@ const controls = ['volume','rusher','fabless_pro','foundry','industrial','premiu
 const alternatives = ['volume_value','industrial_stock'] as const;
 const pricing = ['volume_stock'] as const;
 type Policy = typeof controls[number] | typeof alternatives[number] | typeof pricing[number];
-const suites = { controls, alternatives, pricing, paired: [...controls,...alternatives] };
+const finance = ['industrial_stock','rusher','fabless_pro','volume_stock','foundry','premium'] as const;
+const suites = { controls, alternatives, pricing, finance, paired: [...controls,...alternatives] };
 const suite = process.argv[3] ?? 'controls';
-if (suite !== 'controls' && suite !== 'alternatives' && suite !== 'paired' && suite !== 'pricing') throw Error('Invalid suite');
+if (suite !== 'controls' && suite !== 'alternatives' && suite !== 'paired' && suite !== 'pricing' && suite !== 'finance') throw Error('Invalid suite');
 const policies: readonly Policy[] = suites[suite];
 const offset = Number(process.argv[4] ?? 0);
 if (!Number.isSafeInteger(offset) || offset<0 || offset>100000) throw Error('Invalid seed offset');
@@ -65,7 +66,14 @@ function play(policy:Policy, seed:number) {
   }
   if (!S.gameOver || !Number.isFinite(S.gameOver.score)) throw Error('Incomplete campaign');
   history?.save();
+  const leader = S.rivals.filter(rivalActive).sort((a,b)=>rivalValuation(S,b)-rivalValuation(S,a))[0];
   return {seed,policy,reason:S.gameOver.reason,score:S.gameOver.score,rank:S.gameOver.pos,year:gameYear(S),
+    ...(suite === 'finance' ? {
+      value:valuation(S), cash:S.company.cash, debt:S.company.debt,
+      annualProfit:S.months.slice(-12).reduce((sum,m)=>sum+m.net,0),
+      leader:leader && {id:leader.id,value:rivalValuation(S,leader),cash:leader.cash,debt:leader.debt||0,
+        annualProfit:leader.profit12?.reduce((a,b)=>a+b,0),sales:leader.rev12.reduce((a,b)=>a+b,0)},
+    } : {}),
     units:S.stats.cpusSold,revenue:S.stats.totalRevenue,leases,external,
     ...(suite === 'controls' ? {} : {net:S.months.reduce((sum,m)=>sum+m.net,0),
       direct:S.stats.contractRevenue ?? 0,contractProfit:S.stats.contractProfit ?? 0})};
