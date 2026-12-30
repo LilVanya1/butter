@@ -185,6 +185,10 @@ export interface Rival {
   monthRev: number;
   monthUnits: number;
   rev12: number[];
+  /** Highest retained cash net of borrowing, after development and tax. */
+  retainedPeak?: number;
+  lastNetCash?: number;
+  profit12?: number[];
   model: number;
   nextLaunch: number;
   lastLaunch: number;
@@ -330,6 +334,7 @@ export interface GameState {
 export interface GameSetup {
   /** Absent in pre-0.1 economies. Preserve their order and allocation rules on replay. */
   economy?: 2;
+  rivalCosts?: true;
   dynamicMarket?: boolean;
   seed: number;
   difficulty: DifficultyId;

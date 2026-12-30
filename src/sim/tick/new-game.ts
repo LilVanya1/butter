@@ -18,6 +18,7 @@ import { newMonth, snapshot } from './month';
 
 export interface NewGameOpt {
   economy?: 1 | 2;
+  rivalCosts?: boolean;
   difficulty?: DifficultyId;
   seed?: number;
   name?: string;
@@ -85,10 +86,12 @@ export function newGame(opt: NewGameOpt = {}): GameState {
   initRegulators(S);
   S.setup = { ...(opt.dynamicMarket ? { dynamicMarket: true } : {}), seed, difficulty: S.difficulty, histRivals: S.histRivals, name: S.company.name, founder: S.company.founder, trait: S.company.trait, logo: { ...S.company.logo }, version: VERSION };
   if (opt.economy !== 1) S.setup.economy = 2;
+  if (S.setup.economy === 2 && opt.dynamicMarket && opt.rivalCosts !== false) S.setup.rivalCosts = true;
   S.log = [];
   if (S.histRivals) x86Init(S);
   if (S.histRivals) HIST_COMPANIES.forEach((c) => { S.rivals.push(initRival(S, Object.assign({ hist: true, lag: 0.3, prefix: '' }, c))); });
   else RIVALS.forEach((r) => { S.rivals.push(initRival(S, r)); });
+  if (S.setup.rivalCosts) for (const r of S.rivals) r.retainedPeak = r.cash;
   news(S, 'founded', { name: S.company.name, founder: S.company.founder }, 'good');
   news(S, 'tip_start', {}, 'tip');
   snapshot(S);

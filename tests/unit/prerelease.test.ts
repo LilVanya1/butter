@@ -1,6 +1,10 @@
 import { expect, it } from 'vitest';
 import { defaultSpec, deserialize, dispatch, interestRate, newGame, replay, serialize, step } from '../../src/sim';
 import { respond } from '../../src/sim/rivals/strategy';
+import { settleRivalCosts } from '../../src/sim/rivals/month';
+import { creditValue, loanLimit, marketValue, valuation } from '../../src/sim/economy/books';
+import { rivalValuation } from '../../src/sim/rivals/cost';
+import { TAX_RATE } from '../../src/data/economy';
 import { spawnProcTender } from '../../src/sim/contracts/spawn';
 import { achMonthly } from '../../src/sim/achievements';
 import { checkState } from '../deep/invariants';
@@ -8,6 +12,72 @@ import { checkState } from '../deep/invariants';
 function game(seed=73, dynamicMarket=true) {
   return newGame({seed,dynamicMarket,histRivals:false,difficulty:'easy'});
 }
+
+it('charges rival development and tax only on growth above the previous net cash peak',()=>{
+  const r = game().rivals[0];
+  const initial = r.cash;
+  expect(r.retainedPeak).toBe(initial);
+  r.debt = 1e6;
+  r.cash += r.debt;
+  settleRivalCosts(r,1e6);
+  expect(r.cash).toBe(initial + 1e6);
+  r.cash -= 2e5;
+  settleRivalCosts(r,1e6);
+  expect(r.cash).toBe(initial + 8e5);
+  r.cash += 7e5;
+  settleRivalCosts(r,1e6);
+  const net = initial + (5e5 - 18e4) * (1 - TAX_RATE);
+  expect(r.cash).toBeCloseTo(net + 1e6);
+  expect(r.retainedPeak).toBeCloseTo(net);
+  r.cash -= r.debt;
+  r.debt = 0;
+  r.cash += 100;
+  settleRivalCosts(r,1e6);
+  expect(r.cash).toBeCloseTo(net + 50 * (1 - TAX_RATE));
+  expect(r.profit12?.reduce((a,b)=>a+b,0)).toBeCloseTo(r.cash - initial);
+});
+
+it('uses the same operating result and net assets to value either company, independently of credit',()=>{
+  const S=game();
+  S.fab.lines=0;
+  S.researched.node={};
+  S.company.cash=300e6;
+  S.company.debt=20e6;
+  S.months=[{y:1971,m:1,income:80e6,expense:70e6,net:10e6}];
+  const r={...S.rivals[0],cash:S.company.cash,debt:S.company.debt,brand:S.company.brand,
+    rev12:[80e6],profit12:[10e6]};
+  expect(valuation(S)).toBe(rivalValuation(S,r));
+  const credit=loanLimit(S);
+  const market=valuation(S);
+  expect(marketValue(280e6,80e6,0,r.brand)).toBeLessThan(market);
+  expect(marketValue(280e6,80e6,-10e6,r.brand)).toBeLessThan(marketValue(280e6,80e6,0,r.brand));
+  expect(marketValue(300e6,80e6,10e6,r.brand)-market).toBeCloseTo(5e6);
+  delete S.setup!.rivalCosts;
+  expect(valuation(S)).toBe(creditValue(S));
+  expect(loanLimit(S)).toBe(credit);
+});
+
+it('drops the oldest month from rival earnings and counts losses',()=>{
+  const r=game().rivals[0];
+  r.cash-=100;
+  settleRivalCosts(r,0);
+  for (let i=0;i<11;i++) settleRivalCosts(r,0);
+  expect(r.profit12).toHaveLength(12);
+  expect(r.profit12![0]).toBe(-100);
+  settleRivalCosts(r,0);
+  expect(r.profit12).toEqual(Array(12).fill(0));
+});
+
+it.each([false,true])('preserves rival accounting across reload and replay (costs %s)',rivalCosts=>{
+  const S = newGame({seed:24757, dynamicMarket:true, histRivals:true, rivalCosts});
+  expect(!!S.setup?.rivalCosts).toBe(rivalCosts);
+  step(S,395);
+  const loaded = deserialize(serialize(S));
+  step(loaded,60);
+  const rebuilt = replay(loaded.setup!,loaded.log!,loaded.day);
+  expect(JSON.parse(serialize(rebuilt)).state).toEqual(JSON.parse(serialize(loaded)).state);
+  expect(rebuilt.rivals.some(r=>r.retainedPeak !== undefined)).toBe(rivalCosts);
+});
 
 it('keeps the chosen economy across save, load and deterministic replay',()=>{
   for (const dynamic of [true,false]) {

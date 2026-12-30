@@ -1,6 +1,7 @@
 import { DEMAND } from '../../data/demand';
+import { TAX_RATE } from '../../data/economy';
 import { activeSegments, segShare } from '../../data/segments';
-import type { GameState } from '../../types/state';
+import type { GameState, Rival } from '../../types/state';
 import { diff } from '../economy/books';
 import { fmtMoney } from '../format';
 import { clamp, logInterp, rand } from '../math';
@@ -21,6 +22,23 @@ export function rivalsDay(S: GameState, yf: number): void {
     r.cash -= r.capacity * r.opexU;
     rivalDraw(r);
   });
+}
+
+// Rival launches have no project ledger. Fund development from new surplus
+// (up to 18% of sales, at most half the gain), then tax the remainder.
+// Netting debt and carrying the previous peak excludes loans and loss recovery.
+export function settleRivalCosts(r: Rival, sales: number) {
+  const net = r.cash - (r.debt || 0);
+  const peak = r.retainedPeak ?? net;
+  const gain = Math.max(0, net - peak);
+  const development = Math.min(sales * .18, gain * .5);
+  const retained = (gain - development) * (1 - TAX_RATE);
+  r.cash -= gain - retained;
+  const results = r.profit12 ??= [];
+  results.push(net - gain + retained - (r.lastNetCash ?? peak));
+  if (results.length > 12) results.shift();
+  r.lastNetCash = r.cash - (r.debt || 0);
+  r.retainedPeak = peak + retained;
 }
 
 export function rivalsMonthly(S: GameState, yf: number): void {
@@ -112,6 +130,7 @@ export function rivalsMonthly(S: GameState, yf: number): void {
     if (r.hist && S.x86 && x86Share(S, r.id) >= 1) target = Math.max(target, (r.brandBase || 0) + 6 * S.x86.fired.length);
     r.brand = clamp(r.brand + (target - r.brand) * 0.03, 0, 100);
     rivalCreditMonthly(r, r.capacity * (r.opexU || 0) * 30);
+    if (S.setup?.rivalCosts) settleRivalCosts(r, r.rev12[r.rev12.length - 1]);
     if (r.cash < 0 && r.backed) { r.cash = 0; r.capacity *= 0.95; }
     if (r.hist && r.backed) r.capacity = Math.max(r.capacity, logInterp(DEMAND, yf) * d.demand * (r.capShare || 0) * 0.4);
     if (r.cash < 0) {

@@ -1,6 +1,6 @@
 import type { RegulatorKind, RegulatorState } from '../../types/platform';
 import type { GameState } from '../../types/state';
-import { valuation } from '../economy/books';
+import { creditValue } from '../economy/books';
 import { spend, credit } from '../economy/spend';
 import { fmtMoney } from '../format';
 import { clamp } from '../math';
@@ -122,7 +122,7 @@ export function regulatorsMonthly(S: GameState, yf: number): void {
     reg.antitrustFired < 3 &&
     S.company.cash > 20_000_000
   ) {
-    const fine = Math.round(Math.max(25_000_000, valuation(S) * (sh > 0.8 ? 0.05 : 0.035)));
+    const fine = Math.round(Math.max(25_000_000, creditValue(S) * (sh > 0.8 ? 0.05 : 0.035)));
     reg.active = { id: 'antitrust', subId: 'ftc_eu', untilDay: S.day + 90, fine, royaltyPct: 0 };
     reg.antitrustFired++;
     reg.monthsOver70 = 0;
@@ -142,7 +142,7 @@ export function regulatorsMonthly(S: GameState, yf: number): void {
   ) {
     const topRival = S.rivals.filter(rivalActive).sort((a, b) => b.brand - a.brand)[0];
     if (!topRival) return;
-    const fine = Math.round(Math.max(5_000_000, Math.min(300_000_000, valuation(S) * 0.018)));
+    const fine = Math.round(Math.max(5_000_000, Math.min(300_000_000, creditValue(S) * 0.018)));
     reg.active = {
       id: 'patent',
       subId: 'pat_' + Math.floor(yf),

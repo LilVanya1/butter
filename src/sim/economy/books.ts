@@ -40,7 +40,16 @@ export function overheadDay(S: GameState): number {
   return (OVERHEAD_BASE + OVERHEAD_SHARE * (revenue12(S) - DIRECT_OVERHEAD_EXEMPT * direct)) / 365;
 }
 
-export function valuation(S: GameState): number {
+// The launch budget and one year of turnover count at face value. A large
+// idle treasury has diminishing weight against an active, profitable business.
+export function marketValue(netAssets: number, sales: number, profit: number, brand: number) {
+  const reserve = Math.max(50e6, sales);
+  const assets = netAssets - .75 * Math.max(0, netAssets - reserve);
+  const business = Math.max(0, sales * 1.6 + profit * 10);
+  return Math.max(0, assets + business + brand * 170000);
+}
+
+function companyValue(S: GameState, market: boolean): number {
   const c = S.company;
   // T-28 (audit 058 #19): research and chip design turn cash into know-how, not into nothing. A fresh process node is
   // worth up to half of what it cost and fades over ~6 years; a chip in development counts at 60 % of what was spent
@@ -54,11 +63,21 @@ export function valuation(S: GameState): number {
   let prof = 0;
   const n = S.months.length;
   for (let i = Math.max(0, n - 12); i < n; i++) prof += S.months[i].net;
+  if (market) return marketValue(c.cash - c.debt + fabV + ip, revenue12(S), prof, c.brand);
   return Math.max(0, c.cash - c.debt + revenue12(S) * 1.6 + Math.max(0, prof) * 4 + fabV + ip + c.brand * 170000);
 }
 
+export function valuation(S: GameState): number {
+  return companyValue(S, !!S.setup?.rivalCosts);
+}
+
+// Keep lending and fines on their original basis, independent of market rankings.
+export function creditValue(S: GameState): number {
+  return companyValue(S, false);
+}
+
 export function loanLimit(S: GameState): number {
-  return (diff(S).loanBase + valuation(S) * 0.4) * fxMul(S, 'loanLimit');
+  return (diff(S).loanBase + creditValue(S) * 0.4) * fxMul(S, 'loanLimit');
 }
 
 export function score(S: GameState): number {

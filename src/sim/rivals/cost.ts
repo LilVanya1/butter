@@ -6,6 +6,7 @@ import { TRANSISTORS } from '../../data/transistors';
 import type { Rival } from '../../types/state';
 import { defectDensity, diesPerWafer, maxFreq, murphyYield, yieldAndCost } from '../design/yield';
 import { lineCostNode, lineOpexNode } from '../economy/fab';
+import { marketValue } from '../economy/books';
 import { logInterp } from '../math';
 
 function techAt(nodeIdx: number, ty: number) {
@@ -47,6 +48,10 @@ export function rivalCapexPerUnit(yf: number, nodeIdx = 0): number {
 
 export function rivalValuation(_S: unknown, r: Rival): number {
   const rev = r.rev12.reduce((a, b) => a + b, 0);
+  if (r.retainedPeak !== undefined) {
+    const profit = r.profit12?.reduce((a,b)=>a+b,0) ?? 0;
+    return marketValue(r.cash - (r.debt || 0), rev, profit, r.brand);
+  }
   return Math.max(0, r.cash - (r.debt || 0) + rev * 2.4 + r.brand * 170000);
 }
 
