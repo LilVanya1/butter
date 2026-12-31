@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { type Bridge, expect, HTML_TEST, openSave, stepDays, test } from './guard';
+import { type Bridge, expect, HTML_TEST, openSave, stepDays, test, selectRussian } from './guard';
 
 test('price fields, tiny grades, parent deletion and Undo keep the family intact', async ({page}) => {
   await openSave(page,readFileSync(new URL('../fixtures/save-0.0.5b-lines-1985.json',import.meta.url),'utf8'));
@@ -43,6 +43,7 @@ test('price fields, tiny grades, parent deletion and Undo keep the family intact
 
 test('archiving resets the draft and keeps overdue milestones readable and removable in both languages', async ({page}) => {
   await page.goto(HTML_TEST);
+  await selectRussian(page);
   const click = (id:string) => page.getByTestId(id).click({timeout:5000});
   await click('menu-new');
   await click('new-diff-easy');

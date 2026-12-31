@@ -1,7 +1,8 @@
-import { type Bridge, expect, HTML_TEST, stepDays, test } from './guard';
+import { type Bridge, expect, HTML_TEST, stepDays, test, selectRussian } from './guard';
 
 test('new campaign, guided launch, interactive review and sound preferences',async({page})=>{
   await page.goto(HTML_TEST);
+  await selectRussian(page);
   const id=(name:string)=>page.getByTestId(name);
   await id('menu-new').click();
   await expect(page.locator('#n-dynamic')).toBeChecked();

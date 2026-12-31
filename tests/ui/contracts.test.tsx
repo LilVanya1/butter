@@ -28,6 +28,7 @@ interface TestBridge {
 describe('ContractsTab & Negotiation Modal UI integration', () => {
   beforeEach(() => {
     localStorage.clear();
+    localStorage.setItem('chipTycoon.settings', JSON.stringify({ lang: 'ru' }));
     localStorage.setItem('chipTycoon.test', '1');
     setLang('ru');
     resetEngine();

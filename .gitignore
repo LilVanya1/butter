@@ -5,6 +5,7 @@ tmp
 *.local
 .DS_Store
 ChipTycoon.html
+/itch/index.html
 screenshots/
 test-results/
 playwright-report/

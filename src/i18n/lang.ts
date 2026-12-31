@@ -1,6 +1,6 @@
 import type { Lang } from '../types/ids';
 
-let lang: Lang = 'ru';
+let lang: Lang = 'en';
 
 export function getLang(): Lang {
   return lang;

@@ -40,17 +40,30 @@ function store(): Storage | null {
   try { return globalThis.localStorage || null; } catch { return null; }
 }
 
-export function saveSlot(S: GameState, slot: number): boolean {
+function read(key: string) {
+  try { return store()?.getItem(key) ?? null; } catch { return null; }
+}
+
+function write(key: string, value: string, notify = true): boolean {
   const ls = store();
-  if (!ls) return false;
-  ls.setItem(KEY + slot, serialize(S));
-  return true;
+  try {
+    if (ls) {
+      ls.setItem(key, value);
+      return true;
+    }
+  } catch { /* Browser policy or quota can block writes even when reads work. */ }
+  if (notify) globalThis.dispatchEvent?.(new Event('chiptycoon-storage-failed'));
+  return false;
+}
+
+export function saveSlot(S: GameState, slot: number): boolean {
+  return write(KEY + slot, serialize(S), !isAutoSlot(slot));
 }
 
 export function loadSlot(slot: number): GameState | null {
   const ls = store();
   if (!ls) return null;
-  const j = ls.getItem(KEY + slot);
+  const j = read(KEY + slot);
   if (!j) return null;
   return deserialize(j);
 }
@@ -58,14 +71,14 @@ export function loadSlot(slot: number): GameState | null {
 export function slotInfo(slot: number): SlotInfo | null {
   const ls = store();
   if (!ls) return null;
-  const j = ls.getItem(KEY + slot);
+  const j = read(KEY + slot);
   if (!j) return null;
   try {
     const o = JSON.parse(j) as { format?: number; saved?: number; version?: string; state: GameState };
     const S = o.state;
     if((o.format??0)>SAVE_FORMAT) return {future:true,version:o.version};
     return {
-      title:ls.getItem(KEY+slot+'.title')??undefined, models:S.products.length, families:S.series?.filter(x=>!x.system).length??0,
+      title:read(KEY+slot+'.title')??undefined, models:S.products.length, families:S.series?.filter(x=>!x.system).length??0,
       name: S.company.name, day: S.day, cash: S.company.cash, saved: o.saved, difficulty: S.difficulty, over: !!S.gameOver,
       old: (o.format || 1) < 2, legacy: (o.format || 1) < 3, hist: !!S.histRivals, version: o.version || '1.x',
     };
@@ -73,22 +86,22 @@ export function slotInfo(slot: number): SlotInfo | null {
 }
 
 export function nameSlot(slot:number,title:string){
-  store()?.setItem(KEY+slot+'.title',title.trim().slice(0,40));
+  write(KEY+slot+'.title',title.trim().slice(0,40));
 }
 
 export function deleteSlot(slot: number): void {
   const ls = store();
-  if (ls) {ls.removeItem(KEY + slot);ls.removeItem(KEY+slot+'.title');}
+  try { ls?.removeItem(KEY + slot); ls?.removeItem(KEY+slot+'.title'); }
+  catch { globalThis.dispatchEvent?.(new Event('chiptycoon-storage-failed')); }
 }
 
 export function exportSlot(slot: number): string | null {
-  const ls = store();
-  return ls ? ls.getItem(KEY + slot) : null;
+  return read(KEY + slot);
 }
 
 export function importToSlot(slot: number, json: string): GameState {
   const S = deserialize(json);
-  saveSlot(S, slot);
+  if (!saveSlot(S, slot)) throw new Error('Storage unavailable');
   return S;
 }
 
@@ -127,7 +140,7 @@ function rotateAutosave(S: GameState): number {
 }
 
 export function loadSettings(): Settings {
-  const def: Settings = { lang: 'ru', autosave: true, slot: 1, histRivals: true };
+  const def: Settings = { lang: 'en', autosave: true, slot: 1, histRivals: true };
   const ls = store();
   if (!ls) return def;
   try {
@@ -147,6 +160,5 @@ export function loadSettings(): Settings {
 }
 
 export function saveSettings(o: Settings): void {
-  const ls = store();
-  if (ls) ls.setItem(SETTINGS, JSON.stringify(o));
+  write(SETTINGS, JSON.stringify(o));
 }

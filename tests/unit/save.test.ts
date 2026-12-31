@@ -42,6 +42,15 @@ describe('save codec and localStorage storage', () => {
     step(S,2);
     expect(autosave(S)).toBe(0);
     expect(exportSlot(102)).toBe(before);
+    expect(saveSlot(S, 1)).toBe(false);
+    expect(() => saveSettings(loadSettings())).not.toThrow();
+    expect(() => importToSlot(1, before!)).toThrow('Storage unavailable');
+    expect(slotInfo(1)).toBeNull();
+    ls.getItem = () => { throw Error('blocked'); };
+    expect(loadSettings().lang).toBe('en');
+    expect(loadSlot(102)).toBeNull();
+    expect(slotInfo(102)).toBeNull();
+    expect(exportSlot(102)).toBeNull();
   });
 
   it('serialize strips underscore keys and rejects invalid/old formats', () => {
@@ -107,10 +116,11 @@ describe('save codec and localStorage storage', () => {
     const S = newGame({ difficulty: 'easy', seed: 51, histRivals: false, name: 'LS', founder: 'F' });
     expect(saveSlot(S, 1)).toBe(false);
     expect(loadSlot(1)).toBeNull();
-    expect(loadSettings().lang).toBe('ru');
+    expect(loadSettings().lang).toBe('en');
 
     const ls = mockStorage();
     (globalThis as { localStorage?: Storage }).localStorage = ls;
+    expect(loadSettings().lang).toBe('en');
     expect(saveSlot(S, 1)).toBe(true);
     expect(slotInfo(1)?.name).toBe('LS');
     expect(loadSlot(1)?.company.name).toBe('LS');

@@ -21,6 +21,7 @@ const { NAV, NAV_ORDER } = await import('../../src/ui/game/TabNav');
 describe('0.0.5b shell', () => {
   beforeEach(() => {
     localStorage.clear();
+    localStorage.setItem('chipTycoon.settings', JSON.stringify({ lang: 'ru' }));
     localStorage.setItem('chipTycoon.test', '1');
     setLang('ru');
     resetEngine();

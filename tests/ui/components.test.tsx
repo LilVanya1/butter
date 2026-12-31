@@ -28,6 +28,7 @@ interface CtBridge {
 describe('UI integration (App, tabs, research, design, saves, regulators, i18n)', () => {
   beforeEach(() => {
     localStorage.clear();
+    localStorage.setItem('chipTycoon.settings', JSON.stringify({ lang: 'ru' }));
     localStorage.setItem('chipTycoon.test', '1');
     setLang('ru');
     resetEngine();

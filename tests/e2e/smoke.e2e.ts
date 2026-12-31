@@ -2,7 +2,7 @@
 // worker clock + __ctTest.step, all 10 tabs in ru/en, layout overflow, canvas/SVG rendering,
 // save/reload + JSON import, local fallback without Worker, and a migrated 0.0.3b save / regulator dialog.
 import type { Page } from '@playwright/test';
-import { expect, stepDays, test } from './guard';
+import { expect, stepDays, test, selectRussian } from './guard';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -33,6 +33,7 @@ test('worker mode, all 10 tabs (ru/en), research, design, charts, and responsive
   await page.goto(HTML_TEST);
   await page.evaluate(() => localStorage.clear());
   await page.reload();
+  await selectRussian(page);
 
   await page.getByTestId('menu-new').click();
   await page.getByTestId('new-diff-easy').click();
@@ -296,6 +297,7 @@ test('line allocation: contract lines stick, stay inside the pool, "need" button
   await page.goto(HTML_TEST);
   await page.evaluate((s) => { localStorage.clear(); localStorage.setItem('chipTycoon.slot.1', s); }, save);
   await page.reload();
+  await selectRussian(page);
   await page.getByTestId('menu-load').click();
   await page.getByTestId('load-slot-1').click();
   await page.getByTestId('tab-contracts').click();
@@ -384,6 +386,7 @@ test('audit 058 #17: the loan button always answers (over limit with the room le
   await page.goto(HTML_TEST);
   await page.evaluate(() => localStorage.clear());
   await page.reload();
+  await selectRussian(page);
   await page.getByTestId('menu-new').click();
   await page.getByTestId('new-start').click();
   await page.getByTestId('tab-finance').click();
@@ -401,6 +404,7 @@ test('audit 058 #17: the loan button always answers (over limit with the room le
 
 test('series overview and product sheet for parent and derivative', async ({page}) => {
   await page.goto(HTML_TEST);
+  await selectRussian(page);
   const click = (id:string) => page.getByTestId(id).click({timeout:5000});
   await click('menu-new');
   await click('new-diff-easy');

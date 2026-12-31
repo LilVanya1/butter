@@ -35,8 +35,13 @@ export function GameCues() {
   },[alert,sh.settings.sound]);
   useEffect(()=>{
     const failed=()=>{pushToast(sh,t('autosaveError'),'bad');bump();};
+    const unavailable=()=>{pushToast(sh,t('storageFail'),'bad');bump();};
     window.addEventListener('chiptycoon-autosave-failed',failed);
-    return ()=>window.removeEventListener('chiptycoon-autosave-failed',failed);
+    window.addEventListener('chiptycoon-storage-failed',unavailable);
+    return ()=>{
+      window.removeEventListener('chiptycoon-autosave-failed',failed);
+      window.removeEventListener('chiptycoon-storage-failed',unavailable);
+    };
   },[sh,bump]);
   useEffect(()=>{
     const start=previous.current;

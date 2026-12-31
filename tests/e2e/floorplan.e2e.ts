@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { newGame, serialize } from '../../src/sim';
-import { expect, HTML_TEST, openSave, stepDays, test, type Bridge } from './guard';
+import { expect, HTML_TEST, openSave, stepDays, test, type Bridge, selectRussian } from './guard';
 
 test('narrow execution blocks keep their names and thermal values on a 32-core MCM', async ({ page }) => {
   const fixture = JSON.parse(readFileSync(new URL('../fixtures/save-0.0.5b-lines-1985.json', import.meta.url), 'utf8'));
@@ -61,8 +61,11 @@ test('move a macro, undo, discard and ship the applied layout', async ({ page })
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(HTML_TEST);
   const id = (key: string) => page.getByTestId(key);
-  await expect(page).toHaveTitle(/Chip Tycoon 0\.1 .*Pre-release/);
-  await expect(page.getByText('v0.1 Pre-release', { exact: true })).toBeVisible();
+  await expect(page).toHaveTitle('Chip Tycoon 0.1.0');
+  await expect(page.getByText('v0.1.0', { exact: true })).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(id('menu-new')).toContainText('New Game');
+  await selectRussian(page);
   for (const key of ['menu-new', 'new-start', 'tab-design']) await id(key).click();
   const draftTemp = await id('design-heat').textContent() ?? '';
   await id('floorplan-open').click();

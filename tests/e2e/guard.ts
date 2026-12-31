@@ -24,11 +24,17 @@ export type Bridge = {
 };
 export const bridge = (page: Page) => page.evaluate.bind(page) as never;
 
-/** Loads a fixture save into slot 1 and opens it, paused. */
+export async function selectRussian(page: Page) {
+  await page.getByTestId('menu-new').waitFor();
+  await page.evaluate(() => (window as unknown as { __ctTest: Bridge }).__ctTest.setLang('ru'));
+}
+
+/** Loads a fixture save into slot 1 and opens it paused in the Russian test locale. */
 export async function openSave(page: Page, save: string): Promise<void> {
   await page.goto(HTML_TEST);
   await page.evaluate((s) => { localStorage.clear(); localStorage.setItem('chipTycoon.slot.1', s); }, save);
   await page.reload();
+  await selectRussian(page);
   await page.getByTestId('menu-load').click();
   await page.getByTestId('load-slot-1').click();
   await expect(page.getByTestId('tab-overview')).toBeVisible();

@@ -60,6 +60,7 @@ test('every input/select on every tab: edit → value sticks after the engine ti
 
 test('found bug: ticker shows the newest line and follows a ru → en switch', async ({ page }) => {
   await openSave(page, SAVE);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
   const dd = (s: string) => { const m = s.match(/(\d{4})\/(\d+)\/(\d+)/); return m ? `${+m[1]}/${+m[2]}/${+m[3]}` : ''; };
   const atLoad = dd((await page.getByTestId('ticker').textContent()) || '');
   expect(atLoad).not.toBe('1979/6/26'); // the oldest of the restored lines (found bug)
