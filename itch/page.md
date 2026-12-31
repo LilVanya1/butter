@@ -15,11 +15,18 @@
 
 | Настройка | Рекомендация |
 | --- | --- |
-| Upload | Один файл `index.html`. Включить запуск в браузере. |
+| Upload | `dist/index.html` после `npm run build`. Один файл без ZIP. Включить запуск в браузере. |
 | Embed | Embed in page, 1440 × 900 px. На узком экране использовать полноэкранный режим. |
 | Click to play | Yes. Игра загрузится после клика по обложке. |
 | Fullscreen button | Yes. Так удобнее читать таблицы и работать с картой кристалла. |
 | Mobile friendly | No. Интерфейс рассчитан на большой экран, мышь и клавиатуру. Есть мелкие элементы, подсказки при наведении и перетаскивание блоков. |
+
+**Подготовка файлов**
+
+- Корневой `index.html` нужен для разработки. Готовая игра находится в `dist/index.html`. Локальная копия `itch/index.html` не входит в Git и не обновляется при повторной сборке.
+- Для обложки используйте [cover.png](cover.png) размером 630 × 500.
+- Порядок скриншотов 1440 × 900 — [обзор](01-overview.png), [проектирование](02-design.png), [компоновка](03-floorplan.png), [рынок](04-market.png), [финансы](05-finance.png).
+- В поле Description перенесите текст от «About the game» до конца «Contact» и от «Об игре» до конца «Контакты». Служебные заметки выше и заголовки языковых версий в описание не входят.
 
 # English description
 
@@ -38,14 +45,14 @@ Chip Tycoon is a single-player simulation of a semiconductor company from 1971 t
 
 1. Select **New Game**, name your company and choose a founder and difficulty.
 2. Open **CPU Design**. Use **Tune for the era** for a starting point. Check the estimated cost and development time, then select **Start Design**.
-3. Press **Space** to pause or resume. Use **1–5** to change the simulation speed.
+3. Press **1** to start the clock at normal speed. Use **1–5** to change speed, **Space** to pause or resume and **S** to save.
 4. Once the chip goes on sale, check **Products** and **Market**. Review monthly expenses in **Finance** before expanding production.
 
 ## Version status
 
 Version 0.1.0 runs in a desktop browser. English is the default language. Russian is available in **Settings**.
 
-Manual saves and autosaves use this browser's local storage. If the browser blocks storage, progress may be lost when you close the game. Use JSON export and import to back up saved games or move them between browsers.
+The game has five manual slots and three autosave slots in your browser. If you see a storage warning, your latest progress may be lost when you close the game. To move a saved game to another browser or between the local file and the web version, export the slot as JSON and import it in the other copy.
 
 ## Contact
 
@@ -68,14 +75,14 @@ Chip Tycoon — одиночный симулятор полупроводник
 
 1. Выберите «Новая игра», назовите компанию, выберите основателя и сложность.
 2. В «Проектировании» нажмите «Подобрать под эпоху». Проверьте стоимость и сроки проекта, затем нажмите «Начать разработку».
-3. Пробел ставит игру на паузу и возобновляет её. Клавиши **1–5** меняют скорость.
+3. Нажмите **1**, чтобы запустить время на обычной скорости. Клавиши **1–5** меняют скорость, **Пробел** ставит игру на паузу и возобновляет её, **S** сохраняет партию.
 4. После выхода процессора в продажу откройте «Продукты» и «Рынок». Перед расширением производства проверьте ежемесячные расходы в «Финансах».
 
 ## Статус версии
 
 Версия 0.1.0 работает в браузере на компьютере. При первом запуске интерфейс на английском. Русский язык можно выбрать в **Settings**.
 
-Ручные и автоматические сохранения хранятся в текущем браузере. Если браузер блокирует хранилище, после закрытия игры можно потерять прогресс. Для резервного копирования и переноса сохранённых партий между браузерами используйте экспорт и импорт JSON.
+В браузере доступны пять ручных слотов и три слота автосохранения. Если появилось предупреждение об ошибке сохранения, при закрытии игры можно потерять последние изменения. Чтобы перенести сохранённую партию в другой браузер или из локальной копии в веб-версию, экспортируйте слот в JSON и импортируйте файл в другой копии игры.
 
 ## Контакты
 
