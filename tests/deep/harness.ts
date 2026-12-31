@@ -25,7 +25,7 @@ export function auditedDay(S: GameState): Violation[] {
   const monthLen = S.months.length;
   S._ledger = [];
   CT.step(S, 1);
-  const out = [...checkState(S), ...checkStep(prev, S)];
+  const out = [...checkState(S, false, prev), ...checkStep(prev, S)];
   const sum = S._ledger.reduce((a, e) => a + e[1], 0);
   const tol = 1e-7 * Math.max(1, Math.abs(cash0)) + 0.01;
   if (Math.abs(S.company.cash - cash0 - sum) > tol) out.push({ rule: 'ledger.cash', msg: `Δcash ${(S.company.cash - cash0).toFixed(2)} vs journal ${sum.toFixed(2)}` });

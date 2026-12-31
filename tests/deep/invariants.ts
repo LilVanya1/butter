@@ -2,6 +2,7 @@
 // Used by the fuzzers, the bot harness and the vitest suites. A violation carries the rule id so a failing run
 // prints seed + day + rule (see tests/deep/harness.ts).
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { dateOf } from '../../src/sim/calendar';
 import { effectiveFoundryLines } from '../../src/sim/foundry/actions';
 import { perLineGood } from '../../src/sim/production/alloc';
 import { contractAheadDays, TUNE } from '../../src/sim/production/auto';
@@ -11,6 +12,7 @@ import type { GameState } from '../../src/types/state';
 export interface Violation { rule: string; msg: string }
 export interface Snap {
   day: number;
+  quotaLines: number;
   sold: Map<number, number>;
   revenue: Map<number, number>;
   delivered: Map<number, number>;
@@ -41,6 +43,7 @@ function delivByProduct(S: GameState): Map<number, number> {
 export function snap(S: GameState): Snap {
   return {
     day: S.day,
+    quotaLines: S.foundry?.quotaLines ?? 0,
     sold: new Map(S.products.map((p) => [p.id, p.sold])),
     revenue: new Map(S.products.map((p) => [p.id, p.revenue])),
     delivered: new Map((S.contracts?.active || []).map((c) => [c.id, c.unitsDelivered])),
@@ -54,11 +57,21 @@ export function snap(S: GameState): Snap {
   };
 }
 
-/** Rules that only need the current state. */
+// Production runs before monthly billing. If renewal failed, use the reservation
+// that covered that run, but keep the production day's shortage and WSA status.
+function productionPool(S: GameState, prev?: Snap): number {
+  const f = S.foundry;
+  if (f?.bizModel === 'fabless' && f.quotaLines === 0 && prev && prev.quotaLines > 0
+      && prev.day + 1 === S.day && dateOf(S.day).d === 1) {
+    return effectiveFoundryLines({ ...S, foundry: { ...f, quotaLines: prev.quotaLines } });
+  }
+  return effectiveFoundryLines(S);
+}
+
 /** Day-flow rules (production, shipping) only hold after a simulated day, not right after a player command. */
 const FLOW = new Set(['product.closed.noProduction', 'lines.used<=pool', 'fab.used<=pool', 'contract.drainsStock', 'contract.pinsRun', 'contract.starved', 'inventoryValue=Σstock×cost']);
 
-export function checkState(S: GameState, afterCommand = false): Violation[] {
+export function checkState(S: GameState, afterCommand = false, prev?: Snap): Violation[] {
   const v: Violation[] = [];
   const bad = (rule: string, msg: string) => { if (!(afterCommand && FLOW.has(rule))) v.push({ rule, msg }); };
   const c = S.company;
@@ -71,7 +84,7 @@ export function checkState(S: GameState, afterCommand = false): Violation[] {
   if (!fin(S.negDays) || S.negDays < 0) bad('negDays.nonneg', String(S.negDays));
   if (S.negDays >= 60 && !S.gameOver) bad('bankrupt.after60', `negDays ${S.negDays}`);
 
-  const pool = effectiveFoundryLines(S);
+  const pool = productionPool(S, prev);
   const f = S.foundry;
   if (f && (f.leasedOutLines < 0 || f.leasedOutLines > S.fab.lines + EPS)) bad('foundry.lease<=lines', `${f.leasedOutLines}/${S.fab.lines}`);
   if (f && (!fin(f.quotaLines) || f.quotaLines < 0)) bad('foundry.quota.nonneg', String(f.quotaLines));
