@@ -41,7 +41,13 @@ export function smartDraft(S: GameState, req?: TenderReq): SmartPick {
   const l1s = f.cache ? [0, 8, 32, 64] : [0];
   const l2s = f.cachectl && S.researched.node[NODES[L2_MIN_NODE].id] ? [0, 256, 1024] : [0];
   const l3s = S.researched.node[NODES[L3_MIN_NODE].id] ? [0, 8192, 32768] : [0];
-  const pkgs = PACKAGES.filter((p) => S.researched.pkg[p.id] && (!req || pkgMatchesClass(p.id, req.pkgClass))).slice(-2);
+  const available = PACKAGES.filter((p) => S.researched.pkg[p.id] && (!req || pkgMatchesClass(p.id, req.pkgClass)));
+  const pkgs = available.slice(-2);
+  // After MCM and 3D unlock, a small die can still be cheaper in a single-die package.
+  if (S.setup?.marketRules === 2 && pkgs.every(p => p.chiplet)) {
+    const single = available.filter(p => !p.chiplet).at(-1);
+    if (single) pkgs.push(single);
+  }
   const fmax = maxFreq(b.node, b.trans);
   const budget = designBudget(S);
   const cooling = yf < 1990 ? 'passive' : yf >= 1998 && !req ? 'tower' : 'box';
