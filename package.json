@@ -9,8 +9,6 @@
     "preview": "vite preview",
     "test": "tsx tests/sim.ts && vitest run",
     "test:quick": "tsx tests/sim.ts --quick",
-    "compare": "tsx tests/compare.ts",
-    "sim": "tsx tests/compare.ts",
     "test:unit": "vitest run",
     "test:ui": "vitest run tests/ui",
     "test:fast": "npm run lint && npx tsc --noEmit --pretty false && vitest run",
