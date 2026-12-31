@@ -102,6 +102,16 @@ export function planDesign(S: GameState, spec: DesignSpec): DesignEval {
   }
   // 0.0.3b: first products on a fresh (prototype / pilot) technology take longer — bring-up, errata, respins.
   const fresh = freshTechs(S, spec);
+  // Engineering against an unfinished process started ahead of its historical
+  // date requires extra verification. Use the same lead as the research quote.
+  if (S.setup?.marketRules === 2) {
+    const process = S.researching.find(job => job.cat === 'node' && job.id === spec.node);
+    const rework = FIRST_USE_SLIP * clamp(process?.ahead ?? 0, 0, 1);
+    if (rework > 0) {
+      e.rdCost *= 1 + rework;
+      e.rdDays = Math.round(e.rdDays * (1 + rework));
+    }
+  }
   if (fresh.length) { e.rdDays = Math.round(e.rdDays * (1 + FIRST_USE_SLIP * Math.min(3, fresh.length))); e.fresh = fresh; }
   if (S.foundry?.bizModel === 'fabless') {
     e.fabPerWafer = 0;
