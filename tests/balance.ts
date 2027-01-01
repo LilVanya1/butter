@@ -20,7 +20,7 @@ function game(diff: string, seed: number, mode: BotMode) {
   const staffAt: Record<number, number> = {};
   const done: Record<string, number> = {};
   let rd0 = 0, rev0 = 0, rdAcc = 0, rdLast = 0, rs0 = 0;
-  const RD = ['research', 'staff', 'lab', 'design', 'license', 'severance'];
+  const RD = ['research', 'staff', 'lab', 'sdk', 'design', 'license', 'severance'];
   while (!S.gameOver && CT.gameYear(S) < 2031) {
     if (S.day % 30 === 1) act();
     CT.step(S, 1);

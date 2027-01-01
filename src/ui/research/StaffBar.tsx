@@ -11,6 +11,7 @@ import { fail, useShell } from '../game/store';
 export function StaffBar({ S, onSelect }: { S: GameState; onSelect: (k: string) => void }) {
   const { sh, bump } = useShell();
   const R = rnd(S);
+  const sdkBudget = S.platform?.sdkBudget ?? 0;
   const need = Math.ceil(staffNeed(S));
   const al = allocate(S);
   const run = (c: Parameters<typeof dispatch>[1]) => fail(sh, dispatch(S, c), bump);
@@ -53,6 +54,19 @@ export function StaffBar({ S, onSelect }: { S: GameState; onSelect: (k: string) 
           <button className="btn" onClick={() => run({ t: 'rdBudget', v: norm })}>{fmtMoney(norm)}</button>
           <span className="chip border-accent/50 text-accent num ml-auto">×{equipMult(S).toFixed(2)}</span>
         </div>
+        {R.staff === 0 && S.company.rdBudget > 0 && (
+          <div className="text-warn text-xs mt-2" data-testid="idle-lab">
+            {t('rw_idleLab', { v: fmtMoney(S.company.rdBudget / 30) })}
+          </div>
+        )}
+        {sdkBudget > 0 && (
+          <div className="mt-2 pt-2 border-t border-line text-xs" data-testid="sdk-recurring">
+            <div>{t('rw_sdkRecurring', { v: fmtMoney(sdkBudget) })}</div>
+            <button type="button" className="btn mt-1.5" data-testid="stop-sdk-budget" onClick={() => run({ t: 'sdkBudget', v: 0 })}>
+              {t('rw_stopSdk')}
+            </button>
+          </div>
+        )}
       </div>
       <div className="card mb-0">
         <div className="flex gap-4 flex-wrap">

@@ -158,7 +158,7 @@ export function platformMonthly(S: GameState, yf: number): void {
   const pf = initPlatform(S);
   if (pf.sdkBudget > 0) {
     const cost = Math.min(S.company.cash * 0.5, pf.sdkBudget);
-    if (cost > 0) spend(S, 'lab', cost);
+    if (cost > 0) spend(S, 'sdk', cost);
   }
   const ref = Math.max(500_000, labRef() * 0.6);
   const targetLvl = clamp(pf.sdkBudget / ref, 0, 1);
